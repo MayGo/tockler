@@ -618,7 +618,14 @@ export const ItemsTable = ({
                                 {formatDurationCompact(subTotal)}
                             </Text>
                             {countedDuration && filteredFullLength !== subTotal && (
-                                <> · Listed items in full {formatDurationCompact(filteredFullLength)}</>
+                                <>
+                                    {' · '}
+                                    <Box as="span" display="inline-flex" verticalAlign="-2px" aria-hidden>
+                                        <LuUnfoldHorizontal />
+                                    </Box>{' '}
+                                    marks items that run past it; their full length adds up to{' '}
+                                    {formatDurationCompact(filteredFullLength)}
+                                </>
                             )}
                             {!countedDuration && totalLabels.all && (
                                 <>

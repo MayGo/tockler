@@ -98,21 +98,8 @@ export const Timeline = memo(() => {
     const statusKey = useStatusKey();
     const createNewTask = useCreateNewTask();
 
-    const selectedTimelineItem = useStoreState((state) => state.selectedTimelineItem);
-    const setSelectedTimelineItem = useStoreActions((actions) => actions.setSelectedTimelineItem);
-
-    // The editor sits under the charts, so both stay in view while an item is edited. Opening it from the table
-    // further down brings it into view.
     const containerRef = useRef<HTMLDivElement>(null);
-    const editorRef = useRef<HTMLDivElement>(null);
     const idleColor = statusKey.find((entry) => entry.app === 'IDLE')?.color ?? '#f5a623';
-    const hasSelection = !!selectedTimelineItem;
-    useEffect(() => {
-        if (hasSelection) {
-            editorRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-        }
-    }, [hasSelection]);
-
     return (
         <Box ref={containerRef} minW={0} scrollMarginTop="7rem">
             {/* The stripes for idle time, shared by both charts. */}
@@ -186,28 +173,50 @@ export const Timeline = memo(() => {
                     <SmallTimelineChart />
                 </ChartWell>
             )}
-            {selectedTimelineItem && (
-                <Box
-                    ref={editorRef}
-                    as="section"
-                    aria-label="Item editor"
-                    mt={2}
-                    p={4}
-                    borderWidth="1px"
-                    borderColor="brand.muted"
-                    borderRadius="md"
-                    bg="bg"
-                    scrollMarginTop="14rem"
-                    scrollMarginBottom="1rem"
-                    onKeyDown={(event) => {
-                        if (event.key === 'Escape') {
-                            setSelectedTimelineItem(null);
-                        }
-                    }}
-                >
-                    <TimelineItemEdit />
-                </Box>
-            )}
         </Box>
     );
 });
+
+/**
+ * The editor for the selected or new item. It sits under the chart's range controls, so the chart and the controls
+ * that belong to it stay together while an item is edited. Opening it from the table further down brings it into
+ * view.
+ */
+export const ItemEditorPanel = () => {
+    const selectedTimelineItem = useStoreState((state) => state.selectedTimelineItem);
+    const setSelectedTimelineItem = useStoreActions((actions) => actions.setSelectedTimelineItem);
+    const editorRef = useRef<HTMLDivElement>(null);
+    const hasSelection = !!selectedTimelineItem;
+    useEffect(() => {
+        if (hasSelection) {
+            editorRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+    }, [hasSelection]);
+
+    if (!selectedTimelineItem) {
+        return null;
+    }
+
+    return (
+        <Box
+            ref={editorRef}
+            as="section"
+            aria-label="Item editor"
+            mt={3}
+            p={4}
+            borderWidth="1px"
+            borderColor="brand.muted"
+            borderRadius="md"
+            bg="bg"
+            scrollMarginTop="14rem"
+            scrollMarginBottom="1rem"
+            onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                    setSelectedTimelineItem(null);
+                }
+            }}
+        >
+            <TimelineItemEdit />
+        </Box>
+    );
+};

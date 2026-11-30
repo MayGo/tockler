@@ -178,7 +178,7 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
                                     x2={nowOuter.x}
                                     y2={nowOuter.y}
                                     stroke="var(--chakra-colors-fg)"
-                                    strokeWidth={2}
+                                    strokeWidth={3}
                                     strokeLinecap="round"
                                 />
                             </svg>

@@ -201,7 +201,7 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
             ) : rows.length === 0 ? (
                 <Text color="fg.muted">
                     {keyword
-                        ? 'No app usage matches the title filter.'
+                        ? 'No matching titles in this range.'
                         : allAppItems.length === 0
                           ? 'Nothing was recorded on this day.'
                           : 'No app usage in the visible range.'}

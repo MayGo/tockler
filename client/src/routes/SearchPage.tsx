@@ -45,7 +45,7 @@ export function SearchPage() {
     const [timerange, setTimerange] = useState<DateTime[]>(
         restored
             ? [DateTime.fromMillis(restored.from), DateTime.fromMillis(restored.to)]
-            : [DateTime.now().startOf('day').minus({ days: 7 }), DateTime.now().endOf('day')],
+            : [DateTime.now().startOf('day').minus({ days: 6 }), DateTime.now().endOf('day')],
     );
 
     const snapshot = useMemo<SearchSnapshot>(

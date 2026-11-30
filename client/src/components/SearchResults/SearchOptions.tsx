@@ -23,7 +23,8 @@ const RANGE_LENGTHS: Record<RANGE_OPTIONS, DurationLike> = {
 };
 
 const rangeEndingToday = (range: RANGE_OPTIONS) => [
-    DateTime.now().startOf('day').minus(RANGE_LENGTHS[range]),
+    // The range ends today and includes it, so a week is today and the six days before it.
+    DateTime.now().startOf('day').minus(RANGE_LENGTHS[range]).plus({ days: 1 }),
     DateTime.now().endOf('day'),
 ];
 

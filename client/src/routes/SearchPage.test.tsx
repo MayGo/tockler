@@ -124,7 +124,7 @@ describe('SearchPage Component', () => {
         const lastCall = getLastCall();
 
         expect(lastCall).toStrictEqual({
-            from: DateTime.fromISO('2023-01-03T00:00:00.000+02:00').valueOf(),
+            from: DateTime.fromISO('2023-01-04T00:00:00.000+02:00').valueOf(),
             to: DateTime.fromISO('2023-01-10T23:59:59.999+02:00').valueOf(),
             taskName: 'AppTrackItem',
             searchStr: 'test search',
@@ -185,7 +185,7 @@ describe('SearchPage Component', () => {
         const lastCall = getLastCall();
 
         expect(lastCall).toStrictEqual({
-            from: DateTime.fromISO('2023-01-03T00:00:00.000+02:00').valueOf(),
+            from: DateTime.fromISO('2023-01-04T00:00:00.000+02:00').valueOf(),
             to: DateTime.fromISO('2023-01-10T23:59:59.999+02:00').valueOf(),
             taskName: 'LogTrackItem',
             searchStr: '',
@@ -208,7 +208,8 @@ describe('SearchPage Component', () => {
         const lastCall = getLastCall();
 
         expect(lastCall).toStrictEqual({
-            from: DateTime.fromISO('2022-12-10T00:00:00.000+02:00').valueOf(),
+            // A month ending today, today included: 11 December to 10 January.
+            from: DateTime.fromISO('2022-12-11T00:00:00.000+02:00').valueOf(),
             to: DateTime.fromISO('2023-01-10T23:59:59.999+02:00').valueOf(),
             taskName: 'AppTrackItem',
             searchStr: '',
@@ -234,7 +235,7 @@ describe('SearchPage Component', () => {
         const lastCall = getLastCall();
 
         expect(lastCall).toStrictEqual({
-            from: DateTime.fromISO('2023-01-03T00:00:00.000+02:00').valueOf(),
+            from: DateTime.fromISO('2023-01-04T00:00:00.000+02:00').valueOf(),
             to: DateTime.fromISO('2023-01-10T23:59:59.999+02:00').valueOf(),
             taskName: 'AppTrackItem',
             searchStr: '',

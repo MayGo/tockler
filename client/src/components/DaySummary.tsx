@@ -4,9 +4,7 @@ import { LuChevronDown, LuChevronUp } from 'react-icons/lu';
 import { formatDurationCompact } from '../utils';
 import { CardBox } from './CardBox';
 import { AppUsageChart } from './PieCharts/AppUsageChart';
-import { useStoreState } from '../store/easyPeasy';
 import { TaskList, useTaskTotals } from './TaskList';
-import { filterItems } from './Timeline/timeline.utils';
 import { useTitleSearchMatches } from './Timeline/useTitleSearchMatches';
 
 const STORAGE_KEY = 'tockler_day_summary';
@@ -29,9 +27,7 @@ export const DaySummary = () => {
     const [choice, setChoice] = useState<boolean | null>(readChoice);
     const expanded = choice ?? !isShortWindow;
     const taskTotals = useTaskTotals();
-    const { keyword, matchedItems } = useTitleSearchMatches();
-    const visibleTimerange = useStoreState((state) => state.visibleTimerange);
-    const matchesInView = filterItems(matchedItems, visibleTimerange).length;
+    const { keyword } = useTitleSearchMatches();
 
     const toggle = () => {
         const next = !expanded;
@@ -53,18 +49,14 @@ export const DaySummary = () => {
             aria-expanded={expanded}
             // Open is this control's normal state; it should not look pressed.
             _expanded={{ bg: 'transparent' }}
-            aria-label={expanded ? 'Collapse app usage and tasks to one line' : 'Show app usage and tasks in full'}
+            // Starts with the visible words, so speech input can name the button as it reads.
+            aria-label={expanded ? 'Hide details of app usage and tasks' : 'Show details of app usage and tasks'}
             onClick={toggle}
         >
-            {expanded ? 'Collapse' : 'Details'}
+            {expanded ? 'Hide details' : 'Show details'}
             {expanded ? <LuChevronUp /> : <LuChevronDown />}
         </Button>
     );
-
-    // A filter that matches nothing here is reported once, by the table below.
-    if (keyword && taskTotals.length === 0 && matchesInView === 0) {
-        return null;
-    }
 
     if (!expanded) {
         const tasksMs = taskTotals.reduce((total, task) => total + task.timeDiffInMs, 0);

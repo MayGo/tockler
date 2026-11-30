@@ -1,7 +1,7 @@
 import { Box, Button, Flex, IconButton, Text, VisuallyHidden } from '@chakra-ui/react';
 import { ColumnDef } from '@tanstack/react-table';
 import { DateTime } from 'luxon';
-import { LuPencil } from 'react-icons/lu';
+import { LuInfo, LuPencil } from 'react-icons/lu';
 import { TIME_FORMAT } from '../../constants';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { useMemo } from 'react';
@@ -44,7 +44,7 @@ const EditCell = ({ row }) => {
                 aria-label={`${isTask ? 'Edit' : 'Details of'} ${item.app}, ${item.title || 'no title'}, ${DateTime.fromMillis(item.beginDate).toFormat(TIME_FORMAT)}`}
                 onClick={() => setSelectedTimelineItem(item)}
             >
-                <LuPencil />
+                {isTask ? <LuPencil /> : <LuInfo />}
             </IconButton>
         </Tooltip>
     );
@@ -130,7 +130,7 @@ export const TrackItemTable = ({ type, resetButtonsRef }) => {
                 focusedItemId={type === TrackItemType.AppTrackItem ? focusedItemId : null}
                 extraColumns={editColumn}
                 itemKind={type === TrackItemType.LogTrackItem ? 'task' : 'app'}
-                totalLabels={{ listed: 'In view', all: '' }}
+                totalLabels={{ listed: 'Time in the visible range', all: '' }}
                 countedDuration={(item) =>
                     Math.max(
                         0,

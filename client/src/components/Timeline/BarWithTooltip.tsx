@@ -13,6 +13,7 @@ export interface BarTooltipContent {
 interface Anchor {
     x: number;
     top: number;
+    bottom: number;
 }
 
 interface HoveredBar {
@@ -21,18 +22,22 @@ interface HoveredBar {
 }
 
 const TOOLTIP_HALF_WIDTH = 150;
+// A tooltip needs about this much room over the bar.
+const TOOLTIP_ROOM_ABOVE = 300;
 
 const BarTooltip = ({ anchor, content }: HoveredBar) => {
     // Keep the card inside the window when the pointer is near either edge.
     const left = Math.min(Math.max(anchor.x, TOOLTIP_HALF_WIDTH + 8), window.innerWidth - TOOLTIP_HALF_WIDTH - 8);
+    const placeBelow = anchor.top < TOOLTIP_ROOM_ABOVE;
 
     return createPortal(
         <Box
             role="tooltip"
             position="fixed"
             left={`${left}px`}
-            top={`${anchor.top - 8}px`}
-            transform="translate(-50%, -100%)"
+            // Above the bar when there is room; under it near the top of the window, where it would cover the toolbar.
+            top={placeBelow ? `${anchor.bottom + 8}px` : `${anchor.top - 8}px`}
+            transform={placeBelow ? 'translate(-50%, 0)' : 'translate(-50%, -100%)'}
             maxW={`${TOOLTIP_HALF_WIDTH * 2}px`}
             minW="160px"
             bg="bg.panel"
@@ -191,7 +196,7 @@ export const BarWithTooltip = ({
         const visibleLeft = Math.max(rect.left, 0);
         const visibleRight = Math.min(rect.right, window.innerWidth);
         onHoverChange({
-            anchor: { x: clientX ?? (visibleLeft + visibleRight) / 2, top: rect.top },
+            anchor: { x: clientX ?? (visibleLeft + visibleRight) / 2, top: rect.top, bottom: rect.bottom },
             content: getTooltipLabel(datum),
         });
     };

@@ -7,7 +7,7 @@ import { DaySummary } from '../components/DaySummary';
 import { MetricTiles } from '../components/PieCharts/MetricTiles';
 import { NewLogButton } from '../components/Timeline/NewLogButton';
 import { Search } from '../components/Timeline/Search';
-import { StatusKey, Timeline, useIsEmptyDay } from '../components/Timeline/Timeline';
+import { ItemEditorPanel, StatusKey, Timeline, useIsEmptyDay } from '../components/Timeline/Timeline';
 import { TitleSearch } from '../components/Timeline/TitleSearch';
 import { VisibleRange } from '../components/Timeline/VisibleRange';
 import { TrackItemTabs } from '../components/TrackItemTable/TrackItemTabs';
@@ -70,8 +70,8 @@ export function TimelinePage() {
                             The result you opened is outlined{openedItem?.title ? `: “${openedItem.title}”` : ''}
                         </Text>
                         {openedItem?.title && (
-                            <Button variant="ghost" onClick={() => setTitleSearch(openedItem.title)}>
-                                Only matching titles
+                            <Button variant="outline" onClick={() => setTitleSearch(openedItem.title)}>
+                                Show only matching titles
                             </Button>
                         )}
                     </Flex>
@@ -120,6 +120,7 @@ export function TimelinePage() {
                         </Flex>
                     </>
                 )}
+                <ItemEditorPanel />
             </CardBox>
 
             {/* A day with nothing recorded has one message, in the chart, and nothing below it. */}

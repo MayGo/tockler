@@ -133,7 +133,7 @@ export const Search = memo(() => {
                 <Button onClick={selectYesterday} variant="outline" display={{ base: 'none', lg: 'inline-flex' }}>
                     Yesterday
                 </Button>
-                <Tooltip content="Go to today" positioning={{ placement: 'top' }}>
+                <Tooltip content="Go to today" positioning={{ placement: 'bottom' }}>
                     <Button onClick={selectToday} variant="outline">
                         Today
                     </Button>
