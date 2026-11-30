@@ -1,10 +1,10 @@
 import { Box, Button } from '@chakra-ui/react';
-import { useColorModeValue } from '../../ui/color-mode';
 import { isEndDate, isStartDate, useDay } from '@datepicker-react/hooks';
 import { useMemo, useRef } from 'react';
 import { OnDayRenderType, useDatepickerContext } from '../context/DatepickerContext';
 import { useStyleProps } from '../context/StylesContext';
 import { DayState, DayStyles } from '../types';
+import { dayAriaLabelFormatFn } from '../utils/formatters';
 
 function getColor<T>(
     { isSelected, isWithinHoverRange, isFirst, isLast }: OnDayRenderType,
@@ -71,81 +71,51 @@ export function Day({ day, date }: DayProps) {
     const styleProps = useStyleProps<DayStyles>({
         day: {
             base: {
-                height: ['32px', '48px'],
-                width: ['32px', '48px'],
+                height: '36px',
+                width: '36px',
                 minWidth: 'unset',
-                fontWeight: 'medium',
-                fontSize: ['sm', 'md'],
-                border: '2px solid',
-                color: useColorModeValue('gray.900', 'white'),
-                borderRadius: '100%',
-                borderColor: 'transparent',
+                fontSize: 'sm',
+                color: 'fg',
+                borderRadius: 'md',
                 background: 'transparent',
-                overflow: 'hidden',
-                _hover: {
-                    borderColor: 'transparent',
-                    background: 'transparent',
+                cursor: 'pointer',
+                outline: '0',
+                _focusVisible: {
+                    outline: '2px solid',
+                    outlineColor: 'brand.focusRing',
+                    outlineOffset: '-2px',
                 },
+                _disabled: { color: 'fg.subtle', cursor: 'not-allowed' },
             },
             normal: {
-                _hover: {
-                    borderColor: useColorModeValue('black', 'white'),
-                },
+                _hover: { background: 'bg.muted' },
             },
             rangeHover: {
-                _hover: {
-                    borderColor: useColorModeValue('black', 'white'),
-                },
+                _hover: { background: 'brand.muted' },
             },
             selected: {
-                _hover: {
-                    borderColor: useColorModeValue('black', 'white'),
-                },
+                _hover: { background: 'brand.muted' },
             },
             firstOrLast: {
-                color: useColorModeValue('white', 'black'),
-                background: useColorModeValue('black', 'white'),
-                _hover: {
-                    color: useColorModeValue('white', 'black'),
-                    background: useColorModeValue('black', 'white'),
-                },
+                color: 'white',
+                fontWeight: 'semibold',
+                background: 'brand.solid',
+                _hover: { background: 'brand.emphasized' },
             },
             first: {},
             last: {},
         },
         dayContainer: {
             base: {
-                height: ['32px', '48px'],
-                width: ['32px', '48px'],
-                _hover: {
-                    borderRightRadius: '100%',
-                },
+                height: '36px',
+                width: '36px',
             },
             normal: {},
-            rangeHover: {
-                background: useColorModeValue('gray.100', 'gray.500'),
-                _hover: {
-                    borderRightRadius: '100%',
-                },
-            },
-            selected: {
-                background: useColorModeValue('gray.100', 'gray.500'),
-                _hover: {
-                    borderRightRadius: '0%',
-                },
-            },
-            firstOrLast: {
-                background: useColorModeValue('gray.100', 'gray.500'),
-            },
-            first: {
-                borderLeftRadius: '100%',
-            },
-            last: {
-                borderRightRadius: '100%',
-                _hover: {
-                    borderRightRadius: '100%',
-                },
-            },
+            rangeHover: { background: 'brand.subtle' },
+            selected: { background: 'brand.subtle' },
+            firstOrLast: { background: 'brand.subtle' },
+            first: { borderLeftRadius: 'md' },
+            last: { borderRightRadius: 'md' },
         },
     });
 
@@ -211,7 +181,8 @@ export function Day({ day, date }: DayProps) {
                 ref={dayRef}
                 disabled={disabledDate}
                 data-testid="Day"
-                aria-label={`Day-${date.toDateString()}`}
+                aria-label={dayAriaLabelFormatFn(date)}
+                aria-pressed={isSelectedStartOrEnd || undefined}
                 type="button"
                 unstyled
             >

@@ -148,7 +148,7 @@ const mainStore = createStore<StoreModel>({
     ),
 
     fetchTimerange: thunk(async (actions, _, { getState }) => {
-        const { timerange, visibleTimerange } = getState();
+        const { timerange } = getState();
         Logger.debug('Loading timerange:', JSON.stringify(timerange));
         actions.setIsLoading(true);
         const { appItems, statusItems, logItems } = await findAllDayItemsForEveryTrack(timerange[0], timerange[1]);
@@ -161,7 +161,9 @@ const mainStore = createStore<StoreModel>({
         };
 
         actions.setTimeItems(updatedTimeItems);
-        actions.setVisibleTimerange(setDayFromTimerange(visibleTimerange, timerange));
+        // Read the visible range now, not before the request: it may have been set while the items were loading
+        // (opening a search result sets it to that item's time).
+        actions.setVisibleTimerange(setDayFromTimerange(getState().visibleTimerange, timerange));
         actions.setIsLoading(false);
     }),
     loadTimerange: thunk(async (actions, range) => {

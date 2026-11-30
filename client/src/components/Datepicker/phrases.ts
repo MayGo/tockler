@@ -28,9 +28,9 @@ export interface DateSingleInputPhrases extends DatepickerPhrases {
 
 export const datepickerPhrases: DatepickerPhrases = {
   datepickerStartDatePlaceholder: 'Select',
-  datepickerStartDateLabel: 'Start date:',
+  datepickerStartDateLabel: 'From',
   datepickerEndDatePlaceholder: 'Select',
-  datepickerEndDateLabel: 'End date:',
+  datepickerEndDateLabel: 'To',
   resetDates: 'Reset dates',
   close: 'Close',
 }

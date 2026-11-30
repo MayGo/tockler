@@ -1,11 +1,11 @@
-import { Box, Input, Text, Field } from '@chakra-ui/react';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useContext, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { useDebouncedCallback } from 'use-debounce';
 import * as yup from 'yup';
 import { RootContext } from '../../RootContext';
-import { CardBox } from '../CardBox';
+import { showSavedNotice } from './savedNotice';
+import { NumberWithUnit, SettingRow, SettingsPanel, SettingsSection } from './SettingRow';
 
 const schema = yup
     .object({
@@ -21,8 +21,8 @@ const schema = yup
             .required()
             .positive()
             .integer()
-            .typeError('Background job interval must be a number')
-            .label('Background job interval'),
+            .typeError('The check interval must be a number')
+            .label('The check interval'),
     })
     .required();
 
@@ -52,6 +52,7 @@ export const DataForm = () => {
     const debouncedUpdate = useDebouncedCallback(
         (value) => {
             console.info('Save values: ', value);
+            showSavedNotice();
             updateDataSettings(value);
         },
         1000,
@@ -73,34 +74,23 @@ export const DataForm = () => {
     }, [watchAllFields, isDirty, isValid, isValidating, debouncedUpdate, reset]);
 
     return (
-        <CardBox title="Data settings" divider w="50%">
-            <Field.Root invalid={!!errors.backgroundJobInterval} pb={4}>
-                <Field.Label>Background job interval (in seconds)</Field.Label>
-                <Input placeholder="Background job interval" {...register('backgroundJobInterval')} />
-                <Field.ErrorText>
-                    {errors.backgroundJobInterval && errors.backgroundJobInterval.message}
-                </Field.ErrorText>
-            </Field.Root>
-            <Box pt={0} pb={6}>
-                <Text fontSize="sm" asChild>
-                    <i>
-                        Background job runs every 3 seconds by default. In there application checks active window title
-                        and the state of system (idle, offline, online)
-                    </i>
-                </Text>
-            </Box>
-
-            <Field.Root invalid={!!errors.idleAfterSeconds} pb={4}>
-                <Field.Label>Idle after (in seconds)</Field.Label>
-                <Input placeholder="Idle after" {...register('idleAfterSeconds')} />
-                <Field.ErrorText>{errors.idleAfterSeconds && errors.idleAfterSeconds.message}</Field.ErrorText>
-            </Field.Root>
-
-            <Box pt={0} pb={6}>
-                <Text fontSize="sm" asChild>
-                    <i>Time when system adds "Idle" item to timeline.</i>
-                </Text>
-            </Box>
-        </CardBox>
+        <SettingsSection id="tracking" title="Tracking" description="How Tockler records what you do.">
+            <SettingsPanel>
+                <SettingRow
+                    label="Check the active window every"
+                    description="How often the active app and its window title are recorded. The default is 3 seconds."
+                    error={errors.backgroundJobInterval?.message}
+                >
+                    <NumberWithUnit unit="seconds" {...register('backgroundJobInterval')} />
+                </SettingRow>
+                <SettingRow
+                    label="Idle after"
+                    description="With no keyboard or mouse input for this long, the timeline shows Idle."
+                    error={errors.idleAfterSeconds?.message}
+                >
+                    <NumberWithUnit unit="seconds" {...register('idleAfterSeconds')} />
+                </SettingRow>
+            </SettingsPanel>
+        </SettingsSection>
     );
 };

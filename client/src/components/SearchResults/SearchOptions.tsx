@@ -1,8 +1,7 @@
-import { Box, Button, Flex, HStack, Text } from '@chakra-ui/react';
-import { useColorModeValue } from '../ui/color-mode';
+import { Button, ButtonGroup, Flex, HStack, IconButton, Text } from '@chakra-ui/react';
+import { Tooltip } from '../ui/tooltip';
 import { OnDatesChangeProps } from '@datepicker-react/hooks';
-import { DateTime } from 'luxon';
-import { useState } from 'react';
+import { DateTime, DurationLike } from 'luxon';
 import { AiOutlineLeft, AiOutlineRight } from 'react-icons/ai';
 import { Logger } from '../../logger';
 import { DateRangeInput } from '../Datepicker';
@@ -18,34 +17,33 @@ enum RANGE_OPTIONS {
     YEARS_3,
 }
 
+const RANGE_LENGTHS: Record<RANGE_OPTIONS, DurationLike> = {
+    [RANGE_OPTIONS.WEEK]: { days: 7 },
+    [RANGE_OPTIONS.MONTH]: { months: 1 },
+    [RANGE_OPTIONS.MONTHS_3]: { months: 3 },
+    [RANGE_OPTIONS.YEAR]: { years: 1 },
+    [RANGE_OPTIONS.YEARS_3]: { years: 3 },
+};
+
+const rangeEndingToday = (range: RANGE_OPTIONS) => [
+    DateTime.now().startOf('day').minus(RANGE_LENGTHS[range]),
+    DateTime.now().endOf('day'),
+];
+
 export const SearchOptions = ({ setTimerange, timerange }) => {
-    const [localRange, setLocalRange] = useState(RANGE_OPTIONS.WEEK);
+    // A preset is marked only while the dates on screen are the ones it stands for.
+    const localRange = [
+        RANGE_OPTIONS.WEEK,
+        RANGE_OPTIONS.MONTH,
+        RANGE_OPTIONS.MONTHS_3,
+        RANGE_OPTIONS.YEAR,
+        RANGE_OPTIONS.YEARS_3,
+    ].find((range) => {
+        const [from, to] = rangeEndingToday(range);
+        return timerange[0].hasSame(from, 'day') && timerange[1].hasSame(to, 'day');
+    });
 
-    const selectRange = (range) => {
-        let beginDate = DateTime.now().startOf('day');
-        const endDate = DateTime.now().endOf('day');
-
-        if (range === RANGE_OPTIONS.WEEK) {
-            beginDate = beginDate.minus({ days: 7 });
-        }
-
-        if (range === RANGE_OPTIONS.MONTH) {
-            beginDate = beginDate.minus({ months: 1 });
-        }
-        if (range === RANGE_OPTIONS.MONTHS_3) {
-            beginDate = beginDate.minus({ months: 3 });
-        }
-        if (range === RANGE_OPTIONS.YEAR) {
-            beginDate = beginDate.minus({ years: 1 });
-        }
-        if (range === RANGE_OPTIONS.YEARS_3) {
-            beginDate = beginDate.minus({ years: 3 });
-        }
-
-        setTimerange([beginDate, endDate]);
-
-        setLocalRange(range);
-    };
+    const selectRange = (range: RANGE_OPTIONS) => setTimerange(rangeEndingToday(range));
 
     const goBackOneDay = () => {
         const beginDate = getDayBefore(timerange[0]);
@@ -71,57 +69,50 @@ export const SearchOptions = ({ setTimerange, timerange }) => {
         setTimerange(newTimerange);
     };
 
-    const selectVariant = (range) => (localRange === range ? 'solid' : 'outline');
+    const ranges = [
+        { value: RANGE_OPTIONS.WEEK, label: 'Week' },
+        { value: RANGE_OPTIONS.MONTH, label: 'Month' },
+        { value: RANGE_OPTIONS.MONTHS_3, label: '3 months' },
+        { value: RANGE_OPTIONS.YEAR, label: 'Year' },
+        { value: RANGE_OPTIONS.YEARS_3, label: '3 years' },
+    ];
 
     return (
-        <Flex alignItems="center">
-            <HStack>
-                <Button onClick={goBackOneDay} variant="outline" aria-label="Previous day">
-                    <AiOutlineLeft />
-                </Button>
-
+        <Flex alignItems="center" gap={2} flexWrap="wrap" role="group" aria-label="Date range">
+            <HStack gap={1.5}>
+                <Tooltip content="One day earlier">
+                    <IconButton onClick={goBackOneDay} variant="outline" aria-label="Previous day">
+                        <AiOutlineLeft />
+                    </IconButton>
+                </Tooltip>
                 <DateRangeInput
                     startDate={timerange[0].toJSDate()}
                     endDate={timerange[1].toJSDate()}
                     onDatesChange={handleOnDatesChange}
                 />
-
-                <Button onClick={goForwardOneDay} variant="outline" aria-label="Next day">
-                    <AiOutlineRight />
-                </Button>
+                <Tooltip content="One day later">
+                    <IconButton onClick={goForwardOneDay} variant="outline" aria-label="Next day">
+                        <AiOutlineRight />
+                    </IconButton>
+                </Tooltip>
             </HStack>
-
-            <Box flex={1} />
-
-            <Text fontSize="md" color={useColorModeValue('gray.700', 'gray.300')} pr={4}>
-                Select range
-            </Text>
-            <HStack>
-                <Button onClick={() => selectRange(RANGE_OPTIONS.WEEK)} variant={selectVariant(RANGE_OPTIONS.WEEK)}>
-                    Week
-                </Button>
-
-                <Button onClick={() => selectRange(RANGE_OPTIONS.MONTH)} variant={selectVariant(RANGE_OPTIONS.MONTH)}>
-                    Month
-                </Button>
-
-                <Button
-                    onClick={() => selectRange(RANGE_OPTIONS.MONTHS_3)}
-                    variant={selectVariant(RANGE_OPTIONS.MONTHS_3)}
-                >
-                    3 Months
-                </Button>
-
-                <Button onClick={() => selectRange(RANGE_OPTIONS.YEAR)} variant={selectVariant(RANGE_OPTIONS.YEAR)}>
-                    Year
-                </Button>
-
-                <Button
-                    onClick={() => selectRange(RANGE_OPTIONS.YEARS_3)}
-                    variant={selectVariant(RANGE_OPTIONS.YEARS_3)}
-                >
-                    3 Years
-                </Button>
+            <HStack gap={2}>
+                <Text color="fg.muted" pl={{ base: 0, md: 2 }} whiteSpace="nowrap">
+                    Last
+                </Text>
+                <ButtonGroup attached variant="outline">
+                {ranges.map(({ value, label }) => (
+                    <Button
+                        key={value}
+                        onClick={() => selectRange(value)}
+                        variant={localRange === value ? 'subtle' : 'outline'}
+                        aria-pressed={localRange === value}
+                        zIndex={localRange === value ? 1 : undefined}
+                    >
+                        {label}
+                    </Button>
+                ))}
+                </ButtonGroup>
             </HStack>
         </Flex>
     );

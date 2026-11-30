@@ -1,4 +1,3 @@
-import { useColorModeValue } from '../ui/color-mode';
 import { Box, Flex, HStack, Stack, useBreakpointValue } from '@chakra-ui/react';
 import { END_DATE, MonthType, START_DATE, useDatepicker, UseDatepickerProps } from '@datepicker-react/hooks';
 import { forwardRef, ReactNode, Ref, useImperativeHandle, useRef } from 'react';
@@ -102,28 +101,29 @@ export const Datepicker = forwardRef((props: DatepickerProps, ref: Ref<Datepicke
 
     const styleProps = useStyleProps<DatepickerComponentStyles>({
         datepickerContainer: {
-            background: useColorModeValue('gray.100', 'gray.800'),
-            borderRadius: 'md',
+            background: 'bg.panel',
+            borderWidth: '1px',
+            borderColor: 'border',
+            borderRadius: 'lg',
             position: 'relative',
             width: 'fit-content',
-            shadow: 'md',
-            px: [3, 5],
-            py: [5, 7],
-            zIndex: 1,
+            shadow: 'lg',
+            p: 4,
+            zIndex: 20,
         },
         monthsWrapper: {
-            gap: [0, 8],
+            gap: [0, 6],
         },
         buttonsWrapper: {
-            gap: [1, 3],
+            gap: 2,
         },
         arrowIcon: {
-            my: [5, 15],
-            color: 'gray.500',
+            color: 'fg.subtle',
         },
         datepickerHeader: {
             justifyContent: 'space-between',
-            pt: [1, 3],
+            pt: 3,
+            alignItems: 'center',
         },
     });
 
@@ -167,13 +167,21 @@ export const Datepicker = forwardRef((props: DatepickerProps, ref: Ref<Datepicke
                     {showClose && <CloseButton onClick={onClose} />}
 
                     {showSelectedDates && (
-                        <Box mb={6}>
+                        <Box mb={4} pr={8}>
                             <HStack data-testid="SelectedDatesGrid">
-                                <SelectedDate date={startDate} isFocused={focusedInput === START_DATE} />
+                                <SelectedDate
+                                    label={phrases.datepickerStartDateLabel}
+                                    date={startDate}
+                                    isFocused={focusedInput === START_DATE}
+                                />
                                 <Flex justifyContent="center" alignItems="center">
                                     <ArrowForwardIcon {...styleProps.arrowIcon} />
                                 </Flex>
-                                <SelectedDate date={endDate} isFocused={focusedInput === END_DATE} />
+                                <SelectedDate
+                                    label={phrases.datepickerEndDateLabel}
+                                    date={endDate}
+                                    isFocused={focusedInput === END_DATE}
+                                />
                             </HStack>
                         </Box>
                     )}
@@ -200,19 +208,25 @@ export const Datepicker = forwardRef((props: DatepickerProps, ref: Ref<Datepicke
                             ))}
                         </Stack>
 
-                        <Flex {...styleProps.datepickerHeader}>
-                            <HStack {...styleProps.buttonsWrapper}>
-                                <ActionButton
-                                    direction={vertical ? 'up' : 'left'}
-                                    onClick={_goToPreviousMonths}
-                                    tooltipLabel="Previous month"
-                                />
-                                <ActionButton
-                                    direction={vertical ? 'down' : 'right'}
-                                    onClick={_goToNextMonths}
-                                    tooltipLabel="Next month"
-                                />
-                            </HStack>
+                        <Box position="absolute" top={0} left={0}>
+                            <ActionButton
+                                direction="left"
+                                size="xs"
+                                variant="ghost"
+                                onClick={_goToPreviousMonths}
+                                tooltipLabel="Previous month"
+                            />
+                        </Box>
+                        <Box position="absolute" top={0} right={0}>
+                            <ActionButton
+                                direction="right"
+                                size="xs"
+                                variant="ghost"
+                                onClick={_goToNextMonths}
+                                tooltipLabel="Next month"
+                            />
+                        </Box>
+                        <Flex {...styleProps.datepickerHeader} justifyContent="flex-end">
                             {showResetDates && (
                                 <ResetDatesButton onResetDates={dp.onResetDates} text={phrases.resetDates} />
                             )}

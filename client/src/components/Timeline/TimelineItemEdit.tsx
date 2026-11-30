@@ -1,11 +1,10 @@
-import { Box, Button, Heading, Input, Text, Separator } from '@chakra-ui/react';
+import { Box, Button, Field, Flex, Heading, IconButton, Input, Text } from '@chakra-ui/react';
 
 import { toaster } from '../ui/toaster';
-import { Tooltip } from '../ui/tooltip';
 import { DateTime } from 'luxon';
 import randomcolor from 'randomcolor';
 import { memo, useEffect, useState } from 'react';
-import { AiOutlineClose, AiOutlineSave } from 'react-icons/ai';
+import { AiOutlineClose } from 'react-icons/ai';
 import { TIME_FORMAT_SHORT } from '../../constants';
 import { Logger } from '../../logger';
 import { ColorPicker } from './ColorPicker';
@@ -204,89 +203,102 @@ export const TimelineItemEdit = memo(() => {
     const colorChanged = selectedTimelineItem.color !== trackItem.color;
     const isCreating = !selectedTimelineItem.id;
     const isInvalidRange = !readOnly && trackItem.endDate <= trackItem.beginDate;
+    const typeLabel = (trackItem.taskName && ITEM_TYPES[trackItem.taskName]) || 'Task';
+
+    const heading = isCreating ? 'New task' : readOnly ? `${typeLabel} item` : 'Edit task';
+    const nameLabel = readOnly ? typeLabel : 'Task';
 
     return (
-        <Box width={600}>
-            <VStack alignItems="flex-start" gap={4}>
-                <Heading fontSize="xl" pb={2}>
-                    {trackItem.id && trackItem.taskName ? ITEM_TYPES[trackItem.taskName] : 'New Task'}
-                </Heading>
-                <HStack width="100%" gap={4}>
-                    <Box flex="2">
-                        <Input value={trackItem.app} placeholder="App" onChange={changeAppName} readOnly={readOnly} />
-                    </Box>
-                    <Box flex="1" maxWidth="120px">
+        <Box>
+            <Flex alignItems="flex-start" justifyContent="space-between" gap={3} mb={3}>
+                <Box>
+                    <Heading as="h2" size="md">
+                        {heading}
+                    </Heading>
+                    {readOnly && (
+                        <Text color="fg.muted" textStyle="xs" mt={0.5}>
+                            Recorded automatically. Only the colour can be changed.
+                        </Text>
+                    )}
+                </Box>
+                <IconButton variant="ghost" size="xs" aria-label="Close" onClick={closeEdit} mr={-1} mt={-1}>
+                    <AiOutlineClose />
+                </IconButton>
+            </Flex>
+            <VStack alignItems="stretch" gap={3}>
+                <Flex gap={3} flexWrap="wrap">
+                    <Field.Root flex="1 1 12rem">
+                        <Field.Label>{nameLabel}</Field.Label>
+                        <Input
+                            value={trackItem.app}
+                            placeholder="For example, Client project"
+                            onChange={changeAppName}
+                            readOnly={readOnly}
+                        />
+                    </Field.Root>
+                    <Field.Root w="6.5rem" invalid={isInvalidRange}>
+                        <Field.Label>Start</Field.Label>
                         <Input
                             type="time"
                             value={DateTime.fromJSDate(new Date(trackItem.beginDate)).toFormat(TIME_FORMAT_SHORT)}
                             onChange={(e) => changeTime('beginDate')(e.target.value)}
                             readOnly={readOnly}
-                            aria-invalid={isInvalidRange || undefined}
-                            aria-label="Start time"
                         />
-                    </Box>
-                    <Text fontSize="md">➜</Text>
-                    <Box flex="1" maxWidth="120px">
+                    </Field.Root>
+                    <Field.Root w="6.5rem" invalid={isInvalidRange}>
+                        <Field.Label>End</Field.Label>
                         <Input
                             type="time"
                             value={DateTime.fromJSDate(new Date(trackItem.endDate)).toFormat(TIME_FORMAT_SHORT)}
                             onChange={(e) => changeTime('endDate')(e.target.value)}
                             readOnly={readOnly}
-                            aria-invalid={isInvalidRange || undefined}
-                            aria-label="End time"
                         />
-                    </Box>
-                </HStack>
+                    </Field.Root>
+                </Flex>
                 {isInvalidRange && (
-                    <Text color="red.400" fontSize="sm">
-                        End time must be after the start time.
+                    <Text color="fg.error" textStyle="xs" role="alert" mt={-1}>
+                        The end time must be after the start time.
                     </Text>
                 )}
-                <Box w="100%">
-                    <Input value={trackItem.title} placeholder="Title" onChange={changeAppTitle} readOnly={readOnly} />
-                </Box>
-                <HStack>
-                    <Box>
+                <Field.Root>
+                    <Field.Label>{readOnly ? 'Window title' : 'Description'}</Field.Label>
+                    <Input
+                        value={trackItem.title}
+                        placeholder="What you worked on"
+                        onChange={changeAppTitle}
+                        readOnly={readOnly}
+                    />
+                </Field.Root>
+                <Field.Root>
+                    <Field.Label>Colour</Field.Label>
+                    <HStack>
                         <ColorPicker color={trackItem.color} onChange={changeColorHandler} />
-                    </Box>
-                    {colorChanged && (
-                        <Tooltip
-                            content="Can also change color for all items or all future items"
-                            positioning={{
-                                placement: 'left',
-                            }}
-                        >
-                            <NativeSelect value={colorScope} onChange={changeColorScopeHandler}>
-                                <option value="ONLY_THIS">This trackItem</option>
-                                <option value="NEW_ITEMS">Future items</option>
-                                <option value="ALL_ITEMS">All items</option>
+                        {colorChanged && (
+                            <NativeSelect
+                                value={colorScope}
+                                onChange={changeColorScopeHandler}
+                                aria-label="Apply the new colour to"
+                                w="15rem"
+                            >
+                                <option value="ONLY_THIS">Apply to this item only</option>
+                                <option value="NEW_ITEMS">Apply to this and future items</option>
+                                <option value="ALL_ITEMS">Apply to all items of “{trackItem.app}”</option>
                             </NativeSelect>
-                        </Tooltip>
-                    )}
-                </HStack>
+                        )}
+                    </HStack>
+                </Field.Root>
             </VStack>
 
-            <Box py={4}>
-                <Separator />
-            </Box>
-            <HStack gap={4}>
-                {!isCreating && (
-                    <Box>
-                        <TimelineItemEditDeleteButton deleteItem={deleteTimelineItem} />
-                    </Box>
-                )}
-                <Box flex={1}></Box>
-
+            <Flex gap={2} mt={5} alignItems="center">
+                {!isCreating && <TimelineItemEditDeleteButton deleteItem={deleteTimelineItem} />}
+                <Box flex={1} />
                 <Button variant="outline" onClick={closeEdit}>
-                    <AiOutlineClose />
                     Cancel
                 </Button>
-
                 <Button onClick={saveBasedOnColorOptionHandler} disabled={isInvalidRange} loading={isSaving}>
-                    <AiOutlineSave />
-                    {isCreating ? 'Create' : 'Update'}
+                    {isCreating ? 'Create task' : 'Save'}
                 </Button>
-            </HStack>
+            </Flex>
         </Box>
     );
 });

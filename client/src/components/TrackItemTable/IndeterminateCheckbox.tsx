@@ -6,6 +6,7 @@ interface IndeterminateCheckboxProps {
     checked?: boolean;
     disabled?: boolean;
     onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
+    'aria-label'?: string;
 }
 
 export const IndeterminateCheckbox: React.FC<IndeterminateCheckboxProps> = ({
@@ -33,8 +34,9 @@ export const IndeterminateCheckbox: React.FC<IndeterminateCheckboxProps> = ({
                 onChange={onChange}
                 style={{
                     cursor: disabled ? 'not-allowed' : 'pointer',
-                    width: '18px',
-                    height: '18px',
+                    width: '16px',
+                    height: '16px',
+                    accentColor: 'var(--chakra-colors-brand-solid)',
                 }}
                 {...rest}
             />

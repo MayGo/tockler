@@ -3,6 +3,7 @@ import { Button } from '@chakra-ui/react';
 import { Tooltip } from '../ui/tooltip';
 import randomcolor from 'randomcolor';
 import { memo } from 'react';
+import { AiOutlinePlus } from 'react-icons/ai';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 
@@ -24,14 +25,10 @@ export const NewLogButton = memo(() => {
     };
 
     return (
-        <Tooltip
-            content="Start creating log with visible timerange as begin and end times."
-            positioning={{
-                placement: 'bottom',
-            }}
-        >
-            <Button onClick={createNewItem} variant="outline">
-                New Task
+        <Tooltip content="Log a task. It starts with the visible range as its start and end time.">
+            <Button onClick={createNewItem}>
+                <AiOutlinePlus />
+                New task
             </Button>
         </Tooltip>
     );

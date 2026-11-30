@@ -104,9 +104,11 @@ export const Input = forwardRef((props: BaseProps, inputRef: Ref<any>) => {
                     <IconComponent {...getStateStyle(styleProps.inputComponentIcon, isActive)} />
                 ) : undefined
             }
+            width="8.5rem"
             endElementProps={{
-                color: 'inherit',
-                fontSize: 'md',
+                color: 'fg.muted',
+                fontSize: 'sm',
+                pointerEvents: 'none',
                 ...getStateStyle(styleProps.inputComponentInputAddon, isActive),
             }}
         >
@@ -117,6 +119,10 @@ export const Input = forwardRef((props: BaseProps, inputRef: Ref<any>) => {
                 id={id}
                 name={name}
                 readOnly={!allowEditableInputs}
+                cursor={allowEditableInputs ? undefined : 'pointer'}
+                role="combobox"
+                aria-haspopup="dialog"
+                aria-expanded={isActive}
                 value={searchString}
                 placeholder={placeholder}
                 tabIndex={disableAccessibility ? -1 : 0}

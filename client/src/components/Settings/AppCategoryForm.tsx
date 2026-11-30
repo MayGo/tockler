@@ -1,11 +1,14 @@
-import { Box, Input, InputGroup, Table, Text, VStack } from '@chakra-ui/react';
+import { Box, Flex, Input, InputGroup, Table, Text } from '@chakra-ui/react';
 import { useEffect, useMemo, useState } from 'react';
 import { AiOutlineSearch } from 'react-icons/ai';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
-import { Card } from '../Card';
+import { SettingsPanel } from './SettingRow';
 import { filterApps } from './AppCategoryForm.utils';
 import { showErrorToast } from './categoryErrors';
 import { NativeSelect } from '../ui/native-select';
+
+// The list grows with every app ever used; the filter finds the rest.
+const VISIBLE_APPS = 30;
 
 export const AppCategoryForm = () => {
     const appSettings = useStoreState((state) => state.appSettings);
@@ -13,7 +16,7 @@ export const AppCategoryForm = () => {
     const fetchAppSettings = useStoreActions((actions) => actions.fetchAppSettings);
     const setCategoryForApp = useStoreActions((actions) => actions.setCategoryForApp);
     const [query, setQuery] = useState('');
-    const { visible, total } = useMemo(() => filterApps(appSettings, query), [appSettings, query]);
+    const { visible, total } = useMemo(() => filterApps(appSettings, query, VISIBLE_APPS), [appSettings, query]);
 
     // CategoryForm, rendered next to this one, loads the categories.
     useEffect(() => {
@@ -29,56 +32,67 @@ export const AppCategoryForm = () => {
     };
 
     return (
-        <Card title="App Categories" extra={null}>
-            <VStack gap={4} align="stretch">
-                <InputGroup maxW="320px" startElement={<AiOutlineSearch />} startElementProps={{ color: 'inherit' }}>
+        <SettingsPanel mt={4}>
+            <Flex alignItems="center" justifyContent="space-between" gap={3} px={4} py={3}>
+                <Box>
+                    <Text fontWeight="medium">Category for each app</Text>
+                    <Text color="fg.muted" textStyle="xs" mt={0.5}>
+                        {total === 0
+                            ? 'No apps match.'
+                            : visible.length < total
+                              ? `Showing ${visible.length} of ${total} apps. Filter to find others.`
+                              : `${total} apps recorded so far`}
+                    </Text>
+                </Box>
+                <InputGroup
+                    w="14rem"
+                    startElement={<AiOutlineSearch />}
+                    startElementProps={{ color: 'fg.muted' }}
+                >
                     <Input
-                        size="sm"
                         placeholder="Filter apps"
                         aria-label="Filter apps"
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                     />
                 </InputGroup>
-                <Box maxH="480px" overflowY="auto">
-                    <Table.Root size="sm">
-                        <Table.Header position="sticky" top={0} zIndex={1} bg="inherit">
-                            <Table.Row>
-                                <Table.ColumnHeader>Application</Table.ColumnHeader>
-                                <Table.ColumnHeader>Category</Table.ColumnHeader>
+            </Flex>
+            <Box borderTopWidth="1px" borderColor="border">
+                <Table.Root size="sm">
+                    <Table.Header>
+                        <Table.Row>
+                            <Table.ColumnHeader ps={4}>App</Table.ColumnHeader>
+                            <Table.ColumnHeader w="16rem" pe={4}>
+                                Category
+                            </Table.ColumnHeader>
+                        </Table.Row>
+                    </Table.Header>
+                    <Table.Body>
+                        {visible.map((app) => (
+                            <Table.Row key={app.id}>
+                                <Table.Cell ps={4}>{app.name}</Table.Cell>
+                                <Table.Cell pe={4}>
+                                    <NativeSelect
+                                        aria-label={`Category for ${app.name}`}
+                                        value={app.categoryId || ''}
+                                        onChange={(e) => handleCategoryChange(app.name, e.target.value)}
+                                        size="xs"
+                                        h={7}
+                                        disabled={categories.length === 0}
+                                    >
+                                        <option value="">No category</option>
+                                        {categories.map((cat) => (
+                                            <option key={cat.id} value={cat.id}>
+                                                {cat.name}
+                                            </option>
+                                        ))}
+                                    </NativeSelect>
+                                </Table.Cell>
                             </Table.Row>
-                        </Table.Header>
-                        <Table.Body>
-                            {visible.map((app) => (
-                                <Table.Row key={app.id}>
-                                    <Table.Cell>{app.name}</Table.Cell>
-                                    <Table.Cell>
-                                        <NativeSelect
-                                            value={app.categoryId || ''}
-                                            onChange={(e) => handleCategoryChange(app.name, e.target.value)}
-                                            size="sm"
-                                        >
-                                            <option value="">No category</option>
-                                            {categories.map((cat) => (
-                                                <option key={cat.id} value={cat.id}>
-                                                    {cat.name}
-                                                </option>
-                                            ))}
-                                        </NativeSelect>
-                                    </Table.Cell>
-                                </Table.Row>
-                            ))}
-                        </Table.Body>
-                    </Table.Root>
-                </Box>
-                <Text fontSize="sm" color="gray.500">
-                    {total === 0
-                        ? 'No apps match.'
-                        : visible.length < total
-                          ? `Showing ${visible.length} of ${total} apps. Filter to find others.`
-                          : `${total} apps`}
-                </Text>
-            </VStack>
-        </Card>
+                        ))}
+                    </Table.Body>
+                </Table.Root>
+            </Box>
+        </SettingsPanel>
     );
 };

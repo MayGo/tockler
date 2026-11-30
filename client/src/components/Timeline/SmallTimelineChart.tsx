@@ -22,7 +22,7 @@ import { useMeasure } from '@uidotdev/usehooks';
 import { ITrackItem } from '../../@types/ITrackItem';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { BrushHandle } from './BrushHandle';
-import { CHART_PADDING, CHART_SCALE } from './timeline.constants';
+import { axisTickCount, CHART_PADDING, CHART_SCALE } from './timeline.constants';
 import { getDynamicTimeFormat } from './timeline.format.utils';
 import { getTrackItemOrderFn } from './timeline.utils';
 import { matchesLast, titleHighlightBarStyle } from './titleSearch.utils';
@@ -127,12 +127,15 @@ export const SmallTimelineChart = memo(() => {
                 containerComponent={
                     <VictoryBrushContainer
                         responsive={false}
+                        title="Overview of the whole day"
+                        desc="Status and tasks across the day. The highlighted band is the visible range; drag it or its edges to change the range."
                         brushDimension="y"
                         brushDomain={{ y: rangeToDate(visibleTimerange) }}
                         brushStyle={{
-                            stroke: '#A78BFA',
-                            fill: chartTheme.isDark ? '#7C3AED' : '#7C3AED',
-                            fillOpacity: 0.5,
+                            stroke: chartTheme.isDark ? '#B6A4FF' : '#5536C0',
+                            strokeWidth: 1.5,
+                            fill: chartTheme.isDark ? '#B6A4FF' : '#6A47E6',
+                            fillOpacity: 0.14,
                         }}
                         handleComponent={<BrushHandle />}
                         handleWidth={BRUSH_HANDLE_HIT_WIDTH}
@@ -144,7 +147,7 @@ export const SmallTimelineChart = memo(() => {
             >
                 <VictoryAxis
                     dependentAxis
-                    tickCount={20}
+                    tickCount={axisTickCount(width)}
                     tickFormat={(timestamp: number) => getDynamicTimeFormat(timestamp, visibleTimerange)}
                 />
 

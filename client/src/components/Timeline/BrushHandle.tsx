@@ -19,8 +19,8 @@ export const BrushHandle = ({ smaller = false, x = 0, width = 0 }: BrushHandlePr
             height={height}
             rx={2}
             ry={2}
-            fill="#A78BFA"
-            stroke="#5B21B6"
+            fill="#FFFFFF"
+            stroke="#5536C0"
             strokeWidth={1}
             style={{ cursor: 'ew-resize' }}
         />

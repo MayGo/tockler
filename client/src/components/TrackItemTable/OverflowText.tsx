@@ -1,9 +1,11 @@
-import { Text, TextProps } from '@chakra-ui/react';
-
+import { Mark, Text, TextProps } from '@chakra-ui/react';
+import { Fragment, ReactNode } from 'react';
 import { Tooltip } from '../ui/tooltip';
 
 interface IProps extends TextProps {
     value?: string;
+    /** Words to mark inside the text. Matching ignores case. */
+    highlight?: string;
 }
 
 export const OverflowText = ({ children, ...props }: TextProps) => {
@@ -16,10 +18,29 @@ export const OverflowText = ({ children, ...props }: TextProps) => {
     );
 };
 
-export const OverflowTextCell = ({ value }: IProps) => {
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const markWords = (value: string, highlight?: string): ReactNode => {
+    const words = (highlight ?? '').split(/\s+/).filter(Boolean).map(escapeRegExp);
+    if (words.length === 0) {
+        return value;
+    }
+    const parts = value.split(new RegExp(`(${words.join('|')})`, 'gi'));
+    return parts.map((part, index) =>
+        index % 2 === 1 ? (
+            <Mark key={index} bg="brand.muted" color="inherit" borderRadius="2px" px="1px">
+                {part}
+            </Mark>
+        ) : (
+            <Fragment key={index}>{part}</Fragment>
+        ),
+    );
+};
+
+export const OverflowTextCell = ({ value, highlight }: IProps) => {
     return (
-        <Tooltip content={value}>
-            <Text lineClamp={1}>{value}</Text>
+        <Tooltip content={value} disabled={!value}>
+            <Text truncate>{markWords(value ?? '', highlight)}</Text>
         </Tooltip>
     );
 };

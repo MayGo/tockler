@@ -34,9 +34,10 @@ export const TitleSearch = memo(() => {
 
     return (
         <InputGroup
-            maxWidth="280px"
+            flex="1 1 10rem"
+            maxW="16rem"
             startElement={<AiOutlineSearch />}
-            startElementProps={{ color: 'inherit', fontSize: 'md' }}
+            startElementProps={{ color: 'fg.muted', fontSize: 'sm' }}
             endElement={
                 value ? (
                     <IconButton aria-label="Clear title search" size="xs" variant="ghost" onClick={clear}>
@@ -47,6 +48,7 @@ export const TitleSearch = memo(() => {
         >
             <Input
                 placeholder="Highlight by title"
+                aria-label="Highlight items by title"
                 value={value}
                 onChange={handleChange}
                 onKeyDown={(event) => event.key === 'Escape' && clear()}

@@ -1,4 +1,3 @@
-import { formatDuration, intervalToDuration } from 'date-fns';
 import { DateTime } from 'luxon';
 import { convertDate } from './constants';
 import { TrackItemType } from './enum/TrackItemType';
@@ -8,17 +7,31 @@ export const diffAndFormatShort = (beginDate: number, endDate: number) => {
     return formatDurationInternal(diff.toMillis());
 };
 
+const splitDuration = (dur: number) => {
+    const totalSeconds = Math.floor(Math.abs(dur) / 1000);
+    return {
+        hours: Math.floor(totalSeconds / 3600),
+        minutes: Math.floor((totalSeconds % 3600) / 60),
+        seconds: totalSeconds % 60,
+    };
+};
+
+/** An exact duration: "2h 4m 19s". Hours keep counting past 24, because tracked time is read in hours. */
 export const formatDurationInternal = (dur: number) => {
     if (!dur) {
         return '0s';
     }
+    const { hours, minutes, seconds } = splitDuration(dur);
+    return [hours && `${hours}h`, minutes && `${minutes}m`, seconds && `${seconds}s`].filter(Boolean).join(' ');
+};
 
-    const formattedDuration = formatDuration(intervalToDuration({ start: 0, end: dur }), { zero: false });
-
-    return formattedDuration
-        .replace(/ minutes?/g, 'm')
-        .replace(/ hours?/g, 'h')
-        .replace(/ seconds?/g, 's');
+/** A duration for totals: seconds are dropped once there is an hour ("158h 1m", "45m 40s"). */
+export const formatDurationCompact = (dur: number) => {
+    const { hours, minutes } = splitDuration(dur);
+    if (hours === 0) {
+        return formatDurationInternal(dur);
+    }
+    return minutes ? `${hours}h ${minutes}m` : `${hours}h`;
 };
 
 export const ITEM_TYPES = {
@@ -59,7 +72,6 @@ export const loadVisibleRange = (): DateTime[] | null => {
     try {
         const serialized = localStorage.getItem(STORAGE_KEYS.VISIBLE_RANGE);
         if (!serialized) {
-            console.error('No visible range found in localStorage');
             return null;
         }
 

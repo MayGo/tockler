@@ -3,8 +3,9 @@ import { SortingState } from '@tanstack/react-table';
 import { Logger } from '../../logger';
 import { deleteByIds } from '../../services/trackItem.api';
 import { useStoreActions } from '../../store/easyPeasy';
+import { ConfirmDeleteButton } from '../ConfirmDeleteButton';
 import { defaultSorting } from './ItemsTable.utils';
-import { TableButtonsProps } from './TrackItemTable.utils';
+import { pluralizeItems, TableButtonsProps } from './TrackItemTable.utils';
 
 interface Props extends TableButtonsProps {
     fetchData?: (options: { pageIndex: number; pageSize: number; sortBy: SortingState }) => void;
@@ -33,30 +34,39 @@ export const TrackItemTableButtons: React.FC<Props> = (props) => {
 
     const hasSelected = Object.keys(selectedRowIds).length > 0;
 
+    const selectedCount = Object.keys(selectedRowIds).length;
+
     return (
-        <HStack pb={4}>
+        <HStack gap={2}>
             {hasSelected && (
-                <Button variant="outline" onClick={deleteSelectedItems} disabled={!hasSelected}>
+                <Text color="fg.muted" role="status" whiteSpace="nowrap">
+                    {selectedCount} selected
+                </Text>
+            )}
+            {hasSelected && (
+                <ConfirmDeleteButton
+                    size="xs"
+                    title={`Delete ${pluralizeItems(selectedCount)}?`}
+                    description="The selected items are removed from the timeline for good. This cannot be undone."
+                    onConfirm={deleteSelectedItems}
+                >
                     Delete
-                    <Text fontWeight="bold" p={2}>
-                        {Object.keys(selectedRowIds).length}
-                    </Text>
-                    items
-                </Button>
+                </ConfirmDeleteButton>
             )}
 
-            <Button variant="outline" onClick={() => setAllFilters()}>
+            <Button variant="ghost" size="xs" onClick={() => setAllFilters()}>
                 Clear filters
             </Button>
 
             <Button
-                variant="outline"
+                variant="ghost"
+                size="xs"
                 onClick={() => {
                     setSortBy(defaultSorting);
                     setAllFilters();
                 }}
             >
-                Reset to defaults
+                Reset sorting and filters
             </Button>
         </HStack>
     );

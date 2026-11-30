@@ -16,7 +16,7 @@ export const MonthSelect = ({ value, onChange }) => {
         'December',
     ];
     return (
-        <NativeSelect placeholder="Select month" value={value} onChange={onChange}>
+        <NativeSelect aria-label="Month" w="8.5rem" value={value} onChange={onChange}>
             {months.map((month, idx) => (
                 <option key={month} value={idx}>
                     {month}

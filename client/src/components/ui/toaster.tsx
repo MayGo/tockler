@@ -1,14 +1,8 @@
 import { Toaster as ChakraToaster, createToaster, Portal, Spinner, Stack, Toast } from '@chakra-ui/react';
 
-// Chakra UI v2 toasts appeared at the bottom centre; keep them there.
+// Bottom right, clear of the navigation and of the controls most pages keep at the top and centre.
 export const toaster = createToaster({
-    placement: 'bottom',
-    pauseOnPageIdle: true,
-});
-
-// The live view notice appears at the top, next to the button that toggles it.
-export const liveViewToaster = createToaster({
-    placement: 'top',
+    placement: 'bottom-end',
     pauseOnPageIdle: true,
 });
 
@@ -33,6 +27,5 @@ const ToastRegion = ({ store }: { store: ToasterStore }) => (
 export const Toaster = () => (
     <Portal>
         <ToastRegion store={toaster} />
-        <ToastRegion store={liveViewToaster} />
     </Portal>
 );

@@ -6,7 +6,7 @@ export const YearSelect = ({ value, onChange }) => {
     const years = range(2016, currentYear + 1);
 
     return (
-        <NativeSelect placeholder="Select year" value={value} onChange={onChange}>
+        <NativeSelect aria-label="Year" w="5.5rem" value={value} onChange={onChange}>
             {years.map((year) => (
                 <option key={year} value={year}>
                     {year}

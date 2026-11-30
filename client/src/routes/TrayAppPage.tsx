@@ -48,7 +48,7 @@ const TrayAppPageTemp = () => {
                 {isLoading && <LoadingLine />}
             </Box>
 
-            <Box p={4}>
+            <Box px={4} pt={3} pb={4}>
                 <TrayItemEdit
                     saveTimelineItem={(trackItem: ITrackItem) => {
                         void startNewLogItem(trackItem);
@@ -59,7 +59,7 @@ const TrayAppPageTemp = () => {
             <Box px={4} pb={4}>
                 <OnlineChart items={statusItems || EMPTY_ARRAY} />
             </Box>
-            <Separator borderColor="gray.200" />
+            <Separator borderColor="border" />
             <TrayList
                 lastLogItems={logItems as AggregatedTrackItem[]}
                 runningLogItem={runningLogItem}

@@ -16,33 +16,19 @@ export const TrayMenuPlain = () => {
     };
 
     return (
-        <Header brandLinkProps={{ onClick: toggleMainWindow }}>
+        <Header
+            brandLabel="Tockler, open main window"
+            brandLinkProps={{ as: 'button', type: 'button', onClick: toggleMainWindow, cursor: 'pointer' }}
+        >
             <Box flex="1"></Box>
-
-            <HStack gap={3} pr={1}>
-                <Tooltip
-                    content="Open main window"
-                    positioning={{
-                        placement: 'bottom',
-                    }}
-                >
-                    <IconButton
-                        onClick={toggleMainWindow}
-                        variant="ghost"
-                        colorPalette="gray"
-                        aria-label="Open main window"
-                    >
+            <HStack gap={1}>
+                <Tooltip content="Open main window">
+                    <IconButton onClick={toggleMainWindow} variant="ghost" aria-label="Open main window">
                         <AiOutlineArrowsAlt />
                     </IconButton>
                 </Tooltip>
-
-                <Tooltip
-                    content="Quit app"
-                    positioning={{
-                        placement: 'bottom',
-                    }}
-                >
-                    <IconButton onClick={exitApp} variant="ghost" colorPalette="gray" aria-label="Quit app">
+                <Tooltip content="Quit Tockler">
+                    <IconButton onClick={exitApp} variant="ghost" aria-label="Quit Tockler">
                         <AiOutlinePoweroff />
                     </IconButton>
                 </Tooltip>

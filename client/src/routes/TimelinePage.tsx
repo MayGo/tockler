@@ -1,5 +1,4 @@
-import { Box, Flex, Stack, Text, VStack } from '@chakra-ui/react';
-import { useColorModeValue } from '../components/ui/color-mode';
+import { Box, Flex, Grid, VStack } from '@chakra-ui/react';
 import { useEffect } from 'react';
 import { CardBox } from '../components/CardBox';
 import { AppUsageChart } from '../components/PieCharts/AppUsageChart';
@@ -15,8 +14,6 @@ import { useInterval } from '../hooks/intervalHook';
 import { useStoreActions } from '../store/easyPeasy';
 
 const BG_SYNC_DELAY_MS = 5000;
-
-const ItemLabel = (props) => <Text fontSize="md" color={useColorModeValue('gray.700', 'gray.300')} {...props} />;
 
 export function TimelinePage() {
     const fetchTimerange = useStoreActions((actions) => actions.fetchTimerange);
@@ -35,38 +32,31 @@ export function TimelinePage() {
     }, [fetchTimerange]);
 
     return (
-        <VStack p={4} gap={4} position="relative">
+        <VStack p={4} gap={4} position="relative" alignItems="stretch">
             <CardBox>
-                <Flex>
+                <Flex gap={2} flexWrap="wrap" alignItems="center" justifyContent="space-between">
                     <Search />
-                    <Box p={1} pl={4} flex={1}>
+                    <Flex gap={2} flex="1 1 16rem" justifyContent="flex-end">
                         <TitleSearch />
-                    </Box>
-                    <Box py={1}>
                         <NewLogButton />
-                    </Box>
+                    </Flex>
                 </Flex>
-                <Flex>
-                    <Stack py={4} my={4} pr={4} pl={1}>
-                        <ItemLabel>Task</ItemLabel>
-                        <ItemLabel>Status</ItemLabel>
-                        <ItemLabel>App</ItemLabel>
-                    </Stack>
+                <Box mt={4}>
                     <Timeline />
-                </Flex>
-                <Flex alignItems="flex-end">
+                </Box>
+                <Flex mt={4} gap={4} flexWrap="wrap" alignItems="flex-end" justifyContent="space-between">
                     <MetricTiles />
                     <VisibleRange />
                 </Flex>
             </CardBox>
 
-            <CardBox title="App Usage">
+            <Grid templateColumns={{ base: 'minmax(0, 1fr)', lg: 'minmax(0, 2fr) minmax(0, 1fr)' }} gap={4}>
                 <AppUsageChart />
-            </CardBox>
-            <CardBox title="Tasks">
-                <TaskList />
-            </CardBox>
-            <CardBox>
+                <CardBox title="Tasks" subtitle="Whole day" h="100%">
+                    <TaskList />
+                </CardBox>
+            </Grid>
+            <CardBox p={0}>
                 <TrackItemTabs />
             </CardBox>
         </VStack>

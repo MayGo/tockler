@@ -9,6 +9,8 @@ interface IProps {
     color: any;
     onChange: any;
     readOnly?: boolean;
+    /** Only the swatch, without the hex value next to it. */
+    compact?: boolean;
 }
 
 const defaultColor = '#000000';
@@ -24,16 +26,26 @@ const lightPickerTheme = {
 };
 
 const swatchButtonStyle = {
-    padding: '4px',
-    background: { base: 'white', _dark: 'black' },
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '2',
+    height: '8',
+    padding: '3px',
+    paddingRight: '2.5',
+    background: 'bg',
     border: '1px solid',
-    borderColor: { base: 'gray.300', _dark: 'gray.400' },
+    borderColor: 'border.emphasized',
     borderRadius: 'md',
     cursor: 'pointer',
     position: 'relative',
+    textStyle: 'sm',
+    color: 'fg.muted',
+    fontVariantNumeric: 'tabular-nums',
+    _hover: { borderColor: { base: 'gray.400', _dark: 'gray.500' } },
+    _focusVisible: { outline: '2px solid', outlineColor: 'brand.focusRing', outlineOffset: '2px' },
 } as const;
 
-export const ColorPicker = ({ color = defaultColor, onChange }: IProps) => {
+export const ColorPicker = ({ color = defaultColor, onChange, compact = false }: IProps) => {
     const { colorMode } = useColorMode();
     const [pickerColor, setPickerColor] = useColor(color || defaultColor);
 
@@ -50,8 +62,14 @@ export const ColorPicker = ({ color = defaultColor, onChange }: IProps) => {
         <>
             <Popover.Root>
                 <Popover.Trigger asChild>
-                    <Button unstyled css={swatchButtonStyle} aria-label="Choose color">
-                        <Box width="30px" height="30px" borderRadius="4px" background={pickerColor.hex} />
+                    <Button
+                        unstyled
+                        css={swatchButtonStyle}
+                        paddingRight={compact ? '3px' : undefined}
+                        aria-label={`Choose colour, currently ${pickerColor.hex}`}
+                    >
+                        <Box width="24px" height="24px" borderRadius="sm" background={pickerColor.hex} />
+                        {!compact && pickerColor.hex.toUpperCase()}
                     </Button>
                 </Popover.Trigger>
                 <Popover.Positioner>

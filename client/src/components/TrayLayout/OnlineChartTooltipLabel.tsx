@@ -3,7 +3,6 @@ import { PureComponent } from 'react';
 import { VictoryTooltip } from 'victory';
 import { shortTime } from '../../time.util';
 import { formatToTime } from '../LineCharts/LineChart.util';
-import { gray900 } from '../Timeline/ChartTheme';
 
 interface IProps {
     text?: string;
@@ -26,7 +25,7 @@ interface StyledLabelProps {
 // Custom label component for rich text formatting
 class StyledLabel extends PureComponent<StyledLabelProps> {
     render() {
-        const { datum, text, theme, x = 0, y = 0 } = this.props;
+        const { datum, text, x = 0, y = 0 } = this.props;
 
         if (!text || !datum) {
             return null;
@@ -42,23 +41,23 @@ class StyledLabel extends PureComponent<StyledLabelProps> {
         const timeAgoLabel = `${timeAgo} ago`;
 
         // Set colors based on theme
-        const textColor = theme?.isDark ? 'white' : 'black';
-        const blueColor = 'var(--chakra-colors-blue-500)';
+        const textColor = 'var(--chakra-colors-fg)';
+        const blueColor = 'var(--chakra-colors-brand-fg)';
 
         return (
             <g transform={`translate(${x}, ${y})`}>
                 {/* First line - large and bold */}
-                <text x={0} y={-40} textAnchor="middle" fill={blueColor} fontSize={26}>
+                <text x={0} y={-28} textAnchor="middle" fill={blueColor} fontSize={18} fontWeight={600}>
                     {diffText}
                 </text>
 
                 {/* Second line - smaller */}
-                <text x={0} y={10} textAnchor="middle" fill={textColor} fontSize={30}>
+                <text x={0} y={6} textAnchor="middle" fill={textColor} fontSize={20} fontWeight={600}>
                     {timeText}
                 </text>
 
                 {/* Third line - smaller and lighter */}
-                <text x={0} y={50} textAnchor="middle" fill={textColor} fontSize={14} opacity={0.7}>
+                <text x={0} y={34} textAnchor="middle" fill={textColor} fontSize={12} opacity={0.7}>
                     {timeAgoLabel}
                 </text>
             </g>
@@ -89,7 +88,7 @@ export class OnlineChartTooltipLabel extends PureComponent<IProps> {
                     flyoutHeight={innerWidth}
                     style={{ ...theme.tooltip.style, fontSize: 26 }}
                     flyoutStyle={{
-                        fill: theme.isDark ? gray900 : 'white',
+                        fill: 'var(--chakra-colors-bg)',
                         strokeWidth: 0,
                         fillOpacity: 1,
                     }}

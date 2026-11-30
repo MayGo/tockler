@@ -1,14 +1,8 @@
-import { Box, Button, Flex, HStack, Icon, Input, Text, Textarea, VStack } from '@chakra-ui/react';
+import { Button, Field, HStack, Input, Text, Textarea, VStack } from '@chakra-ui/react';
 import { useState } from 'react';
-import { FaDonate, FaGithub } from 'react-icons/fa';
+import { FaGithub, FaRegHeart } from 'react-icons/fa';
 import { CardBox } from '../components/CardBox';
 import { sendEmail } from '../services/email.service';
-
-const Paragraph = (props) => (
-    <Box py={2}>
-        <Text fontSize="lg" {...props} />
-    </Box>
-);
 
 const errToString = (err) => (err.text ? err.text : err.toString());
 
@@ -24,6 +18,9 @@ export function SupportPage() {
         const { value } = e.target;
         setContent(value);
         setSendError('');
+        if (value) {
+            setContentError(false);
+        }
     };
 
     const changeEmail = (e) => {
@@ -32,91 +29,87 @@ export function SupportPage() {
         setSendError('');
     };
 
-    const sendForm = async () => {
-        if (!content) {
+    const sendForm = async (event) => {
+        event.preventDefault();
+        if (!content.trim()) {
             setContentError(true);
             return;
         }
-
         try {
             setIsSending(true);
             setSendError('');
+            setEmailSent(false);
             await sendEmail({ reply_to: email, message: content });
             setEmailSent(true);
             setContent('');
             setContentError(false);
         } catch (err) {
             console.error('Email send error!', err);
-            setSendError('Email send error! ' + errToString(err));
+            setSendError(`The message was not sent: ${errToString(err)}. Check your connection and send it again.`);
         }
         setIsSending(false);
     };
 
     return (
-        <VStack gap={3} p={4} alignItems="flex-start">
-            <CardBox title="Contact Me" width={['100%', '100%', '100%', '100%', '50%']} divider>
-                <VStack gap={3} alignItems="flex-start">
-                    <Paragraph>
-                        Feel free to contact if you have any problems or feature requests. Or if you have any feedback
-                        to give - good or bad.
-                    </Paragraph>
-
-                    <Textarea
-                        variant="outline"
-                        value={content}
-                        placeholder="Content"
-                        onChange={changeContent}
-                        rows={4}
-                    />
-
-                    {contentError && <Text color="red">Content is empty!</Text>}
-
-                    <Input value={email} placeholder="E-mail (If you need feedback)" onChange={changeEmail} />
-
-                    <Button onClick={sendForm} disabled={isSending}>
-                        Send
-                    </Button>
-                </VStack>
-                {emailSent && (
-                    <Flex pt={5}>
-                        <Text color="green">Email is sent!</Text>
-                    </Flex>
-                )}
-                {sendError && (
-                    <Flex pt={5}>
-                        <Text color="red">{sendError}</Text>
-                    </Flex>
-                )}
+        <VStack gap={4} p={4} alignItems="stretch" maxW="40rem">
+            <CardBox title="Contact" divider>
+                <form onSubmit={sendForm} noValidate>
+                    <VStack gap={4} alignItems="stretch">
+                        <Text color="fg.muted">
+                            Report a problem, ask for a feature, or say what works and what does not. Messages go
+                            straight to the developer.
+                        </Text>
+                        <Field.Root invalid={contentError} required>
+                            <Field.Label>Message</Field.Label>
+                            <Textarea value={content} onChange={changeContent} rows={5} />
+                            {contentError && <Field.ErrorText>Write a message before sending.</Field.ErrorText>}
+                        </Field.Root>
+                        <Field.Root>
+                            <Field.Label>Your e-mail</Field.Label>
+                            <Input type="email" value={email} onChange={changeEmail} autoComplete="email" />
+                            <Field.HelperText>Optional. Fill it in if you would like a reply.</Field.HelperText>
+                        </Field.Root>
+                        <HStack gap={3}>
+                            <Button type="submit" loading={isSending} loadingText="Sending">
+                                Send message
+                            </Button>
+                            {emailSent && (
+                                <Text color="fg.success" role="status">
+                                    Message sent. Thank you.
+                                </Text>
+                            )}
+                        </HStack>
+                        {sendError && (
+                            <Text color="fg.error" role="alert">
+                                {sendError}
+                            </Text>
+                        )}
+                    </VStack>
+                </form>
             </CardBox>
-
-            <CardBox title="Support Project" width={['100%', '100%', '100%', '100%', '50%']} divider>
-                <VStack gap={3} alignItems="flex-start">
-                    <Paragraph>
-                        Start supporting this project by starring it on GitHub, contributing code, or making a donation.
-                    </Paragraph>
-
-                    <HStack gap={5}>
+            <CardBox title="Support the project" divider>
+                <VStack gap={4} alignItems="flex-start">
+                    <Text color="fg.muted">
+                        Tockler is free and open source. A star on GitHub, a code contribution or a donation all help
+                        keep it going.
+                    </Text>
+                    <HStack gap={2}>
                         <Button
-                            colorPalette="gray"
+                            variant="outline"
                             onClick={() =>
                                 window.electronBridge?.openUrlInExternalWindow('https://github.com/MayGo/tockler')
                             }
                         >
-                            <Icon asChild>
-                                <FaGithub />
-                            </Icon>
-                            GitHub
+                            <FaGithub />
+                            Open on GitHub
                         </Button>
-
                         <Button
-                            colorPalette="blue"
+                            variant="outline"
                             onClick={() =>
                                 window.electronBridge?.openUrlInExternalWindow('https://github.com/sponsors/MayGo')
                             }
                         >
-                            <Icon asChild>
-                                <FaDonate />
-                            </Icon>
+                            <FaRegHeart />
                             Donate
                         </Button>
                     </HStack>

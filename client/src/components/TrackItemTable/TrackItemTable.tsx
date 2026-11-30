@@ -1,4 +1,6 @@
-import { Box, Button, Text } from '@chakra-ui/react';
+import { Box, Button, IconButton, Text, VisuallyHidden } from '@chakra-ui/react';
+import { ColumnDef } from '@tanstack/react-table';
+import { LuPencil } from 'react-icons/lu';
 import { useMemo } from 'react';
 import { ITrackItem } from '../../@types/ITrackItem';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
@@ -10,11 +12,44 @@ import { useTitleSearchMatches } from '../Timeline/useTitleSearchMatches';
 import { ItemsTable } from './ItemsTable';
 import { defaultTableButtonsProps } from './TrackItemTable.utils';
 import { TrackItemTableButtons } from './TrackItemTableButtons';
+import { TrackItemTableFeatures } from './trackItemTableFeatures';
+import { Tooltip } from '../ui/tooltip';
 
 const EMPTY_ARRAY: ITrackItem[] = [];
 
 const totalDurationMs = (items: ITrackItem[]) =>
     items.reduce((total, item) => total + (item.endDate - item.beginDate), 0);
+
+const EditCell = ({ row }) => {
+    const setSelectedTimelineItem = useStoreActions((actions) => actions.setSelectedTimelineItem);
+    const item: ITrackItem = row.original;
+
+    return (
+        <Tooltip content="Edit">
+            <IconButton
+                variant="ghost"
+                size="xs"
+                aria-label={`Edit ${item.app}, ${item.title || 'no title'}`}
+                onClick={() => setSelectedTimelineItem(item)}
+            >
+                <LuPencil />
+            </IconButton>
+        </Tooltip>
+    );
+};
+
+const editColumn: ColumnDef<TrackItemTableFeatures, ITrackItem>[] = [
+    {
+        id: 'actions',
+        header: () => <VisuallyHidden>Actions</VisuallyHidden>,
+        enableColumnFilter: false,
+        enableSorting: false,
+        cell: EditCell,
+        size: 48,
+        minSize: 48,
+        maxSize: 48,
+    },
+];
 
 export const TrackItemTable = ({ type, resetButtonsRef }) => {
     const items: ITrackItem[] = useStoreState((state) => state.timeItems[type]) || EMPTY_ARRAY;
@@ -45,7 +80,7 @@ export const TrackItemTable = ({ type, resetButtonsRef }) => {
     const footerNote = keyword ? (
         <Text as="span">
             Only titles containing “{keyword}”{' '}
-            <Button size="xs" variant="plain" onClick={() => setTitleSearch('')}>
+            <Button size="xs" variant="ghost" color="brand.fg" onClick={() => setTitleSearch('')}>
                 Show all
             </Button>
         </Text>
@@ -61,6 +96,7 @@ export const TrackItemTable = ({ type, resetButtonsRef }) => {
                 sumTotal={totalDuration}
                 manualSortBy={false}
                 footerNote={footerNote}
+                extraColumns={editColumn}
                 customTableButtons={<TrackItemTableButtons {...defaultTableButtonsProps} />}
             />
         </Box>

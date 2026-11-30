@@ -7,8 +7,11 @@ export interface CloseButtonProps extends ChakraCloseButtonProps {}
 export const CloseButton = (props: CloseButtonProps) => {
     const styleProps = useStyleProps<CloseButtonStyles>({
         closeButton: {
-            top: 1,
-            right: 1,
+            top: 2,
+            right: 2,
+            size: 'xs',
+            variant: 'ghost',
+            'aria-label': 'Close calendar',
             zIndex: 1,
             position: 'absolute',
         },

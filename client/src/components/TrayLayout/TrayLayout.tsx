@@ -1,5 +1,4 @@
-import { Box, Flex } from '@chakra-ui/react';
-import { useColorModeValue } from '../ui/color-mode';
+import { Box, Flex, VisuallyHidden } from '@chakra-ui/react';
 import { TrayMenu } from './TrayMenu';
 
 interface TrayLayoutProps {
@@ -8,9 +7,12 @@ interface TrayLayoutProps {
 
 export function TrayLayout({ children }: TrayLayoutProps) {
     return (
-        <Flex flexDirection="column" w="100%" h="100vh" overflow="hidden" bg={useColorModeValue('gray.50', 'gray.700')}>
+        <Flex flexDirection="column" w="100%" h="100vh" overflow="hidden" bg="bg">
             <TrayMenu />
-            <Box flex="1" overflowY="auto">
+            <Box as="main" flex="1" overflowY="auto">
+                <VisuallyHidden asChild>
+                    <h1>Tockler</h1>
+                </VisuallyHidden>
                 {children}
             </Box>
         </Flex>

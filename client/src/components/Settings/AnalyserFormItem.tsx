@@ -3,7 +3,7 @@ import { useEffect, useId, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { AiOutlineDelete } from 'react-icons/ai';
 import { ITrackItem } from '../../@types/ITrackItem';
-import { BlackBox } from '../BlackBox';
+import { Tooltip } from '../ui/tooltip';
 import { AnalyserItem, AnalyserTestItemI, testAnalyserItem } from './AnalyserForm.util';
 import { Switch } from '../ui/switch';
 
@@ -12,15 +12,11 @@ interface AnalyserTestItemProps {
 }
 
 const AnalyserTestItem = ({ item }: AnalyserTestItemProps) => (
-    <Box>
-        <Box>
-            <b>{item.title}</b>
-        </Box>
-        <Flex>
-            <span>{item.findRe}</span> <i>|</i>
-            <span>{item.takeGroup}</span> <i>|</i>
-            <span>{item.takeTitle}</span>
-        </Flex>
+    <Box py={1}>
+        <Text fontWeight="medium">{item.title}</Text>
+        <Text color="fg.muted">
+            Match: {item.findRe || '–'} · Task: {item.takeGroup || '–'} · Description: {item.takeTitle || '–'}
+        </Text>
     </Box>
 );
 
@@ -36,7 +32,18 @@ interface AnalyserFormItemProps {
     removeItem: () => void;
     appItems: ITrackItem[];
     saveItem: (data: Inputs) => void;
+    /** Only the first row shows the column labels; the rest keep them for screen readers. */
+    showLabels?: boolean;
 }
+
+const visuallyHidden = {
+    position: 'absolute',
+    width: '1px',
+    height: '1px',
+    overflow: 'hidden',
+    clipPath: 'inset(50%)',
+    whiteSpace: 'nowrap',
+} as const;
 
 const validateRegex = (value: string) => {
     if (!value) return true; // Empty is valid
@@ -51,7 +58,13 @@ const validateRegex = (value: string) => {
     }
 };
 
-export const AnalyserFormItem = ({ analyserItem, removeItem, appItems, saveItem }: AnalyserFormItemProps) => {
+export const AnalyserFormItem = ({
+    analyserItem,
+    removeItem,
+    appItems,
+    saveItem,
+    showLabels = true,
+}: AnalyserFormItemProps) => {
     // Generate unique IDs for this component instance
     // Use React.useId instead (available in React 18+)
     const id = useId();
@@ -88,100 +101,85 @@ export const AnalyserFormItem = ({ analyserItem, removeItem, appItems, saveItem 
 
     const analysedItems = (showTests && testAnalyserItem(appItems, analyserItem)) || [];
 
+    const patternField = (name: 'findRe' | 'takeGroup' | 'takeTitle', label: string, placeholder: string) => (
+        <Field.Root invalid={!!errors[name]} flex="1 1 9rem" minW={0}>
+            <Field.Label {...(showLabels ? {} : visuallyHidden)}>{label}</Field.Label>
+            <Input
+                placeholder={placeholder}
+                fontFamily="mono"
+                spellCheck={false}
+                {...register(name, { validate: validateRegex })}
+            />
+            <Field.ErrorText>{errors[name]?.message}</Field.ErrorText>
+        </Field.Root>
+    );
+
     return (
         <Box>
-            <Flex justifyContent="space-between" py={2}>
-                <HStack w="100%" gap={3} alignItems="flex-start">
-                    <Field.Root invalid={!!errors.findRe}>
-                        <Input
-                            placeholder="Task"
-                            {...register('findRe', {
-                                validate: validateRegex,
-                            })}
-                            minWidth={200}
-                        />
-                        <Field.ErrorText>{errors.findRe && errors.findRe.message}</Field.ErrorText>
-                    </Field.Root>
-
-                    <Field.Root invalid={!!errors.takeGroup}>
-                        <Input
-                            placeholder="Group"
-                            {...register('takeGroup', {
-                                validate: validateRegex,
-                            })}
-                            minWidth={200}
-                        />
-                        <Field.ErrorText>{errors.takeGroup && errors.takeGroup.message}</Field.ErrorText>
-                    </Field.Root>
-
-                    <Field.Root invalid={!!errors.takeTitle}>
-                        <Input
-                            placeholder="Title"
-                            {...register('takeTitle', {
-                                validate: validateRegex,
-                            })}
-                            minWidth={200}
-                        />
-                        <Field.ErrorText>{errors.takeTitle && errors.takeTitle.message}</Field.ErrorText>
-                    </Field.Root>
-                    <Box px={3}>
-                        <Field.Root flexDirection="row" alignItems="center" minWidth={100} maxWidth={100}>
-                            <Field.Label mb="0">Active</Field.Label>
-                            <Controller
-                                name="enabled"
-                                control={control}
-                                render={({ field: { onChange, value, ref } }) => (
-                                    <Switch
-                                        id={enabledSwitchId}
-                                        checked={value}
-                                        onChange={(e) => {
-                                            e.preventDefault();
-                                            e.stopPropagation();
-                                            onChange(e.target.checked);
-                                        }}
-                                        onClick={(e) => e.stopPropagation()}
-                                        ref={ref}
-                                        size="lg"
-                                    />
-                                )}
-                            />
-                        </Field.Root>
-                    </Box>
-                    <Box px={3}>
-                        <Field.Root flexDirection="row" alignItems="center" minWidth={160} maxWidth={160}>
-                            <Field.Label mb="0">Test mode</Field.Label>
+            <Flex gap={2} alignItems="flex-end" flexWrap="wrap">
+                {patternField('findRe', 'Window title matches', 'Regular expression')}
+                {patternField('takeGroup', 'Task name from', 'Regular expression')}
+                {patternField('takeTitle', 'Description from', 'Regular expression')}
+                <HStack gap={3} h={8} flexShrink={0}>
+                    <Controller
+                        name="enabled"
+                        control={control}
+                        render={({ field: { onChange, value, ref } }) => (
+                            <Switch
+                                id={enabledSwitchId}
+                                size="sm"
+                                checked={value}
+                                onChange={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    onChange(e.target.checked);
+                                }}
+                                onClick={(e) => e.stopPropagation()}
+                                ref={ref}
+                            >
+                                Active
+                            </Switch>
+                        )}
+                    />
+                    <Tooltip content="List today’s window titles that match this pattern">
+                        <Box>
                             <Switch
                                 id={testSwitchId}
+                                size="sm"
                                 onChange={(e) => {
                                     e.preventDefault();
                                     toggleShowTests();
                                 }}
                                 onClick={(e) => e.stopPropagation()}
-                                size="lg"
-                            />
-                        </Field.Root>
-                    </Box>
-
-                    <IconButton
-                        variant="ghost"
-                        onClick={(e) => {
-                            e.preventDefault();
-                            removeItem();
-                        }}
-                        aria-label="Add Item"
-                    >
-                        <AiOutlineDelete />
-                    </IconButton>
+                            >
+                                Test
+                            </Switch>
+                        </Box>
+                    </Tooltip>
+                    <Tooltip content="Remove pattern">
+                        <IconButton
+                            variant="ghost"
+                            size="xs"
+                            onClick={(e) => {
+                                e.preventDefault();
+                                removeItem();
+                            }}
+                            aria-label="Remove pattern"
+                        >
+                            <AiOutlineDelete />
+                        </IconButton>
+                    </Tooltip>
                 </HStack>
             </Flex>
-
             {showTests && (
-                <BlackBox p={3}>
-                    {analysedItems.length === 0 && <Text>No results</Text>}
+                <Box mt={2} p={3} bg="bg.subtle" borderRadius="md" textStyle="xs">
+                    {analysedItems.length === 0 && (
+                        <Text color="fg.muted">No window title recorded today matches this pattern.</Text>
+                    )}
                     {analysedItems.map((item) => (
                         <AnalyserTestItem item={item} key={item.title} />
                     ))}
-                </BlackBox>
+                </Box>
             )}
         </Box>
     );

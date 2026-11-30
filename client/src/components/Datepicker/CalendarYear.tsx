@@ -10,31 +10,29 @@ export interface YearProps {
     onDateClicked: (date: DateTime) => void;
 }
 
-export const CalendarYear = ({ dateCellRender, onDateClicked }: YearProps) => {
+export const CalendarYear = ({ year, dateCellRender, onDateClicked }: YearProps) => {
     const { monthLabelFormat } = useDatepickerContext();
 
     const months = Array.from({ length: 12 }, (_, i) => {
-        return DateTime.now().set({ month: i + 1 });
+        return DateTime.fromObject({ year, month: i + 1, day: 1 });
     });
 
     return (
         <Box w="100%">
             <Box css={calendarStyles.separator} />
             <Box css={calendarStyles.grid}>
-                <SimpleGrid rowGap="1px" columnGap="1px" columns={7}>
+                <SimpleGrid rowGap="1px" columnGap="1px" columns={{ base: 3, lg: 4 }}>
                     {months.map((month: DateTime) => (
                         <MonthBox
                             date={month.toJSDate()}
                             key={month.month}
                             month={monthLabelFormat(month.toJSDate())}
+                            srSuffix={`${year}. Open in timeline.`}
+                            isToday={month.hasSame(DateTime.now(), 'month')}
                             onDateClicked={onDateClicked}
                         >
                             {dateCellRender(month)}
                         </MonthBox>
-                    ))}
-                    {/* 12 months leave the last row of 7 short; fill it like the month view's empty days. */}
-                    {Array.from({ length: (7 - (months.length % 7)) % 7 }, (_, i) => (
-                        <Box key={`trailing-${i}`} css={calendarStyles.emptyDay} />
                     ))}
                 </SimpleGrid>
             </Box>

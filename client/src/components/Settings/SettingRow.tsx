@@ -1,0 +1,106 @@
+import { Box, Field, Flex, Heading, HStack, Input, InputProps, Text } from '@chakra-ui/react';
+import { forwardRef, ReactNode } from 'react';
+
+interface SettingsSectionProps {
+    id: string;
+    title: string;
+    description?: ReactNode;
+    extra?: ReactNode;
+    children: ReactNode;
+}
+
+/** A named group of settings. The id is the target of the section links beside the page. */
+export const SettingsSection = ({ id, title, description, extra, children }: SettingsSectionProps) => (
+    <Box as="section" id={id} aria-labelledby={`${id}-title`} scrollMarginTop="4rem">
+        <Flex alignItems="flex-end" justifyContent="space-between" gap={3} mb={2} px={1}>
+            <Box>
+                <Heading as="h2" size="md" id={`${id}-title`}>
+                    {title}
+                </Heading>
+                {description && (
+                    <Text color="fg.muted" mt={0.5}>
+                        {description}
+                    </Text>
+                )}
+            </Box>
+            {extra}
+        </Flex>
+        {children}
+    </Box>
+);
+
+/** The bordered surface that holds a section's rows. */
+export const SettingsPanel = ({ children, ...rest }: { children: ReactNode } & Record<string, unknown>) => (
+    <Box borderWidth="1px" borderColor="border" borderRadius="lg" bg="bg" overflow="hidden" {...rest}>
+        {children}
+    </Box>
+);
+
+const rowDivider = { '&:not(:first-child)': { borderTopWidth: '1px', borderColor: 'border' } };
+
+interface SettingRowProps {
+    label: ReactNode;
+    description?: ReactNode;
+    error?: ReactNode;
+    disabled?: boolean;
+    /** The control: a switch, or a short input with its unit. */
+    children: ReactNode;
+}
+
+/** One setting: what it is on the left, its control on the right. */
+export const SettingRow = ({ label, description, error, disabled, children }: SettingRowProps) => (
+    <Field.Root
+        invalid={!!error}
+        disabled={disabled}
+        flexDirection="row"
+        alignItems="center"
+        justifyContent="space-between"
+        gap={4}
+        px={4}
+        py={3}
+        css={rowDivider}
+    >
+        <Box flex="1" minW={0}>
+            <Field.Label mb={0} fontWeight="medium" opacity={disabled ? 0.6 : 1}>
+                {label}
+            </Field.Label>
+            {description && (
+                <Field.HelperText mt={0.5} display="block">
+                    {description}
+                </Field.HelperText>
+            )}
+            {error && (
+                <Field.ErrorText mt={1} display="block" role="alert">
+                    {error}
+                </Field.ErrorText>
+            )}
+        </Box>
+        <Box flexShrink={0}>{children}</Box>
+    </Field.Root>
+);
+
+/** A row that holds something other than a single labelled control, such as a button. */
+export const SettingActionRow = ({ children }: { children: ReactNode }) => (
+    <Flex alignItems="center" gap={3} px={4} py={3} css={rowDivider}>
+        {children}
+    </Flex>
+);
+
+interface NumberWithUnitProps extends InputProps {
+    unit: string;
+}
+
+/** A short number field followed by its unit. Units share a width so the fields line up down the page. */
+export const NumberWithUnit = forwardRef<HTMLInputElement, NumberWithUnitProps>(function NumberWithUnit(
+    { unit, ...inputProps },
+    ref,
+) {
+    return (
+        <HStack gap={2}>
+            <Input ref={ref} w="4.5rem" textAlign="right" inputMode="numeric" autoComplete="off" {...inputProps} />
+            <Text color="fg.muted" w="3.75rem" aria-hidden>
+                {unit}
+            </Text>
+        </HStack>
+    );
+});

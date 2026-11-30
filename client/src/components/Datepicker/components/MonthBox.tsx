@@ -1,4 +1,4 @@
-import { Box, Text } from '@chakra-ui/react';
+import { Box, Text, VisuallyHidden } from '@chakra-ui/react';
 import { isEndDate, isStartDate, useDay } from '@datepicker-react/hooks';
 import { DateTime } from 'luxon';
 import { useDatepickerContext } from '../context/DatepickerContext';
@@ -9,6 +9,10 @@ interface DayProps {
     month: string;
     date: Date;
     children: React.ReactNode;
+    /** Read by screen readers before and after what the cell shows. */
+    srPrefix?: string;
+    srSuffix?: string;
+    isToday?: boolean;
     onDateClicked: (date: DateTime) => void;
 }
 
@@ -20,7 +24,7 @@ function getVariant({ isSelected, isWithinHoverRange, isFirst, isLast }): Calend
 
     return 'normal';
 }
-export function MonthBox({ month, date, onDateClicked, children }: DayProps) {
+export function MonthBox({ month, date, onDateClicked, children, srPrefix, srSuffix, isToday = false }: DayProps) {
     const {
         focusedDate,
         isDateFocused,
@@ -67,14 +71,20 @@ export function MonthBox({ month, date, onDateClicked, children }: DayProps) {
             onMouseEnter={onMouseEnter}
             tabIndex={tabIndex}
             disabled={disabledDate}
-            aria-label={`Day-${date.toDateString()}`}
+            aria-current={isToday ? 'date' : undefined}
         >
-            <Box textAlign="left" p={3} pb={0}>
-                <Text fontWeight="bold" fontSize="larger">
+            <Box px={3} pt={2}>
+                {srPrefix && <VisuallyHidden>{srPrefix} </VisuallyHidden>}
+                <Text
+                    as="span"
+                    fontWeight="semibold"
+                    color={isToday ? 'brand.fg' : undefined}
+                >
                     {month}
                 </Text>
             </Box>
             {children}
+            {srSuffix && <VisuallyHidden> {srSuffix}</VisuallyHidden>}
         </DayWrapper>
     );
 }

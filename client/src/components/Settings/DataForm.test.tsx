@@ -47,7 +47,7 @@ const renderForm = () => {
             </RootContext.Provider>
         </Provider>,
     );
-    return { updateDataSettings, idleInput: screen.getByPlaceholderText('Idle after') };
+    return { updateDataSettings, idleInput: screen.getByRole('textbox', { name: 'Idle after' }) };
 };
 
 describe('DataForm', () => {

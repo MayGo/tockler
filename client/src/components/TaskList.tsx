@@ -1,6 +1,6 @@
 import _ from 'lodash';
 
-import { Box, HStack, Text } from '@chakra-ui/react';
+import { Box, Flex, Text } from '@chakra-ui/react';
 import { useStoreState } from '../store/easyPeasy';
 import { sumAppObject, SumItem } from './PieCharts/MetricTiles.utils';
 import { filterItems } from './Timeline/timeline.utils';
@@ -28,26 +28,24 @@ export const TaskList = () => {
         })
         .valueOf();
 
+    if (data.length === 0) {
+        return <Text color="fg.muted">No tasks logged. Use “New task” to log time against one.</Text>;
+    }
+
     return (
-        <>
-            {data.map(({ app, title, color, timeDiffInMs }) => {
-                return (
-                    <HStack alignItems="center" pb={2} minWidth="0" gap={4} key={`${app}_${title}`}>
-                        <Box bg={color} w="8px" h="8px" minWidth="8px" borderRadius="full" />
-
-                        <Text fontWeight="bold" fontSize="md">
-                            {app}
-                        </Text>
-
-                        <Text fontSize="md" minWidth="0">
-                            {title}
-                        </Text>
-                        <Text fontSize="md" minWidth="0" fontWeight="bold">
-                            {shortTime(timeDiffInMs)}
-                        </Text>
-                    </HStack>
-                );
-            })}
-        </>
+        <Box as="ul" listStyleType="none" display="grid" rowGap={1}>
+            {data.map(({ app, title, color, timeDiffInMs }) => (
+                <Flex as="li" alignItems="center" minW={0} gap={2} h={6} key={`${app}_${title}`}>
+                    <Box bg={color} w="10px" h="10px" borderRadius="2px" flexShrink={0} aria-hidden />
+                    <Text fontWeight="medium" whiteSpace="nowrap">
+                        {app}
+                    </Text>
+                    <Text flex="1" minW={0} truncate color="fg.muted" title={title}>
+                        {title}
+                    </Text>
+                    <Text whiteSpace="nowrap">{shortTime(timeDiffInMs)}</Text>
+                </Flex>
+            ))}
+        </Box>
     );
 };

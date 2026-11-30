@@ -124,7 +124,7 @@ describe('SearchPage Component', () => {
         const lastCall = getLastCall();
 
         expect(lastCall).toStrictEqual({
-            from: DateTime.fromISO('2022-12-31T00:00:00.000+02:00').valueOf(),
+            from: DateTime.fromISO('2023-01-03T00:00:00.000+02:00').valueOf(),
             to: DateTime.fromISO('2023-01-10T23:59:59.999+02:00').valueOf(),
             taskName: 'AppTrackItem',
             searchStr: 'test search',
@@ -173,7 +173,7 @@ describe('SearchPage Component', () => {
         await waitFor(() => expect(searchFromItems).toHaveBeenCalledTimes(1));
 
         // Find the type select dropdown and change its value
-        const typeSelect = await screen.findByRole('combobox', { name: 'Type Select' });
+        const typeSelect = await screen.findByRole('combobox', { name: 'Item type' });
         fireEvent.change(typeSelect, { target: { value: 'LogTrackItem' } });
 
         // Submit the form to trigger a new search
@@ -185,7 +185,7 @@ describe('SearchPage Component', () => {
         const lastCall = getLastCall();
 
         expect(lastCall).toStrictEqual({
-            from: DateTime.fromISO('2022-12-31T00:00:00.000+02:00').valueOf(),
+            from: DateTime.fromISO('2023-01-03T00:00:00.000+02:00').valueOf(),
             to: DateTime.fromISO('2023-01-10T23:59:59.999+02:00').valueOf(),
             taskName: 'LogTrackItem',
             searchStr: '',
@@ -234,7 +234,7 @@ describe('SearchPage Component', () => {
         const lastCall = getLastCall();
 
         expect(lastCall).toStrictEqual({
-            from: DateTime.fromISO('2022-12-31T00:00:00.000+02:00').valueOf(),
+            from: DateTime.fromISO('2023-01-03T00:00:00.000+02:00').valueOf(),
             to: DateTime.fromISO('2023-01-10T23:59:59.999+02:00').valueOf(),
             taskName: 'AppTrackItem',
             searchStr: '',

@@ -5,17 +5,14 @@ import {
     VictoryBar,
     VictoryBrushLine,
     VictoryChart,
+    VictoryContainer,
     VictoryStyleInterface,
 } from 'victory';
 import { convertDate, TIME_FORMAT } from '../../constants';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { Logger } from '../../logger';
-import { BarWithTooltip } from './BarWithTooltip';
+import { BarTooltipContent, BarWithTooltip } from './BarWithTooltip';
 
-import { Box, IconButton } from '@chakra-ui/react';
-
-import { Tooltip } from '../ui/tooltip';
-import { RxZoomIn, RxZoomOut } from 'react-icons/rx';
 import { useDebouncedCallback } from 'use-debounce';
 import { ITrackItem } from '../../@types/ITrackItem';
 import { useChartThemeState } from '../../routes/ChartThemeProvider';
@@ -23,14 +20,14 @@ import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { rangeToDate } from '../../timeline.util';
 import { formatDurationInternal } from '../../utils';
 import { BrushHandle } from './BrushHandle';
-import { BAR_WIDTH, CHART_PADDING, CHART_SCALE } from './timeline.constants';
+import { axisTickCount, BAR_WIDTH, CHART_PADDING, CHART_SCALE } from './timeline.constants';
 import { getDynamicTimeFormat } from './timeline.format.utils';
 import { getTrackItemOrderFn } from './timeline.utils';
 import { matchesLast, titleHighlightBarStyle } from './titleSearch.utils';
-import { useSetVisibleRange } from './useSetVisibleRange';
 import { useTitleSearchMatches } from './useTitleSearchMatches';
 
 import { useMeasure } from '@uidotdev/usehooks';
+import { BRAND_COLOR, MAIN_THEME_COLOR } from '../../theme/theme.utils';
 import { shortTime } from '../../time.util';
 
 const domainPadding: DomainPaddingPropType = { y: 35, x: 10 };
@@ -44,9 +41,6 @@ export const barStyle = (isDark: boolean, keyword: string): VictoryStyleInterfac
 });
 
 const EMPTY_ARRAY: ITrackItem[] = [];
-
-// Minimum timerange duration in milliseconds (5 minutes)
-const MIN_TIMERANGE_DURATION_MS = 5 * 60 * 1000;
 
 interface MainTimelineChartProps {
     /** Called with the click's viewport x so the edit popover can open next to the clicked bar. */
@@ -64,8 +58,6 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
     const timeItems = useStoreState((state) => state.timeItems);
     const { keyword } = useTitleSearchMatches();
 
-    const setVisibleRange = useSetVisibleRange();
-
     const selectedTimelineItem = useStoreState((state) => state.selectedTimelineItem);
     const setSelectedTimelineItem = useStoreActions((actions) => actions.setSelectedTimelineItem);
 
@@ -78,41 +70,6 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
             setSelectedTimelineItem(item);
         } else {
             Logger.error('No item selected');
-        }
-    };
-
-    // Zoom handlers for manual zoom buttons
-    const zoomIn = () => {
-        if (visibleTimerange) {
-            const [start, end] = visibleTimerange;
-            const currentDuration = end.diff(start).milliseconds;
-
-            // Calculate the new duration, but don't go below minimum
-            const newDuration = Math.max(currentDuration / 2, MIN_TIMERANGE_DURATION_MS);
-
-            const midpoint = start.plus({ milliseconds: currentDuration / 2 });
-            const newStart = midpoint.minus({ milliseconds: newDuration / 2 });
-            const newEnd = midpoint.plus({ milliseconds: newDuration / 2 });
-
-            setVisibleRange([newStart, newEnd], { pinsPosition: false });
-        }
-    };
-
-    const zoomOut = () => {
-        if (visibleTimerange && timerange) {
-            const [start, end] = visibleTimerange;
-            const midpoint = start.plus({ milliseconds: end.diff(start).milliseconds / 2 });
-            const newDuration = end.diff(start).milliseconds * 2;
-
-            // Constrain to original timerange
-            const [fullStart, fullEnd] = timerange;
-            const maxDuration = fullEnd.diff(fullStart).milliseconds;
-            const actualDuration = Math.min(newDuration, maxDuration);
-
-            const newStart = midpoint.minus({ milliseconds: actualDuration / 2 });
-            const newEnd = midpoint.plus({ milliseconds: actualDuration / 2 });
-
-            setVisibleRange([newStart, newEnd], { pinsPosition: false });
         }
     };
 
@@ -133,20 +90,23 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
         }
     }, 200);
 
-    const getTooltipLabel = (d) => {
+    const getTooltipLabel = (d): BarTooltipContent => {
         const diff = convertDate(d.endDate).diff(convertDate(d.beginDate));
-        const now = convertDate(new Date());
-        const ago = now.diff(convertDate(d.endDate));
-
-        const type = d.taskName === TrackItemType.StatusTrackItem ? 'STATUS' : d.app;
+        const ago = convertDate(new Date()).diff(convertDate(d.endDate));
+        const isStatus = d.taskName === TrackItemType.StatusTrackItem;
         const beginTime = convertDate(d.beginDate).toFormat(TIME_FORMAT);
         const endTime = convertDate(d.endDate).toFormat(TIME_FORMAT);
-        const agoText = `${shortTime(ago.milliseconds, { largest: 2 })} ago`;
 
-        const url = d.url ? `${d.url}\r\n` : '';
-        return `${type}\r\n${d.title}\r\n${url}${beginTime} - ${endTime}\r\n${formatDurationInternal(
-            diff.milliseconds,
-        )}\r\n${agoText}`;
+        return {
+            color: d.color,
+            title: isStatus ? `Status: ${String(d.app).toLowerCase()}` : d.app,
+            subtitle: isStatus ? undefined : d.title,
+            lines: [
+                ...(d.url ? [d.url] : []),
+                `${beginTime} – ${endTime} · ${formatDurationInternal(diff.milliseconds)}`,
+                ...(ago.milliseconds > 0 ? [`Ended ${shortTime(ago.milliseconds, { largest: 2 })} ago`] : []),
+            ],
+        };
     };
 
     const appItems = timeItems[TrackItemType.AppTrackItem] || EMPTY_ARRAY;
@@ -163,41 +123,11 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
 
     const axisStyle = {
         grid: { strokeWidth: 0 },
-        ticks: { stroke: 'gray', size: 5 },
+        ticks: { strokeWidth: 0, size: 0 },
     };
 
     return (
         <div ref={ref}>
-            <Box
-                position="absolute"
-                bottom={2}
-                right={2}
-                display="flex"
-                zIndex={2}
-                backgroundColor={chartTheme.isDark ? 'gray.800' : 'white'}
-                borderRadius={5}
-            >
-                <Tooltip
-                    content="Zoom In"
-                    positioning={{
-                        placement: 'top',
-                    }}
-                >
-                    <IconButton aria-label="Zoom In" onClick={zoomIn} size="sm" colorPalette="gray" variant="ghost">
-                        <RxZoomIn />
-                    </IconButton>
-                </Tooltip>
-                <Tooltip
-                    content="Zoom Out"
-                    positioning={{
-                        placement: 'top',
-                    }}
-                >
-                    <IconButton aria-label="Zoom Out" onClick={zoomOut} size="sm" colorPalette="gray" variant="ghost">
-                        <RxZoomOut />
-                    </IconButton>
-                </Tooltip>
-            </Box>
             <VictoryChart
                 theme={chartTheme}
                 height={100}
@@ -206,6 +136,12 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                 padding={CHART_PADDING}
                 scale={CHART_SCALE}
                 horizontal
+                containerComponent={
+                    <VictoryContainer
+                        title="Timeline of the visible range"
+                        desc="Three rows of bars: logged tasks, online status, and the app in use. The table below lists the same items."
+                    />
+                }
                 domain={{
                     y: rangeToDate(visibleTimerange || timerange),
                     x: [1, 3],
@@ -213,7 +149,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
             >
                 <VictoryAxis
                     dependentAxis
-                    tickCount={20}
+                    tickCount={axisTickCount(width)}
                     tickFormat={(timestamp: number) => getDynamicTimeFormat(timestamp, visibleTimerange)}
                 />
 
@@ -254,7 +190,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                             ]}
                             onBrushDomainChange={handleEditBrush}
                             brushStyle={{
-                                fill: chartTheme.isDark ? '#7C3AED' : '#A78BFA',
+                                fill: chartTheme.isDark ? BRAND_COLOR : MAIN_THEME_COLOR,
                                 opacity: ({ active }) => (active ? 0.7 : 0.5),
                                 cursor: 'move',
                                 strokeWidth: 1.5,

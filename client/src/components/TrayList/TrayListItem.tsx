@@ -1,27 +1,20 @@
-import { Box, Flex, HStack, IconButton, Text } from '@chakra-ui/react';
+import { Box, HStack, IconButton, Text } from '@chakra-ui/react';
+import { DateTime } from 'luxon';
 import { memo } from 'react';
 import { FaPlay, FaStop } from 'react-icons/fa';
-import { convertDate, DATE_TIME_FORMAT } from '../../constants';
-import { shortTime } from '../../time.util';
+import { convertDate, TIME_FORMAT_SHORT } from '../../constants';
+import { formatDurationCompact } from '../../utils';
+import { Tooltip } from '../ui/tooltip';
 import { OverflowText } from '../TrackItemTable/OverflowText';
 import { ShortTimeInterval } from './ShortTimeInterval';
 import { AggregatedTrackItem } from './TrayList';
 
-const formatDate = (date: number) => convertDate(date).toFormat(DATE_TIME_FORMAT);
-
-const FormattedTime = ({
-    beginDate,
-    endDate,
-    isRunning,
-}: {
-    beginDate: number;
-    endDate: number;
-    isRunning: boolean;
-}) => {
-    const full = isRunning ? `${formatDate(beginDate)}` : `${formatDate(beginDate)} - ${formatDate(endDate)}`;
-
-    return <span>{full}</span>;
+const formatDay = (date: number) => {
+    const day = convertDate(date);
+    return day.hasSame(DateTime.now(), 'day') ? 'today' : `on ${day.toFormat('d MMM')}`;
 };
+
+const formatTime = (date: number) => convertDate(date).toFormat(TIME_FORMAT_SHORT);
 
 export function TrayListItemPlain({
     item,
@@ -36,49 +29,58 @@ export function TrayListItemPlain({
 }) {
     const { totalDuration, title, app, color } = item;
     return (
-        <Box p={4}>
-            <HStack alignItems="center" width="100%" pr={2}>
-                <Box flex={1} minWidth="0">
-                    <HStack alignItems="center" pb={2} minWidth="0">
-                        <Box bg={color} w="8px" h="8px" minWidth="8px" borderRadius="full" />
-
-                        <OverflowText fontWeight="bold" fontSize="md" minWidth="100px">
-                            {app}
-                        </OverflowText>
-
-                        <OverflowText fontSize="md" minWidth="0">
-                            {title}
-                        </OverflowText>
-                    </HStack>
-
-                    <Flex alignItems="center" pl={4}>
-                        <Text fontSize="xs">
-                            <FormattedTime {...item} isRunning={isRunning} />
-                        </Text>
-
-                        <Text fontSize="xs" fontWeight="bold" pl={3}>
-                            {totalDuration > 1 && (
-                                <>
-                                    {!isRunning && shortTime(totalDuration)}
-                                    {isRunning && <ShortTimeInterval totalMs={totalDuration} />}
-                                </>
-                            )}
-                        </Text>
-                    </Flex>
-                </Box>
-
-                {isRunning && (
-                    <IconButton aria-label="Stop" onClick={() => stopRunningLogItem()}>
-                        <FaStop />
+        <HStack as="li" alignItems="center" gap={3} px={4} py={2.5} _hover={{ bg: 'bg.subtle' }}>
+            <Box bg={color} w="10px" h="10px" flexShrink={0} borderRadius="2px" aria-hidden />
+            <Box flex={1} minWidth="0">
+                <HStack gap={2} minWidth="0">
+                    <OverflowText fontWeight="medium" flexShrink={0} maxW="45%">
+                        {app}
+                    </OverflowText>
+                    <OverflowText color="fg.muted" minWidth="0">
+                        {title}
+                    </OverflowText>
+                </HStack>
+                <Text textStyle="xs" color="fg.muted" mt={0.5}>
+                    {isRunning
+                        ? `Running since ${formatTime(item.beginDate)}`
+                        : `Last worked ${formatDay(item.endDate)}, ${formatTime(item.endDate)}`}
+                    {totalDuration > 1 && (
+                        <>
+                            <Text as="span" px={1.5} color="fg.subtle" aria-hidden>
+                                ·
+                            </Text>
+                            <Text as="span" color="fg" fontWeight="medium">
+                                {!isRunning && formatDurationCompact(totalDuration)}
+                                {isRunning && <ShortTimeInterval totalMs={totalDuration} />}
+                            </Text>
+                            {!isRunning && ' in total'}
+                        </>
+                    )}
+                </Text>
+            </Box>
+            {isRunning ? (
+                <Tooltip content="Stop this task">
+                    <IconButton
+                        variant="subtle"
+                        colorPalette="red"
+                        aria-label={`Stop ${app}`}
+                        onClick={() => stopRunningLogItem()}
+                    >
+                        <FaStop size="0.75em" />
                     </IconButton>
-                )}
-                {!isRunning && (
-                    <IconButton aria-label="Start again" onClick={() => startNewLogItemFromOld(item)}>
-                        <FaPlay />
+                </Tooltip>
+            ) : (
+                <Tooltip content="Start this task again">
+                    <IconButton
+                        variant="outline"
+                        aria-label={`Start ${app}, ${title}`}
+                        onClick={() => startNewLogItemFromOld(item)}
+                    >
+                        <FaPlay size="0.75em" />
                     </IconButton>
-                )}
-            </HStack>
-        </Box>
+                </Tooltip>
+            )}
+        </HStack>
     );
 }
 

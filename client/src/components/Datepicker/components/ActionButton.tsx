@@ -32,7 +32,7 @@ export const ActionButton = ({ direction, tooltipLabel, ...props }: ActionButton
 
     return (
         <Tooltip content={tooltipLabel}>
-            <IconButton aria-label={`Arrow ${direction}`} {...props} {...styleProps.actionButton}>
+            <IconButton variant="outline" aria-label={tooltipLabel} {...styleProps.actionButton} {...props}>
                 <IconComponent />
             </IconButton>
         </Tooltip>

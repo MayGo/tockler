@@ -1,33 +1,31 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 
-import { Button, ButtonGroup, Text } from '@chakra-ui/react';
-import { useMeasure } from '@uidotdev/usehooks';
-import { VictoryBar, VictoryLabel, VictoryStack, VictoryStyleInterface } from 'victory';
+import { Box, Button, ButtonGroup, Flex, Text } from '@chakra-ui/react';
+import { useNavigate } from 'react-router-dom';
 import { ITrackItem } from '../../@types/ITrackItem';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { Logger } from '../../logger';
-import { useChartThemeState } from '../../routes/ChartThemeProvider';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { formatDurationInternal } from '../../utils';
-import { BarWithTooltip } from '../Timeline/BarWithTooltip';
-import { BAR_WIDTH } from '../Timeline/timeline.constants';
-import { colorProp } from '../charts.utils';
-import { getTextWidth, getUsageBars, UNCATEGORIZED } from './AppUsageChart.utils';
+import { CardBox } from '../CardBox';
+import { Tooltip } from '../ui/tooltip';
+import { getUsageBars, UNCATEGORIZED } from './AppUsageChart.utils';
 
 type ViewMode = 'app' | 'category';
 
 const EMPTY_ARRAY: ITrackItem[] = [];
 
-const LABEL_PADDING = 25;
-const LABEL_FONT = '"Gill Sans", Seravek, "Trebuchet MS", sans-serif;';
+// The legend lists this many rows before "Show all".
+const LEGEND_LIMIT = 8;
+
+const formatShare = (share: number) => (share < 0.01 ? '<1%' : `${Math.round(share * 100)}%`);
 
 export const AppUsageChart = memo(() => {
-    const [ref, { width }] = useMeasure();
-    const { chartTheme } = useChartThemeState();
     const visibleTimerange = useStoreState((state) => state.visibleTimerange);
     const appItems = useStoreState((state) => state.timeItems[TrackItemType.AppTrackItem]) || EMPTY_ARRAY;
     const appSettings = useStoreState((state) => state.appSettings);
     const fetchAppSettings = useStoreActions((actions) => actions.fetchAppSettings);
+    const navigate = useNavigate();
     const [viewMode, setViewMode] = useState<ViewMode>('app');
 
     useEffect(() => {
@@ -51,62 +49,107 @@ export const AppUsageChart = memo(() => {
         [appItems, visibleTimerange, viewMode, categoryByApp],
     );
 
-    // Victory renders `datum.label` as is, and renders nothing for null. An empty string would still
-    // produce a <text> element with a NaN position.
-    const data = useMemo(() => {
-        const totalMs = bars.reduce((sum, bar) => sum + bar.timeDiffInMs, 0);
-        return bars.map((bar) => {
-            const text = `${bar.name} - ${formatDurationInternal(bar.timeDiffInMs)}`;
-            const barWidthPx = totalMs > 0 ? (bar.timeDiffInMs / totalMs) * (width ?? 0) : 0;
-            const canFit = getTextWidth(text, 14, LABEL_FONT) + LABEL_PADDING * 2 < barWidthPx;
-            return { ...bar, label: canFit ? text : null };
-        });
-    }, [bars, width]);
+    const [showAll, setShowAll] = useState(false);
 
-    const getTooltipLabel = (datum) => {
-        return `${datum.name}\r\n${formatDurationInternal(datum.timeDiffInMs)}`;
-    };
+    const totalMs = bars.reduce((sum, bar) => sum + bar.timeDiffInMs, 0);
+    const rows = bars.map((bar) => ({ ...bar, share: totalMs > 0 ? bar.timeDiffInMs / totalMs : 0 }));
+    const legendRows = showAll ? rows : rows.slice(0, LEGEND_LIMIT);
+    const hiddenCount = rows.length - legendRows.length;
 
-    const style: VictoryStyleInterface = {
-        data: {
-            fill: colorProp,
-            stroke: colorProp,
-            strokeWidth: 0.5,
-            fillOpacity: 0.75,
-        },
-    };
+    const onlyUncategorized =
+        viewMode === 'category' && rows.length > 0 && rows.every((row) => row.name === UNCATEGORIZED.name);
+
+    const viewToggle = (
+        <ButtonGroup attached variant="outline" size="xs" role="group" aria-label="Group usage by">
+            <Button
+                onClick={() => setViewMode('app')}
+                variant={viewMode === 'app' ? 'subtle' : 'outline'}
+                aria-pressed={viewMode === 'app'}
+                zIndex={viewMode === 'app' ? 1 : undefined}
+            >
+                By app
+            </Button>
+            <Button
+                onClick={() => setViewMode('category')}
+                variant={viewMode === 'category' ? 'subtle' : 'outline'}
+                aria-pressed={viewMode === 'category'}
+                zIndex={viewMode === 'category' ? 1 : undefined}
+            >
+                By category
+            </Button>
+        </ButtonGroup>
+    );
 
     return (
-        <div ref={ref}>
-            <ButtonGroup size="sm" attached variant="outline" mb={4}>
-                <Button onClick={() => setViewMode('app')} data-active={viewMode === 'app' || undefined}>
-                    By App
-                </Button>
-                <Button onClick={() => setViewMode('category')} data-active={viewMode === 'category' || undefined}>
-                    By Category
-                </Button>
-            </ButtonGroup>
-            {data.length === 0 && (
-                <Text color="gray.500" fontSize="sm">
-                    No app usage in the visible range.
-                </Text>
+        <CardBox title="App usage" subtitle="Visible range" extra={viewToggle} h="100%">
+            {rows.length === 0 ? (
+                <Text color="fg.muted">No app usage in the visible range.</Text>
+            ) : (
+                <>
+                    <Flex
+                        h="20px"
+                        gap="2px"
+                        borderRadius="sm"
+                        overflow="hidden"
+                        role="img"
+                        aria-label={`Share of time: ${rows
+                            .slice(0, 5)
+                            .map((row) => `${row.name} ${formatShare(row.share)}`)
+                            .join(', ')}`}
+                    >
+                        {rows.map((row) => (
+                            <Tooltip
+                                key={row.name}
+                                content={`${row.name} · ${formatDurationInternal(row.timeDiffInMs)} · ${formatShare(row.share)}`}
+                                openDelay={100}
+                            >
+                                <Box flexGrow={row.timeDiffInMs} flexBasis={0} minW="2px" bg={row.color} />
+                            </Tooltip>
+                        ))}
+                    </Flex>
+                    <Box
+                        as="ul"
+                        mt={3}
+                        display="grid"
+                        gridTemplateColumns="repeat(auto-fill, minmax(15rem, 1fr))"
+                        columnGap={6}
+                        rowGap={1}
+                        listStyleType="none"
+                    >
+                        {legendRows.map((row) => (
+                            <Flex as="li" key={row.name} alignItems="center" gap={2} minW={0} h={6}>
+                                <Box w="10px" h="10px" borderRadius="2px" bg={row.color} flexShrink={0} aria-hidden />
+                                <Text flex="1" minW={0} truncate title={row.name}>
+                                    {row.name}
+                                </Text>
+                                <Text color="fg.muted" whiteSpace="nowrap">
+                                    {formatDurationInternal(row.timeDiffInMs)}
+                                </Text>
+                                <Text color="fg.subtle" textStyle="xs" w="2.25rem" textAlign="right">
+                                    {formatShare(row.share)}
+                                </Text>
+                            </Flex>
+                        ))}
+                    </Box>
+                    {onlyUncategorized && (
+                        <Flex alignItems="center" gap={2} mt={3} flexWrap="wrap">
+                            <Text color="fg.muted">No app has a category yet.</Text>
+                            <Button
+                                variant="outline"
+                                size="xs"
+                                onClick={() => navigate('/app/settings', { state: { section: 'categories' } })}
+                            >
+                                Set up categories
+                            </Button>
+                        </Flex>
+                    )}
+                    {(hiddenCount > 0 || showAll) && rows.length > LEGEND_LIMIT && (
+                        <Button variant="ghost" size="xs" mt={2} ml={-2} onClick={() => setShowAll(!showAll)}>
+                            {showAll ? 'Show fewer' : `Show all ${rows.length}`}
+                        </Button>
+                    )}
+                </>
             )}
-            <VictoryStack height={BAR_WIDTH} padding={0} width={width ?? 0} horizontal>
-                {data.map((item) => (
-                    <VictoryBar
-                        key={item.name}
-                        style={style}
-                        barWidth={BAR_WIDTH * 2}
-                        data={[item]}
-                        x="name"
-                        y="timeDiffInMs"
-                        labelComponent={
-                            <VictoryLabel verticalAnchor="end" textAnchor="end" dx={-LABEL_PADDING} dy={-5} />
-                        }
-                        dataComponent={<BarWithTooltip theme={chartTheme} getTooltipLabel={getTooltipLabel} />}
-                    />
-                ))}
-            </VictoryStack>
-        </div>
+        </CardBox>
     );
 });

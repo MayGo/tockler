@@ -1,12 +1,12 @@
-import { Box, Button } from '@chakra-ui/react';
+import { Box, Button, HStack, IconButton } from '@chakra-ui/react';
 
-import { liveViewToaster } from '../ui/toaster';
+import { toaster } from '../ui/toaster';
 import { Tooltip } from '../ui/tooltip';
 import { OnDatesChangeProps } from '@datepicker-react/hooks';
+import { keyframes } from '@emotion/react';
 import { DateTime } from 'luxon';
-import { memo, useEffect } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { AiOutlineLeft, AiOutlineRight } from 'react-icons/ai';
-import { FaPlay, FaStop } from 'react-icons/fa';
 import { Logger } from '../../logger';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { TIMERANGE_MODE_TODAY } from '../../store/mainStore';
@@ -16,6 +16,24 @@ import { getTodayTimerange } from './timeline.utils';
 const getDayBefore = (d: DateTime) => d.minus({ days: 1 });
 const getDayAfter = (d: DateTime) => d.plus({ days: 1 });
 
+const pulse = keyframes`
+  0% { box-shadow: 0 0 0 0 var(--pulse-color); }
+  70% { box-shadow: 0 0 0 5px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+`;
+
+const LiveDot = ({ isLive }: { isLive: boolean }) => (
+    <Box
+        w="8px"
+        h="8px"
+        borderRadius="full"
+        bg={isLive ? 'green.500' : 'fg.subtle'}
+        css={{ '--pulse-color': 'var(--chakra-colors-green-400)' }}
+        animation={isLive ? `${pulse} 2s infinite` : undefined}
+        aria-hidden
+    />
+);
+
 export const Search = memo(() => {
     const timerange = useStoreState((state) => state.timerange);
     const timerangeMode = useStoreState((state) => state.timerangeMode);
@@ -23,27 +41,35 @@ export const Search = memo(() => {
     const setLiveView = useStoreActions((actions) => actions.setLiveView);
     const loadTimerange = useStoreActions((actions) => actions.loadTimerange);
 
-    // Show a toast notification for live view status changes
-    const showLiveViewToast = (isEnabled: boolean) => {
-        liveViewToaster.create({
-            title: `Live view ${isEnabled ? 'enabled' : 'disabled'}`,
-            type: isEnabled ? 'success' : 'info',
-            duration: 2000,
-            closable: true,
-        });
-    };
-
-    // Monitor liveView state changes and show toast
+    // The Live button shows the state. A notice is only needed when live view changes without the button being
+    // pressed (dragging the range or working in the table pauses it), and never for the state at launch.
+    const toggledByButtonRef = useRef(false);
+    const previousLiveViewRef = useRef(liveView);
     useEffect(() => {
-        if (timerangeMode === TIMERANGE_MODE_TODAY) {
-            showLiveViewToast(liveView);
+        if (previousLiveViewRef.current === liveView) {
+            return;
         }
-    }, [liveView, showLiveViewToast]);
+        previousLiveViewRef.current = liveView;
+        if (toggledByButtonRef.current) {
+            toggledByButtonRef.current = false;
+            return;
+        }
+        if (timerangeMode === TIMERANGE_MODE_TODAY) {
+            toaster.create({
+                title: liveView ? 'Live view on' : 'Live view paused',
+                description: liveView ? undefined : 'Press Live to follow the current time again.',
+                type: 'info',
+                duration: 3000,
+                closable: true,
+            });
+        }
+    }, [liveView, timerangeMode]);
 
     const showLiveViewButton = timerangeMode === TIMERANGE_MODE_TODAY;
 
     const toggleLiveView = () => {
         const newLiveView = !liveView;
+        toggledByButtonRef.current = true;
         setLiveView(newLiveView);
 
         // Log the user action
@@ -89,59 +115,61 @@ export const Search = memo(() => {
     const isYesterday = DateTime.now().minus({ days: 1 }).hasSame(timerange[1], 'day');
 
     return (
-        <>
-            <Box p={1}>
-                <Button onClick={selectYesterday} variant={isYesterday ? 'solid' : 'outline'}>
-                    Yesterday
-                </Button>
-            </Box>
-            <Box p={1}>
-                <Button onClick={goBackOneDay} variant="outline" aria-label="Previous day">
-                    <AiOutlineLeft />
-                </Button>
-            </Box>
-            <Box p={1}>
+        <HStack gap={2} flexWrap="wrap" role="group" aria-label="Date">
+            <HStack gap={1.5}>
+                <Tooltip content="Previous day">
+                    <IconButton onClick={goBackOneDay} variant="outline" aria-label="Previous day">
+                        <AiOutlineLeft />
+                    </IconButton>
+                </Tooltip>
                 <DateRangeInput
                     startDate={timerange[0].toJSDate()}
                     endDate={timerange[1].toJSDate()}
                     onDatesChange={handleOnDatesChange}
                 />
-            </Box>
-            <Box p={1}>
-                <Button onClick={goForwardOneDay} variant="outline" aria-label="Next day">
-                    <AiOutlineRight />
-                </Button>
-            </Box>
-            <Box p={1}>
-                <Tooltip
-                    content="Also activates Live view"
-                    positioning={{
-                        placement: 'bottom',
-                    }}
+                <Tooltip content="Next day">
+                    <IconButton onClick={goForwardOneDay} variant="outline" aria-label="Next day">
+                        <AiOutlineRight />
+                    </IconButton>
+                </Tooltip>
+            </HStack>
+            <HStack gap={1.5}>
+                <Button
+                    onClick={selectYesterday}
+                    variant={isYesterday ? 'subtle' : 'outline'}
+                    aria-pressed={isYesterday}
                 >
-                    <Button onClick={selectToday} variant={showLiveViewButton ? 'solid' : 'outline'}>
+                    Yesterday
+                </Button>
+                <Tooltip content="Show today and follow the current time">
+                    <Button
+                        onClick={selectToday}
+                        variant={showLiveViewButton ? 'subtle' : 'outline'}
+                        aria-pressed={showLiveViewButton}
+                    >
                         Today
                     </Button>
                 </Tooltip>
-            </Box>
+            </HStack>
             {showLiveViewButton && (
-                <Box p={1}>
-                    <Tooltip
-                        content={liveView ? 'Pause live view' : 'Start live view'}
-                        positioning={{
-                            placement: 'bottom',
-                        }}
+                <Tooltip
+                    content={
+                        liveView
+                            ? 'The timeline follows the current time. Click to pause.'
+                            : 'The timeline is paused. Click to follow the current time again.'
+                    }
+                >
+                    <Button
+                        onClick={toggleLiveView}
+                        variant="outline"
+                        aria-pressed={liveView}
+                        aria-label={liveView ? 'Pause live view' : 'Start live view'}
                     >
-                        <Button
-                            onClick={toggleLiveView}
-                            colorPalette={liveView ? 'green' : 'red'}
-                            aria-label={liveView ? 'Pause live view' : 'Start live view'}
-                        >
-                            {liveView ? <FaStop /> : <FaPlay />}
-                        </Button>
-                    </Tooltip>
-                </Box>
+                        <LiveDot isLive={liveView} />
+                        {liveView ? 'Live' : 'Paused'}
+                    </Button>
+                </Tooltip>
             )}
-        </>
+        </HStack>
     );
 });

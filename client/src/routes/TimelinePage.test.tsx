@@ -86,7 +86,7 @@ describe('TimelinePage Component', () => {
         renderTimelinePage();
 
         // Check for key components
-        expect(screen.getByText('App Usage')).toBeInTheDocument();
+        expect(screen.getByText('App usage')).toBeInTheDocument();
     });
 
     it('calls fetchTimerange on component mount', async () => {

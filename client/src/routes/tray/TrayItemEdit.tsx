@@ -3,7 +3,7 @@ import randomcolor from 'randomcolor';
 import { Logger } from '../../logger';
 import { Box } from '@chakra-ui/react';
 import { Input } from '@chakra-ui/react';
-import { IconButton } from '@chakra-ui/react';
+import { Button } from '@chakra-ui/react';
 import { FaPlay } from 'react-icons/fa';
 import { HStack } from '@chakra-ui/react';
 import { ColorPicker } from '../../components/Timeline/ColorPicker';
@@ -48,20 +48,24 @@ export const TrayItemEdit = ({ saveTimelineItem }) => {
     };
 
     return (
-        <form onSubmit={onSubmit}>
-            <HStack gap={4}>
-                <Box width="33%">
-                    <Input value={trackItem.app} placeholder="App" onChange={changeAppName} />
+        <form onSubmit={onSubmit} aria-label="Start a task">
+            <HStack gap={2}>
+                <Box width="30%">
+                    <Input value={trackItem.app} placeholder="Task" aria-label="Task" onChange={changeAppName} />
                 </Box>
                 <Box flex="1">
-                    <Input value={trackItem.title} placeholder="Title" onChange={changeAppTitle} />
+                    <Input
+                        value={trackItem.title}
+                        placeholder="What are you working on?"
+                        aria-label="Description"
+                        onChange={changeAppTitle}
+                    />
                 </Box>
-
-                <ColorPicker color={trackItem.color} onChange={changeColorHandler} />
-
-                <IconButton type="submit" aria-label="start">
-                    <FaPlay />
-                </IconButton>
+                <ColorPicker color={trackItem.color} onChange={changeColorHandler} compact />
+                <Button type="submit" disabled={!trackItem.app.trim()}>
+                    <FaPlay size="0.75em" />
+                    Start
+                </Button>
             </HStack>
         </form>
     );

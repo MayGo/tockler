@@ -13,9 +13,14 @@ import { ChartCircles } from './ChartCircles';
 import { CLOCK_MODE, getOnlineTimesForChart, getQuarters, getTotalOnlineDuration } from './OnlineChart.util';
 import { OnlineChartTooltipLabel } from './OnlineChartTooltipLabel';
 
+const QUARTER_LABEL_HEIGHT = 16;
+const STACK_GAP = 6;
+
+const hourLabel = (date: DateTime) => date.toFormat('HH:mm');
+
 const QuarterLabel = (props) => (
-    <Box width="20px" height="20px">
-        <Text fontSize="xs" color="gray.400" textAlign="center" {...props} />
+    <Box minWidth="2.25rem" height={`${QUARTER_LABEL_HEIGHT}px`}>
+        <Text textStyle="xs" color="fg.muted" textAlign="center" {...props} />
     </Box>
 );
 
@@ -27,7 +32,7 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
     const [mode, setMode] = useState(CLOCK_MODE.HOURS_12);
     const [currentSession, setCurrentSession] = useState<number>(0);
     const [lastSession, setLastSession] = useState<number | undefined>();
-    const onlineSinceColor = useColorModeValue('var(--chakra-colors-blue-500)', 'var(--chakra-colors-blue-500)');
+    const onlineSinceColor = useColorModeValue('var(--chakra-colors-brand-600)', 'var(--chakra-colors-brand-400)');
     const overtimeColor = 'var(--chakra-colors-red-500)';
 
     const { sessionLength, minBreakTime } = workSettings;
@@ -47,9 +52,10 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
         }
     }, [items, minBreakTime]);
 
-    const width = 300;
-
-    const innerWidth = 230;
+    const width = 232;
+    const innerWidth = 180;
+    // The session arc sits inside the ring; its box is centred on the dial under the top label.
+    const ringOffset = (width - innerWidth) / 2;
     const [startDate, firstQuarter, secondQuarter, thirdQuarter, endDate] = getQuarters(DateTime.now(), mode);
 
     const onlineTimeMs = getOnlineTime(items, [startDate, endDate]);
@@ -66,18 +72,18 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
             fill: colorProp,
             stroke: colorProp,
             strokeWidth: 0,
-            fillOpacity: 0.75,
+            fillOpacity: 0.9,
         },
     };
 
     const sessionLine = MAX_TIMER - currentSession;
 
     return (
-        <VStack position="relative">
-            <QuarterLabel>{startDate.hour}</QuarterLabel>
+        <VStack position="relative" gap={`${STACK_GAP}px`}>
+            <QuarterLabel>{hourLabel(startDate)}</QuarterLabel>
 
             <HStack>
-                <QuarterLabel>{thirdQuarter.hour}</QuarterLabel>
+                <QuarterLabel>{hourLabel(thirdQuarter)}</QuarterLabel>
 
                 <Box>
                     <ChartCircles
@@ -93,7 +99,9 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
                         width={width}
                         height={width}
                         innerRadius={innerWidth / 2}
-                        containerComponent={<VictoryContainer responsive={false} />}
+                        containerComponent={
+                            <VictoryContainer responsive={false} title="Online time around the clock dial" />
+                        }
                         style={style}
                         labelComponent={
                             <OnlineChartTooltipLabel width={width} innerWidth={innerWidth - 10} theme={chartTheme} />
@@ -104,18 +112,18 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
                     <Box
                         position="absolute"
                         top={0}
-                        mt={'63px'}
+                        mt={`${QUARTER_LABEL_HEIGHT + STACK_GAP + ringOffset}px`}
                         left="50%"
-                        ml={`${-((width - 70) / 2)}px`}
+                        ml={`${-(innerWidth / 2)}px`}
                         zIndex={10}
                         pointerEvents="none"
                     >
-                        <svg style={{ pointerEvents: 'none' }} width={width - 70} height={width - 70}>
+                        <svg style={{ pointerEvents: 'none' }} width={innerWidth} height={innerWidth} aria-hidden>
                             <VictoryPie
                                 theme={chartTheme}
                                 padding={2}
-                                width={width - 70}
-                                height={width - 70}
+                                width={innerWidth}
+                                height={innerWidth}
                                 standalone={false}
                                 innerRadius={innerWidth / 2 - 5}
                                 containerComponent={
@@ -137,17 +145,18 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
                     </Box>
                 </Box>
 
-                <QuarterLabel>{firstQuarter.hour}</QuarterLabel>
+                <QuarterLabel>{hourLabel(firstQuarter)}</QuarterLabel>
             </HStack>
 
-            <QuarterLabel>{secondQuarter.hour}</QuarterLabel>
+            <QuarterLabel>{hourLabel(secondQuarter)}</QuarterLabel>
             <Button
                 position="absolute"
                 alignSelf="flex-end"
-                variant="ghost"
+                variant="outline"
                 size="xs"
-                color="gray.400"
-                fontWeight="bold"
+                aria-label={
+                    CLOCK_MODE.HOURS_12 === mode ? '12h dial. Switch to 24 hours.' : '24h dial. Switch to 12 hours.'
+                }
                 onClick={() => setMode(mode === CLOCK_MODE.HOURS_24 ? CLOCK_MODE.HOURS_12 : CLOCK_MODE.HOURS_24)}
             >
                 {CLOCK_MODE.HOURS_12 === mode ? '12h' : '24h'}

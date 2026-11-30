@@ -1,14 +1,13 @@
 import { Text } from '@chakra-ui/react';
-import { useColorModeValue } from './ui/color-mode';
 
-export const MakeUnitSmaller = ({ children }) => {
+/** Renders "7h 26m" with the unit letters smaller and quieter than the digits. */
+export const MakeUnitSmaller = ({ children }: { children: string }) => {
     const values = children.split(/(\d+)/);
-    const color = useColorModeValue('gray.700', 'gray.300');
 
-    return values.map((value) => {
-        if (isNaN(value)) {
+    return values.map((value, index) => {
+        if (isNaN(Number(value)) || value.trim() === '') {
             return (
-                <Text key={value} fontSize="sm" as="span" color={color}>
+                <Text key={`${value}-${index}`} fontSize="0.7em" fontWeight="medium" as="span" color="fg.muted">
                     {value}
                 </Text>
             );

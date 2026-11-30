@@ -36,3 +36,5 @@ export const defaultTableButtonsProps: TableButtonsProps = {
     pageSize: 10,
     fetchData: () => {},
 };
+
+export const pluralizeItems = (count: number) => `${count} ${count === 1 ? 'item' : 'items'}`;

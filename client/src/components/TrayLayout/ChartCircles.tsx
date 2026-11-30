@@ -2,10 +2,9 @@ import { Box, Flex, Text } from '@chakra-ui/react';
 import { useColorModeValue } from '../ui/color-mode';
 import { shortTime } from '../../time.util';
 
-const NO_VALUE = '-';
 
 export const ChartCircles = ({ width, innerWidth, onlineTimeMs, lastSessionMs, currentSession }) => {
-    const mainTextColor = useColorModeValue('gray.700', 'gray.300');
+    const mainTextColor = 'fg.muted';
 
     return (
         <Flex
@@ -27,12 +26,12 @@ export const ChartCircles = ({ width, innerWidth, onlineTimeMs, lastSessionMs, c
                 bottom={0}
                 right={0}
                 margin="auto"
-                borderColor={useColorModeValue('white', 'black')}
+                borderColor="transparent"
                 borderWidth={1}
                 zIndex={1}
             />
             <Box
-                bg={useColorModeValue('white', 'gray.800')}
+                bg="bg.subtle"
                 w={width}
                 h={width}
                 borderRadius="full"
@@ -43,13 +42,13 @@ export const ChartCircles = ({ width, innerWidth, onlineTimeMs, lastSessionMs, c
                 right={0}
                 margin="auto"
                 boxShadow={useColorModeValue(
-                    '0 0 0 4px rgba(251, 251, 251), inset 0 0 18px 4px rgba(229,231,235,0.50)',
-                    '0 0 0 4px rgba(107,114,128,0.50), inset 0 0 18px 4px rgba(0,0,0,0.50)',
+                    'inset 0 0 0 1px var(--chakra-colors-border)',
+                    'inset 0 0 0 1px var(--chakra-colors-border)',
                 )}
             />
 
             <Flex
-                bg={useColorModeValue('gray.100', 'gray.900')}
+                bg="bg"
                 w={innerWidth}
                 h={innerWidth}
                 borderRadius="full"
@@ -59,35 +58,29 @@ export const ChartCircles = ({ width, innerWidth, onlineTimeMs, lastSessionMs, c
                 bottom={0}
                 right={0}
                 margin="auto"
-                boxShadow={useColorModeValue(
-                    '0 0 1px 1px #F3F4F6, inset 0 0 0 5px #F9FAFB;',
-                    '0 0 1px 1px #111827, inset 0 0 0 5px rgba(107,114,128,0.50)',
-                )}
-                borderColor={useColorModeValue('gray.50', 'black')}
+                borderColor="border"
                 borderWidth={1}
                 zIndex={1}
                 justifyContent="center"
                 flexDirection="column"
             >
-                <Text fontSize="xs" color={mainTextColor} mt={-2}>
-                    Session Time
+                <Text textStyle="xs" color={mainTextColor}>
+                    Online today
                 </Text>
-                <Text fontSize="2xl" mt={-1} color={useColorModeValue('blue.500', 'blue.500')}>
-                    {currentSession}
-                </Text>
-
-                <Text fontSize="xs" color={mainTextColor} mt={2}>
-                    Online Today
-                </Text>
-                <Text fontSize="4xl" color={useColorModeValue('gray.900', 'gray.100')} mt={-2}>
+                <Text fontSize="3xl" lineHeight="1.15" fontWeight="semibold" letterSpacing="-0.02em" color="fg">
                     {onlineTimeMs}
                 </Text>
-                <Text fontSize="xs" color={mainTextColor} mt={2}>
-                    Last Session
+                <Text textStyle="xs" color={mainTextColor} mt={1.5}>
+                    This session{' '}
+                    <Text as="span" color="brand.fg" fontWeight="medium">
+                        {currentSession}
+                    </Text>
                 </Text>
-                <Text fontSize="2xl" color={mainTextColor} mt={-1}>
-                    {lastSessionMs ? shortTime(lastSessionMs, { largest: 2, units: ['d', 'h', 'm', 's'] }) : NO_VALUE}
-                </Text>
+                {lastSessionMs ? (
+                    <Text textStyle="xs" color={mainTextColor}>
+                        Last session {shortTime(lastSessionMs, { largest: 2, units: ['d', 'h', 'm', 's'] })}
+                    </Text>
+                ) : null}
             </Flex>
         </Flex>
     );

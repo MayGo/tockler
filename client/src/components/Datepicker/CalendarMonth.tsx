@@ -42,6 +42,9 @@ export const CalendarMonth = ({ year, month, dateCellRender, onDateClicked }: Mo
                                 date={day.date}
                                 key={`${day.dayLabel}-${index}`}
                                 day={day.dayLabel}
+                                srPrefix={DateTime.fromJSDate(day.date).toFormat('cccc, MMMM')}
+                                srSuffix="Open in timeline."
+                                isToday={DateTime.fromJSDate(day.date).hasSame(DateTime.now(), 'day')}
                                 onDateClicked={onDateClicked}
                             >
                                 {dateCellRender(DateTime.fromJSDate(day.date))}

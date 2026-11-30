@@ -1,32 +1,47 @@
-import { Flex, Box, Center, Link } from '@chakra-ui/react';
-import { useColorModeValue } from '../ui/color-mode';
+import { Box, Flex, Link } from '@chakra-ui/react';
+import { ReactNode } from 'react';
 import { TocklerLogo } from './TocklerLogo';
 import { TocklerLogoText } from './TocklerLogoText';
 
-export const Header = ({ children, brandLinkProps }) => (
+interface HeaderProps {
+    children: ReactNode;
+    brandLinkProps?: Record<string, unknown>;
+    brandLabel?: string;
+}
+
+export const HEADER_HEIGHT = '48px';
+
+export const Header = ({ children, brandLinkProps, brandLabel = 'Tockler, go to timeline' }: HeaderProps) => (
     <Flex
-        bg={useColorModeValue('gray.100', 'gray.900')}
+        as="header"
+        bg="bg"
         w="100%"
-        h={50}
-        alignItems="center"
+        h={HEADER_HEIGHT}
+        alignItems="stretch"
         zIndex={100}
-        borderBottomWidth={1}
-        borderBottomColor={useColorModeValue('gray.300', 'gray.700')}
+        borderBottomWidth="1px"
+        borderBottomColor="border"
         position="sticky"
         top={0}
+        px={{ base: 3, md: 4 }}
+        gap={{ base: 2, md: 4 }}
     >
-        <Box pl={4} pr={3}>
-            <Link {...brandLinkProps} _hover={{ textDecoration: 'none' }}>
-                <Flex>
-                    <Center pr={3}>
-                        <TocklerLogo boxSize="28px" />
-                    </Center>
-                    <Box pt="3px">
-                        <TocklerLogoText />
-                    </Box>
-                </Flex>
-            </Link>
-        </Box>
+        <Link
+            {...brandLinkProps}
+            aria-label={brandLabel}
+            display="flex"
+            alignItems="center"
+            gap={2.5}
+            color="fg"
+            borderRadius="md"
+            _hover={{ textDecoration: 'none' }}
+            flexShrink={0}
+        >
+            <TocklerLogo boxSize="24px" aria-hidden />
+            <Box pt="3px" display={{ base: 'none', sm: 'block' }}>
+                <TocklerLogoText aria-hidden />
+            </Box>
+        </Link>
         {children}
     </Flex>
 );

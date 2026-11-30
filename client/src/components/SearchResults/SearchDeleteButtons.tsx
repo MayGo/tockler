@@ -1,7 +1,8 @@
-import { Button, HStack, Text } from '@chakra-ui/react';
+import { HStack } from '@chakra-ui/react';
+import { ConfirmDeleteButton } from '../ConfirmDeleteButton';
 import { Logger } from '../../logger';
 import { deleteByIds } from '../../services/trackItem.api';
-import { TableButtonsProps } from '../TrackItemTable/TrackItemTable.utils';
+import { pluralizeItems, TableButtonsProps } from '../TrackItemTable/TrackItemTable.utils';
 
 interface Props extends TableButtonsProps {
     refreshData: () => void;
@@ -30,17 +31,21 @@ export const SearchDeleteButtons: React.FC<Props> = (props) => {
 
     const hasSelected = Object.keys(selectedRowIds).length > 0;
 
+    const selectedCount = Object.keys(selectedRowIds).length;
+
+    if (!hasSelected) {
+        return null;
+    }
+
     return (
-        <HStack pb={4}>
-            {hasSelected && (
-                <Button variant="outline" onClick={deleteSelectedItems} disabled={!hasSelected}>
-                    Delete
-                    <Text fontWeight="bold" p={2}>
-                        {Object.keys(selectedRowIds).length}
-                    </Text>
-                    items
-                </Button>
-            )}
+        <HStack px={4} pb={3}>
+            <ConfirmDeleteButton
+                title={`Delete ${pluralizeItems(selectedCount)}?`}
+                description="The selected items are removed for good. This cannot be undone."
+                onConfirm={deleteSelectedItems}
+            >
+                Delete {pluralizeItems(selectedCount)}
+            </ConfirmDeleteButton>
         </HStack>
     );
 };

@@ -1,7 +1,6 @@
-import { Box, Icon, Stack, StackSeparator, useBreakpointValue } from '@chakra-ui/react';
+import { Box, Stack, StackSeparator, Text, useBreakpointValue } from '@chakra-ui/react';
 import { END_DATE, FocusedInput, getInputValue, OnDatesChangeProps, START_DATE } from '@datepicker-react/hooks';
 import { ElementType, Ref, useEffect, useRef, useState } from 'react';
-import { AiOutlineSwapRight } from 'react-icons/ai';
 import { Input, InputProps } from './components';
 import { StylesProvider, StylesProviderProps, useStyleProps } from './context/StylesContext';
 import { Datepicker, DatepickerElement, DatepickerProps } from './Datepicker';
@@ -90,7 +89,7 @@ export const DateRangeInput = (props: DateRangeInputProps) => {
     }, [startDateProp, endDateProp]);
 
     const styleProps = useStyleProps<DateRangeInputStyles>({
-        dateRangeInputContainer: { gap: 1 },
+        dateRangeInputContainer: { gap: 1.5 },
         dateRangeInputDivider: {},
     });
 
@@ -170,9 +169,9 @@ export const DateRangeInput = (props: DateRangeInputProps) => {
                         value={getInputValue(startDate, displayFormat, '')}
                         allowEditableInputs={allowEditableInputs}
                     />
-                    <Icon w={6} h={6} asChild>
-                        <AiOutlineSwapRight />
-                    </Icon>
+                    <Text color="fg.subtle" aria-hidden>
+                        –
+                    </Text>
                     <Input
                         id={endId || 'endDate'}
                         name={endName || 'endDate'}
@@ -192,9 +191,10 @@ export const DateRangeInput = (props: DateRangeInputProps) => {
                 </Stack>
                 <Box
                     position="absolute"
-                    top={placement === 'top' ? undefined : vertical ? '100px' : '45px'}
-                    bottom={placement === 'bottom' ? undefined : vertical ? '100px' : '45px'}
-                    minWidth="750px"
+                    top={placement === 'top' ? undefined : vertical ? '76px' : '38px'}
+                    bottom={placement === 'bottom' ? undefined : vertical ? '76px' : '38px'}
+                    width="max-content"
+                    zIndex={20}
                 >
                     {focusedInput !== null && (
                         <Datepicker

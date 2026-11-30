@@ -1,6 +1,5 @@
 import { Button } from '@chakra-ui/react';
 
-import { useDatepickerContext } from '../context/DatepickerContext';
 import { useStyleProps } from '../context/StylesContext';
 import { ResetDatesButtonStyles } from '../types';
 import { RepeatIcon } from '../../ui/icons';
@@ -11,16 +10,13 @@ interface ResetDatesProps {
 }
 
 export function ResetDatesButton({ onResetDates, text }: ResetDatesProps) {
-    const { phrases } = useDatepickerContext();
-
     const styleProps = useStyleProps<ResetDatesButtonStyles>({
         resetDatesButton: {},
     });
 
     return (
         <Button
-            tabIndex={-1}
-            aria-label={phrases.resetDates}
+            variant="ghost"
             {...styleProps.resetDatesButton}
             onClick={onResetDates}
             onMouseUp={(e) => {

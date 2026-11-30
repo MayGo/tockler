@@ -16,18 +16,18 @@ export const Month = ({ year, month }: MonthProps) => {
         monthContainer: {},
         monthMonthLabel: {
             justifyContent: 'center',
-            fontWeight: 'bold',
-            mb: 6,
-            fontSize: ['md', 'lg'],
+            fontWeight: 'semibold',
+            mb: 3,
+            fontSize: 'sm',
         },
         monthWeekdayLabel: {
             justifyContent: 'center',
-            color: 'gray.500',
-            mb: 4,
-            fontSize: ['sm', 'md'],
+            color: 'fg.subtle',
+            mb: 1,
+            fontSize: 'xs',
         },
         monthDayGrid: {
-            rowGap: 1,
+            rowGap: '2px',
         },
         emptyDay: {},
     });

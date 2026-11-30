@@ -15,7 +15,8 @@ export function TextColumnFilter({ column }: { column: Column<TrackItemTableFeat
 
     return (
         <InputGroup
-            startElement={<SearchIcon boxSize={3} color="gray.400" />}
+            startElement={<SearchIcon boxSize={3} color="fg.subtle" />}
+            startElementProps={{ px: 2 }}
             endElement={
                 value ? (
                     <IconButton
@@ -30,14 +31,16 @@ export function TextColumnFilter({ column }: { column: Column<TrackItemTableFeat
             }
         >
             <Input
-                size="sm"
+                size="xs"
+                h={7}
                 value={value}
                 onChange={(e) => column.setFilterValue(e.target.value)}
                 onKeyDown={(e) => e.key === 'Escape' && column.setFilterValue(undefined)}
                 placeholder={PLACEHOLDERS[column.id] ?? 'Filter'}
                 aria-label={`Filter ${column.id}`}
                 borderRadius="md"
-                fontSize="sm"
+                fontWeight="normal"
+                ps={7}
             />
         </InputGroup>
     );

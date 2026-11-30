@@ -4,10 +4,11 @@ import { SearchOptions } from '../components/SearchResults/SearchOptions';
 import { SearchResults } from '../components/SearchResults/SearchResults';
 import { TrackItemType } from '../enum/TrackItemType';
 import { exportFromItems, searchFromItems, SearchResultI } from '../services/trackItem.api';
-import { Box, Button, Flex, HStack, Input, Menu, Portal } from '@chakra-ui/react';
+import { Box, Button, Flex, Input, InputGroup, Menu, Portal, Text } from '@chakra-ui/react';
+import { AiOutlineSearch } from 'react-icons/ai';
 import { useDebouncedCallback } from 'use-debounce';
 import { CardBox } from '../components/CardBox';
-import { Loader } from '../components/Timeline/Loader';
+import { LoadingLine } from '../components/LoadingLine';
 import { TypeSelect } from '../components/TypeSelect';
 import { Logger } from '../logger';
 import { ChevronDownIcon } from '../components/ui/icons';
@@ -36,7 +37,7 @@ export function SearchPage() {
     const [searchResult, setSearchResult] = useState<SearchResultI>({ data: [], total: 0 });
 
     const [timerange, setTimerange] = useState<DateTime[]>([
-        DateTime.now().startOf('day').minus({ days: 10 }),
+        DateTime.now().startOf('day').minus({ days: 7 }),
         DateTime.now().endOf('day'),
     ]);
 
@@ -143,14 +144,11 @@ export function SearchPage() {
     };
 
     return (
-        <form onSubmit={onSubmit}>
+        <form onSubmit={onSubmit} role="search" aria-label="Search recorded items">
             <Flex p={4} flexDirection="column">
-                <CardBox position="relative" p={0}>
-                    {isLoading && <Loader />}
-                    <Box p={4} pb={0}>
-                        <SearchOptions setTimerange={changeTimerange} timerange={timerange} />
-                    </Box>
-                    <HStack p={4}>
+                <CardBox position="relative" p={0} overflow="hidden">
+                    {isLoading && <LoadingLine />}
+                    <Flex gap={2} p={4} pb={3} flexWrap="wrap">
                         <TypeSelect
                             value={taskName}
                             onChange={(event) => {
@@ -158,22 +156,27 @@ export function SearchPage() {
                                 resetToFirstPage();
                             }}
                         />
-                        <Input
-                            placeholder="Search from all items"
-                            value={searchText}
-                            onChange={(event) => {
-                                setSearchText(event.target.value);
-                                resetToFirstPage();
-                            }}
-                        />
+                        <InputGroup
+                            flex="1 1 16rem"
+                            startElement={<AiOutlineSearch />}
+                            startElementProps={{ color: 'fg.muted' }}
+                        >
+                            <Input
+                                placeholder="Search from all items"
+                                aria-label="Search text"
+                                value={searchText}
+                                onChange={(event) => {
+                                    setSearchText(event.target.value);
+                                    resetToFirstPage();
+                                }}
+                            />
+                        </InputGroup>
 
-                        <Button type="submit" bg="brand.mainColor" w="100px">
-                            Search
-                        </Button>
+                        <Button type="submit">Search</Button>
 
                         <Menu.Root>
                             <Menu.Trigger asChild>
-                                <Button>
+                                <Button variant="outline">
                                     Export
                                     <ChevronDownIcon />
                                 </Button>
@@ -181,6 +184,12 @@ export function SearchPage() {
                             <Portal>
                                 <Menu.Positioner>
                                     <Menu.Content>
+                                        <Menu.ItemGroup>
+                                            <Menu.ItemGroupLabel color="fg.muted" fontWeight="normal" textStyle="xs">
+                                                All {searchResult.total.toLocaleString('en-GB')} results, not just this
+                                                page
+                                            </Menu.ItemGroupLabel>
+                                        </Menu.ItemGroup>
                                         <Menu.Item onSelect={() => exportItems(searchText, 'csv')} value="item-0">
                                             Export to CSV
                                         </Menu.Item>
@@ -191,14 +200,34 @@ export function SearchPage() {
                                 </Menu.Positioner>
                             </Portal>
                         </Menu.Root>
-                    </HStack>
-                    <Box px={4} ref={resetButtonsRef} />
+                    </Flex>
+                    <Box px={4} pb={3}>
+                        <SearchOptions setTimerange={changeTimerange} timerange={timerange} />
+                    </Box>
+                    <Flex
+                        alignItems="center"
+                        justifyContent="space-between"
+                        gap={3}
+                        px={4}
+                        py={2}
+                        borderTopWidth="1px"
+                        borderColor="border"
+                        minH={12}
+                    >
+                        <Text color="fg.muted" role="status">
+                            {isLoading && searchResult.total === 0
+                                ? 'Searching…'
+                                : `${searchResult.total.toLocaleString('en-GB')} ${searchResult.total === 1 ? 'result' : 'results'}`}
+                        </Text>
+                        <Box ref={resetButtonsRef} css={{ '& > div': { padding: 0 } }} />
+                    </Flex>
                     <SearchResults
                         searchResult={searchResult}
                         fetchData={fetchData}
                         pageIndex={searchPaging.pageIndex}
                         resetButtonsRef={resetButtonsRef}
                         refreshData={refreshData}
+                        searchText={searchText}
                     />
                 </CardBox>
             </Flex>

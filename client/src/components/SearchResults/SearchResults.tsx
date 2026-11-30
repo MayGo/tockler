@@ -1,10 +1,10 @@
-import { IconButton } from '@chakra-ui/react';
+import { IconButton, VisuallyHidden } from '@chakra-ui/react';
 
 import { Tooltip } from '../ui/tooltip';
 import { ColumnDef } from '@tanstack/react-table';
 import { DateTime } from 'luxon';
 import { memo } from 'react';
-import { AiOutlineUnorderedList } from 'react-icons/ai';
+import { LuArrowUpRight } from 'react-icons/lu';
 import { useNavigate } from 'react-router-dom';
 
 import { ITrackItem } from '../../@types/ITrackItem';
@@ -16,10 +16,12 @@ import { TrackItemTableFeatures } from '../TrackItemTable/trackItemTableFeatures
 import { SearchDeleteButtons } from './SearchDeleteButtons';
 
 const ActionCell = ({ cell }) => {
-    const { beginDate, endDate } = cell.row.original;
+    const { beginDate, endDate, title } = cell.row.original;
 
     const loadTimerange = useStoreActions((state) => state.loadTimerange);
     const setVisibleTimerange = useStoreActions((state) => state.setVisibleTimerange);
+    const setLiveView = useStoreActions((state) => state.setLiveView);
+    const setTitleSearch = useStoreActions((state) => state.setTitleSearch);
 
     const navigate = useNavigate();
 
@@ -30,22 +32,26 @@ const ActionCell = ({ cell }) => {
             DateTime.fromMillis(record.beginDate).minus({ minutes: 15 }),
             DateTime.fromMillis(record.endDate).plus({ minutes: 15 }),
         ]);
+        // Live view would move the range back to now, and the highlight shows which item was opened.
+        setLiveView(false);
+        setTitleSearch(record.title ?? '');
         void navigate('/app/timeline');
     };
 
     return (
         <Tooltip
-            content="Select date and go to timeline view"
+            content="Show on timeline"
             positioning={{
                 placement: 'left',
             }}
         >
             <IconButton
                 variant="ghost"
-                aria-label="Go to timeline"
-                onClick={() => goToTimelinePage({ beginDate, endDate })}
+                size="xs"
+                aria-label="Show on timeline"
+                onClick={() => goToTimelinePage({ beginDate, endDate, title })}
             >
-                <AiOutlineUnorderedList />
+                <LuArrowUpRight />
             </IconButton>
         </Tooltip>
     );
@@ -54,12 +60,12 @@ const ActionCell = ({ cell }) => {
 const extraColumns: ColumnDef<TrackItemTableFeatures, ITrackItem>[] = [
     {
         id: 'actions',
-        header: '',
+        header: () => <VisuallyHidden>Actions</VisuallyHidden>,
         enableColumnFilter: false,
         cell: ActionCell,
-        size: 20,
-        minSize: 20,
-        maxSize: 20,
+        size: 48,
+        minSize: 48,
+        maxSize: 48,
     },
 ];
 
@@ -69,6 +75,7 @@ interface SearchResultsProps {
     pageIndex: number;
     resetButtonsRef: React.RefObject<HTMLDivElement>;
     refreshData: () => void;
+    searchText?: string;
 }
 
 const SearchResultsPlain = ({
@@ -77,6 +84,7 @@ const SearchResultsPlain = ({
     pageIndex,
     resetButtonsRef,
     refreshData,
+    searchText,
 }: SearchResultsProps) => {
     return (
         <ItemsTable
@@ -90,6 +98,10 @@ const SearchResultsPlain = ({
             sumTotal={searchResult.totalDuration || 0}
             manualSortBy
             resetButtonsRef={resetButtonsRef}
+            totalLabels={{ listed: 'This page', all: 'All results' }}
+            emptyTitle={searchText ? `No results for “${searchText}”` : 'No results'}
+            emptyHint="Try other words, another item type, or a longer date range."
+            highlightText={searchText}
             customTableButtons={<SearchDeleteButtons refreshData={refreshData} {...defaultTableButtonsProps} />}
         />
     );

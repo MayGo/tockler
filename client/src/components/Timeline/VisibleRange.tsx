@@ -1,9 +1,13 @@
-import { Box, Button, Flex, HStack, Input, Text } from '@chakra-ui/react';
-import { useColorModeValue } from '../ui/color-mode';
+import { Button, ButtonGroup, Flex, HStack, IconButton, Input, Text } from '@chakra-ui/react';
+import { RxZoomIn, RxZoomOut } from 'react-icons/rx';
+import { Tooltip } from '../ui/tooltip';
 import { memo, useEffect, useMemo, useState } from 'react';
 import { TIME_FORMAT_SHORT } from '../../constants';
 import { useStoreState } from '../../store/easyPeasy';
 import { useSetVisibleRange } from './useSetVisibleRange';
+
+// The chart cannot show less than five minutes.
+const MIN_TIMERANGE_DURATION_MS = 5 * 60 * 1000;
 
 // Range types to identify different visible range options
 export enum RangeType {
@@ -162,77 +166,95 @@ export const VisibleRange = memo(() => {
     // "HH:mm" strings compare correctly as text.
     const isInvertedRange = !!startTime && !!endTime && endTime <= startTime;
 
+    // Zoom keeps the middle of the range where it is.
+    const zoomIn = () => {
+        const [start, end] = visibleTimerange;
+        const currentDuration = end.diff(start).milliseconds;
+        const newDuration = Math.max(currentDuration / 2, MIN_TIMERANGE_DURATION_MS);
+        const midpoint = start.plus({ milliseconds: currentDuration / 2 });
+        setVisibleRange(
+            [midpoint.minus({ milliseconds: newDuration / 2 }), midpoint.plus({ milliseconds: newDuration / 2 })],
+            { pinsPosition: false },
+        );
+    };
+
+    const zoomOut = () => {
+        const [start, end] = visibleTimerange;
+        const currentDuration = end.diff(start).milliseconds;
+        const midpoint = start.plus({ milliseconds: currentDuration / 2 });
+        const maxDuration = timerange[1].diff(timerange[0]).milliseconds;
+        const newDuration = Math.min(currentDuration * 2, maxDuration);
+        setVisibleRange(
+            [midpoint.minus({ milliseconds: newDuration / 2 }), midpoint.plus({ milliseconds: newDuration / 2 })],
+            { pinsPosition: false },
+        );
+    };
+
+    const visibleDuration = visibleTimerange[1].diff(visibleTimerange[0]).milliseconds;
+    const canZoomIn = visibleDuration > MIN_TIMERANGE_DURATION_MS;
+    const canZoomOut = visibleDuration < timerange[1].diff(timerange[0]).milliseconds - 60_000;
+
+    const presets: { type: RangeType; label: string; hint: string; onClick: () => void }[] = [
+        { type: RangeType.ALL_DAY, label: 'All day', hint: '00:00 to 24:00', onClick: showDay },
+        { type: RangeType.AM, label: 'AM', hint: '00:00 to 12:00', onClick: showAM },
+        { type: RangeType.PM, label: 'PM', hint: '12:00 to 24:00', onClick: showPM },
+        { type: RangeType.EVENING, label: 'Evening', hint: '17:00 to 24:00', onClick: showEvening },
+        { type: RangeType.HOUR, label: 'Hour', hint: 'One hour from the start of the visible range', onClick: showHour },
+    ];
+
     return (
-        <Flex direction="column" gap={3}>
-            <Flex alignItems="center" justifyContent="end">
-                <HStack gap={3}>
-                    <Box maxWidth="120px">
-                        <Input
-                            type="time"
-                            aria-label="Visible range start"
-                            value={startTime}
-                            aria-invalid={isInvertedRange || undefined}
-                            onChange={handleTimeChange('start')}
-                        />
-                    </Box>
-                    <Text fontSize="md">➜</Text>
-                    <Box maxWidth="120px">
-                        <Input
-                            type="time"
-                            aria-label="Visible range end"
-                            value={endTime}
-                            aria-invalid={isInvertedRange || undefined}
-                            onChange={handleTimeChange('end')}
-                        />
-                    </Box>
-                </HStack>
-            </Flex>
-            <Flex alignItems="center">
-                <Text fontSize="md" color={useColorModeValue('gray.700', 'gray.300')} pr={4}>
-                    Visible range
+        <Flex alignItems="center" gap={2} flexWrap="wrap" role="group" aria-label="Visible range">
+            <Text textStyle="sm" color="fg.muted" pr={1} whiteSpace="nowrap">
+                Visible range
+            </Text>
+            <HStack gap={1.5}>
+                <Input
+                    type="time"
+                    width="6.5rem"
+                    aria-label="Visible range start"
+                    value={startTime}
+                    aria-invalid={isInvertedRange || undefined}
+                    onChange={handleTimeChange('start')}
+                />
+                <Text color="fg.subtle" aria-hidden>
+                    –
                 </Text>
-
-                <HStack>
-                    <Button
-                        onClick={showDay}
-                        variant={activeRange === RangeType.ALL_DAY ? 'solid' : 'outline'}
-                        colorPalette={activeRange === RangeType.ALL_DAY ? 'green' : undefined}
-                    >
-                        All Day
-                    </Button>
-
-                    <Button
-                        onClick={showAM}
-                        variant={activeRange === RangeType.AM ? 'solid' : 'outline'}
-                        colorPalette={activeRange === RangeType.AM ? 'green' : undefined}
-                    >
-                        AM
-                    </Button>
-
-                    <Button
-                        onClick={showPM}
-                        variant={activeRange === RangeType.PM ? 'solid' : 'outline'}
-                        colorPalette={activeRange === RangeType.PM ? 'green' : undefined}
-                    >
-                        PM
-                    </Button>
-
-                    <Button
-                        onClick={showEvening}
-                        variant={activeRange === RangeType.EVENING ? 'solid' : 'outline'}
-                        colorPalette={activeRange === RangeType.EVENING ? 'green' : undefined}
-                    >
-                        Evening
-                    </Button>
-                    <Button
-                        onClick={showHour}
-                        variant={activeRange === RangeType.HOUR ? 'solid' : 'outline'}
-                        colorPalette={activeRange === RangeType.HOUR ? 'green' : undefined}
-                    >
-                        Hour
-                    </Button>
-                </HStack>
-            </Flex>
+                <Input
+                    type="time"
+                    width="6.5rem"
+                    aria-label="Visible range end"
+                    value={endTime}
+                    aria-invalid={isInvertedRange || undefined}
+                    onChange={handleTimeChange('end')}
+                />
+            </HStack>
+            <ButtonGroup attached variant="outline">
+                {presets.map(({ type, label, hint, onClick }) => (
+                    <Tooltip key={type} content={hint}>
+                        <Button
+                            onClick={onClick}
+                            variant={activeRange === type ? 'subtle' : 'outline'}
+                            aria-pressed={activeRange === type}
+                            // The chosen option sits above its neighbours so its border is not covered.
+                            zIndex={activeRange === type ? 1 : undefined}
+                        >
+                            {label}
+                        </Button>
+                    </Tooltip>
+                ))}
+            </ButtonGroup>
+            <ButtonGroup attached variant="outline">
+                <Tooltip content="Zoom out">
+                    <IconButton aria-label="Zoom out" onClick={zoomOut} disabled={!canZoomOut}>
+                        <RxZoomOut />
+                    </IconButton>
+                </Tooltip>
+                <Tooltip content="Zoom in">
+                    <IconButton aria-label="Zoom in" onClick={zoomIn} disabled={!canZoomIn}>
+                        <RxZoomIn />
+                    </IconButton>
+                </Tooltip>
+            </ButtonGroup>
         </Flex>
     );
 });

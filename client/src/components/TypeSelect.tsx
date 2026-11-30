@@ -6,11 +6,9 @@ export const TypeSelect = ({ value, onChange }) => {
         <NativeSelect
             value={value}
             onChange={onChange}
-            w="200px"
+            w="8rem"
             name="type-select"
-            aria-label="Type Select"
-            aria-expanded="false"
-            aria-haspopup="listbox"
+            aria-label="Item type"
         >
             {Object.keys(ITEM_TYPES).map((key) => (
                 <option key={key} value={key}>

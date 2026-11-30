@@ -1,9 +1,9 @@
-import { Box, Text } from '@chakra-ui/react';
+import { Text } from '@chakra-ui/react';
 import { useEffect, useState } from 'react';
 import '../../types/electron-bridge';
 
 export const AppVersion = () => {
-    const [appVersion, setAppVersion] = useState('-');
+    const [appVersion, setAppVersion] = useState('');
 
     useEffect(() => {
         const fetchVersion = async () => {
@@ -21,10 +21,8 @@ export const AppVersion = () => {
     }, []);
 
     return (
-        <Box width="100%" pt={2}>
-            <Text fontSize="sm" color="gray.500" textAlign="right">
-                Version: {appVersion}
-            </Text>
-        </Box>
+        <Text textStyle="xs" color="fg.muted">
+            Tockler {appVersion}
+        </Text>
     );
 };
