@@ -194,6 +194,7 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
                     {headerExtra}
                 </Flex>
             }
+            h="100%"
         >
             {onlyUncategorized ? (
                 categoryPrompt

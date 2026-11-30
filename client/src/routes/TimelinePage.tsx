@@ -13,7 +13,7 @@ import { VisibleRange } from '../components/Timeline/VisibleRange';
 import { TrackItemTabs } from '../components/TrackItemTable/TrackItemTabs';
 import { useInterval } from '../hooks/intervalHook';
 import { FromSearchState, RestoreSearchState } from '../components/SearchResults/searchReturn';
-import { useStoreActions } from '../store/easyPeasy';
+import { useStoreActions, useStoreState } from '../store/easyPeasy';
 
 const BG_SYNC_DELAY_MS = 5000;
 
@@ -34,6 +34,11 @@ export function TimelinePage() {
     }, [fetchTimerange]);
 
     const isEmptyDay = useIsEmptyDay();
+
+    const timerange = useStoreState((state) => state.timerange);
+    const dayTitle = timerange[0].hasSame(timerange[1], 'day')
+        ? timerange[0].toFormat('cccc, d MMMM')
+        : `${timerange[0].toFormat('d MMM')} – ${timerange[1].toFormat('d MMM')}`;
 
     // Present when this page was opened from a search result.
     const navigate = useNavigate();
@@ -71,6 +76,18 @@ export function TimelinePage() {
                         )}
                     </Flex>
                 )}
+                {/* What the page is about comes first: the day, then its totals. */}
+                <Flex alignItems="baseline" columnGap={5} rowGap={1} flexWrap="wrap" mb={3}>
+                    <Text as="h2" textStyle="lg" fontWeight="semibold" whiteSpace="nowrap">
+                        {dayTitle}
+                        {/* The year is in the date fields below; a narrow window keeps the totals on this line. */}
+                        <Box as="span" display={{ base: 'none', lg: 'inline' }}>
+                            {' '}
+                            {timerange[1].toFormat('yyyy')}
+                        </Box>
+                    </Text>
+                    {!isEmptyDay && <MetricTiles />}
+                </Flex>
                 <Flex gap={2} flexWrap="wrap" alignItems="center" justifyContent="space-between">
                     <Search />
                     <Flex
@@ -99,16 +116,7 @@ export function TimelinePage() {
                             justifyContent="space-between"
                         >
                             <VisibleRange />
-                            {/* The key sits wherever a row has room for it: here in a narrow window, below otherwise. */}
-                            <Box display={{ base: 'block', lg: 'none' }}>
-                                <StatusKey />
-                            </Box>
-                        </Flex>
-                        <Flex mt={2} columnGap={4} rowGap={2} alignItems="baseline" justifyContent="space-between">
-                            <MetricTiles />
-                            <Box display={{ base: 'none', lg: 'block' }}>
-                                <StatusKey />
-                            </Box>
+                            <StatusKey />
                         </Flex>
                     </>
                 )}

@@ -15,6 +15,8 @@ import {
 } from '@tanstack/react-table';
 
 import { chakra, Portal } from '@chakra-ui/react';
+import { LuUnfoldHorizontal } from 'react-icons/lu';
+import { Tooltip } from '../ui/tooltip';
 import { DATE_TIME_DISPLAY_FORMAT, DATE_TIME_DISPLAY_FORMAT_SHORT } from '../../constants';
 import { IndeterminateCheckbox } from './IndeterminateCheckbox';
 import { OverflowTextCell } from './OverflowText';
@@ -200,7 +202,7 @@ export const ItemsTable = ({
                         <OverflowTextCell value={info.getValue() as string} />
                     </Flex>
                 ),
-                size: isCompact ? 172 : 200,
+                size: isCompact ? 156 : 200,
                 minSize: 120,
                 maxSize: 200,
             },
@@ -256,30 +258,28 @@ export const ItemsTable = ({
                     const { beginDate, endDate } = row.original;
                     const full = diffAndFormatShort(beginDate, endDate) || '<1s';
                     const counted = countedDuration?.(row.original);
-                    // An item that runs past the listed range also says how much of it falls inside: on the same
-                    // line when there is room, as a tooltip in a narrow table. Rows keep one height either way.
+                    // An item that runs past the listed range is marked; the tooltip says how much of it is inside.
                     if (counted === undefined || endDate - beginDate - counted < 1000) {
                         return full;
                     }
-                    const inView = `${formatDurationCompact(counted)} in view`;
-                    return isCompact ? (
-                        <span title={inView}>{full}</span>
-                    ) : (
-                        <>
-                            <Text as="span" color="fg.muted" pr={2}>
-                                {inView}
-                            </Text>
-                            {full}
-                        </>
+                    const note = `${formatDurationCompact(counted)} of ${full} in view`;
+                    return (
+                        <Tooltip content={note}>
+                            <Flex as="span" display="inline-flex" alignItems="center" gap={1.5}>
+                                <Box as="span" color="fg.muted" display="inline-flex" role="img" aria-label={note}>
+                                    <LuUnfoldHorizontal />
+                                </Box>
+                                {full}
+                            </Flex>
+                        </Tooltip>
                     );
                 },
                 enableColumnFilter: false,
                 enableSorting: !manualSortBy,
                 meta: { align: 'right' },
-                // Wider where a second figure can sit beside the duration.
-                size: countedDuration && !isCompact ? 200 : 96,
-                minSize: 96,
-                maxSize: 200,
+                size: 104,
+                minSize: 104,
+                maxSize: 104,
             },
             ...extraColumns,
         ];
@@ -307,16 +307,16 @@ export const ItemsTable = ({
                                       title={`${format(beginDate, DATE_TIME_DISPLAY_FORMAT)} – ${format(endDate, TIME_FORMAT)}`}
                                   >
                                       {day}
-                                      {/* Within one minute, the seconds are what tells the two ends apart. */}
+                                      {/* One format down the column; an item inside one minute shows that minute. */}
                                       {format(beginDate, 'HH:mm') === format(endDate, 'HH:mm')
-                                          ? `${format(beginDate, 'HH:mm:ss')}–${format(endDate, 'HH:mm:ss')}`
+                                          ? format(beginDate, 'HH:mm')
                                           : `${format(beginDate, 'HH:mm')}–${format(endDate, 'HH:mm')}`}
                                   </span>
                               );
                           },
-                          size: isOneDay ? 132 : 172,
-                          minSize: isOneDay ? 132 : 172,
-                          maxSize: isOneDay ? 132 : 172,
+                          size: isOneDay ? 110 : 150,
+                          minSize: isOneDay ? 110 : 150,
+                          maxSize: isOneDay ? 110 : 150,
                       }
                     : column,
             );
@@ -618,7 +618,7 @@ export const ItemsTable = ({
                                 {formatDurationCompact(subTotal)}
                             </Text>
                             {countedDuration && filteredFullLength !== subTotal && (
-                                <> · Total length of the listed items {formatDurationCompact(filteredFullLength)}</>
+                                <> · Listed items in full {formatDurationCompact(filteredFullLength)}</>
                             )}
                             {!countedDuration && totalLabels.all && (
                                 <>

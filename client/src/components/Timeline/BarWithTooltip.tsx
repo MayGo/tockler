@@ -264,6 +264,7 @@ export const BarWithTooltip = ({
                             : { paintOrder: 'stroke', stroke: datum.color, strokeWidth: 3, strokeLinejoin: 'round' }),
                     }}
                     fill={isDimmed?.(datum) ? 'var(--chakra-colors-fg)' : readableOn(datum.color)}
+                    fillOpacity={isDimmed?.(datum) ? 0.55 : 1}
                     pointerEvents="none"
                     aria-hidden
                 >

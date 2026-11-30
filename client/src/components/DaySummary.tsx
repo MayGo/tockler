@@ -47,8 +47,8 @@ export const DaySummary = () => {
     const toggleButton = (
         <Button
             variant="ghost"
-            size="xs"
             h={7}
+            px={2}
             flexShrink={0}
             aria-expanded={expanded}
             // Open is this control's normal state; it should not look pressed.
@@ -61,23 +61,9 @@ export const DaySummary = () => {
         </Button>
     );
 
-    // A filter that matches nothing here says so once, not in each card.
+    // A filter that matches nothing here is reported once, by the table below.
     if (keyword && taskTotals.length === 0 && matchesInView === 0) {
-        return (
-            <Box
-                as="section"
-                aria-label="App usage and tasks"
-                borderWidth="1px"
-                borderColor="border"
-                borderRadius="lg"
-                bg="bg"
-                px={4}
-                py={2}
-                color="fg.muted"
-            >
-                Nothing in the visible range matches “{keyword}”.
-            </Box>
-        );
+        return null;
     }
 
     if (!expanded) {
@@ -109,14 +95,9 @@ export const DaySummary = () => {
     }
 
     return (
-        <Grid
-            templateColumns={{ base: 'minmax(0, 1fr)', lg: 'minmax(0, 2fr) minmax(0, 1fr)' }}
-            gap={3}
-            // Each card is as tall as its own content.
-            alignItems="start"
-        >
+        <Grid templateColumns={{ base: 'minmax(0, 1fr)', lg: 'minmax(0, 2fr) minmax(0, 1fr)' }} gap={3}>
             <AppUsageChart headerExtra={toggleButton} />
-            <CardBox title="Tasks" subtitle={keyword ? 'Visible range, matching titles' : 'Visible range'}>
+            <CardBox title="Tasks" subtitle={keyword ? 'Visible range, matching titles' : 'Visible range'} h="100%">
                 <TaskList />
             </CardBox>
         </Grid>

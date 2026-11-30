@@ -52,22 +52,34 @@ export const TaskList = () => {
         );
     }
 
+    const totalMs = data.reduce((total, task) => total + task.timeDiffInMs, 0);
+
     return (
-        <Box as="ul" listStyleType="none" display="grid" rowGap={1}>
-            {data.map(({ app, title, color, timeDiffInMs }) => (
-                <Flex as="li" alignItems="center" minW={0} gap={2} h={6} key={`${app}_${title}`}>
-                    <Box bg={color} w="10px" h="10px" borderRadius="2px" flexShrink={0} aria-hidden />
-                    <Text fontWeight="medium" whiteSpace="nowrap">
-                        {app}
-                    </Text>
-                    <Text flex="1" minW={0} truncate color="fg.muted" title={title}>
-                        {title}
-                    </Text>
-                    <Text whiteSpace="nowrap" fontVariantNumeric="tabular-nums">
-                        {formatDurationCompact(timeDiffInMs)}
+        <>
+            <Box as="ul" listStyleType="none" display="grid" rowGap={1}>
+                {data.map(({ app, title, color, timeDiffInMs }) => (
+                    <Flex as="li" alignItems="center" minW={0} gap={2} h={6} key={`${app}_${title}`}>
+                        <Box bg={color} w="10px" h="10px" borderRadius="2px" flexShrink={0} aria-hidden />
+                        <Text fontWeight="medium" whiteSpace="nowrap">
+                            {app}
+                        </Text>
+                        <Text flex="1" minW={0} truncate color="fg.muted" title={title}>
+                            {title}
+                        </Text>
+                        <Text whiteSpace="nowrap" fontVariantNumeric="tabular-nums">
+                            {formatDurationCompact(timeDiffInMs)}
+                        </Text>
+                    </Flex>
+                ))}
+            </Box>
+            {data.length > 1 && (
+                <Flex justifyContent="space-between" mt={2} pt={2} borderTopWidth="1px" borderColor="border">
+                    <Text color="fg.muted">Total</Text>
+                    <Text fontWeight="medium" fontVariantNumeric="tabular-nums">
+                        {formatDurationCompact(totalMs)}
                     </Text>
                 </Flex>
-            ))}
-        </Box>
+            )}
+        </>
     );
 };

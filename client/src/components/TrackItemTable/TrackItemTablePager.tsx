@@ -48,7 +48,8 @@ export const TrackItemTablePager = ({
                 ))}
             </NativeSelect>
 
-            <Flex alignItems="center" gap={2}>
+            {/* With a single page there is nowhere to go: only the page size stays. */}
+            <Flex alignItems="center" gap={2} display={pageCount > 1 ? 'flex' : 'none'}>
                 <Text color="fg.muted" whiteSpace="nowrap" aria-hidden>
                     Page
                 </Text>
@@ -71,7 +72,7 @@ export const TrackItemTablePager = ({
                 </Text>
             </Flex>
 
-            <ButtonGroup attached variant="outline">
+            <ButtonGroup attached variant="outline" display={pageCount > 1 ? 'inline-flex' : 'none'}>
                 <Tooltip content="First page">
                     <IconButton aria-label="First page" onClick={() => gotoPage(0)} disabled={!canPreviousPage}>
                         <LuChevronFirst />

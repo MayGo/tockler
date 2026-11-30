@@ -38,7 +38,7 @@ export const MetricTiles = memo(() => {
     return (
         <Flex columnGap={5} rowGap={1} flexWrap="wrap" alignItems="baseline">
             <Text fontWeight="medium" color="fg.muted" whiteSpace="nowrap" id="day-totals-label">
-                Whole day
+                {timerange[0].hasSame(timerange[1], 'day') ? 'Whole day' : 'Whole range'}
             </Text>
             <Flex as="dl" display="contents" m={0} aria-labelledby="day-totals-label">
                 <Metric title="Online" value={clock(onlineTotal)} />

@@ -1,7 +1,7 @@
 import { Box, Button, Flex, IconButton, Text, VisuallyHidden } from '@chakra-ui/react';
 import { ColumnDef } from '@tanstack/react-table';
 import { DateTime } from 'luxon';
-import { LuInfo, LuPencil } from 'react-icons/lu';
+import { LuPencil } from 'react-icons/lu';
 import { TIME_FORMAT } from '../../constants';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { useMemo } from 'react';
@@ -44,7 +44,7 @@ const EditCell = ({ row }) => {
                 aria-label={`${isTask ? 'Edit' : 'Details of'} ${item.app}, ${item.title || 'no title'}, ${DateTime.fromMillis(item.beginDate).toFormat(TIME_FORMAT)}`}
                 onClick={() => setSelectedTimelineItem(item)}
             >
-                {isTask ? <LuPencil /> : <LuInfo />}
+                <LuPencil />
             </IconButton>
         </Tooltip>
     );
@@ -94,16 +94,18 @@ export const TrackItemTable = ({ type, resetButtonsRef }) => {
         }
     };
 
-    const footerNote = keyword ? (
-        <Flex alignItems="center" gap={2} flexWrap="wrap">
-            <Text as="span" minW={0}>
-                Only titles containing “{keyword}”: {data.length} of {visibleItems.length} in view
-            </Text>
-            <Button variant="outline" onClick={() => setTitleSearch('')}>
-                Show all
-            </Button>
-        </Flex>
-    ) : null;
+    // With nothing matching, the table's empty state says so and offers the way out; no second banner.
+    const footerNote =
+        keyword && data.length > 0 ? (
+            <Flex alignItems="center" gap={2} flexWrap="wrap">
+                <Text as="span" minW={0}>
+                    Only titles containing “{keyword}”: {data.length} of {visibleItems.length} in view
+                </Text>
+                <Button variant="outline" onClick={() => setTitleSearch('')}>
+                    Show all
+                </Button>
+            </Flex>
+        ) : null;
 
     return (
         <Box position="relative" onClick={handleClick}>
@@ -116,12 +118,19 @@ export const TrackItemTable = ({ type, resetButtonsRef }) => {
                 manualSortBy={false}
                 footerNote={footerNote}
                 emptyTitle={keyword ? `No titles contain “${keyword}”` : undefined}
-                emptyHint={keyword ? 'Change the text or show all items.' : undefined}
+                emptyHint={keyword ? 'Change the filter text or show all items.' : undefined}
+                emptyAction={
+                    keyword ? (
+                        <Button variant="outline" onClick={() => setTitleSearch('')}>
+                            Show all
+                        </Button>
+                    ) : undefined
+                }
                 onRowActivate={setSelectedTimelineItem}
                 focusedItemId={type === TrackItemType.AppTrackItem ? focusedItemId : null}
                 extraColumns={editColumn}
                 itemKind={type === TrackItemType.LogTrackItem ? 'task' : 'app'}
-                totalLabels={{ listed: 'Time inside the visible range', all: '' }}
+                totalLabels={{ listed: 'In view', all: '' }}
                 countedDuration={(item) =>
                     Math.max(
                         0,

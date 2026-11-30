@@ -100,7 +100,8 @@ const button = defineRecipe({
                 borderWidth: '1px',
                 bg: 'colorPalette.subtle',
                 color: 'colorPalette.fg',
-                borderColor: 'colorPalette.muted',
+                fontWeight: 'semibold',
+                borderColor: 'colorPalette.border',
                 _hover: { bg: 'colorPalette.subtle', borderColor: 'colorPalette.border' },
             },
             ghost: {
@@ -406,6 +407,9 @@ const config = defineConfig({
             fontFeatureSettings: '"cv11", "ss03"',
         },
         '::selection': { bg: { base: 'brand.200', _dark: 'brand.800' } },
+        // The bar under the pointer darkens a little, so it is clear what the tooltip describes.
+        'svg path[role="button"]': { cursor: 'pointer' },
+        'svg path[role="button"]:hover': { filter: 'brightness(0.9)' },
         // A bar clicked with the mouse shows its selection outline, not also a focus ring over the axis labels.
         'svg [role="button"]:focus:not(:focus-visible)': { outline: 'none' },
         // Chart bars: a ring tight to the bar, so it does not cover the axis labels under the lanes.

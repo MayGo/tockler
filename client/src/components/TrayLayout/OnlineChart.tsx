@@ -56,7 +56,20 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
     const innerWidth = 126;
     // The session arc sits inside the ring; its box is centred on the dial under the top label.
     const ringOffset = (width - innerWidth) / 2;
-    const [startDate, firstQuarter, secondQuarter, thirdQuarter, endDate] = getQuarters(DateTime.now(), mode);
+    const [startDate, , , , endDate] = getQuarters(DateTime.now(), mode);
+
+    // The 12-hour dial is laid out like a clock face: 12 at the top, whichever twelve hours it covers. The
+    // period starts part of the way round, and that point carries both its first and its last hour.
+    const dialOffset = mode === CLOCK_MODE.HOURS_12 ? ((startDate.hour % 12) / 12) * 360 : 0;
+    const labelAt = (screenAngle: number) => {
+        const turned = (((screenAngle - dialOffset) % 360) + 360) % 360;
+        if (turned === 0) {
+            return mode === CLOCK_MODE.HOURS_12
+                ? `${hourLabel(startDate)} · ${hourLabel(endDate)}`
+                : hourLabel(startDate);
+        }
+        return hourLabel(startDate.plus({ hours: (turned / 360) * mode }));
+    };
 
     const onlineTimeMs = getOnlineTime(items, [startDate, endDate]);
 
@@ -80,7 +93,7 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
 
     // Where "now" falls on the dial, as a tick across the ring. The dial runs clockwise from the top.
     const nowFraction = (Date.now() - startDate.toMillis()) / (endDate.toMillis() - startDate.toMillis());
-    const nowAngle = nowFraction * 2 * Math.PI;
+    const nowAngle = nowFraction * 2 * Math.PI + (dialOffset * Math.PI) / 180;
     const centre = width / 2;
     const nowPoint = (radius: number) => ({
         x: centre + radius * Math.sin(nowAngle),
@@ -105,15 +118,10 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
                 <h2>Online periods on the dial</h2>
                 <p>{onlinePeriods || 'No online time in this period.'}</p>
             </VisuallyHidden>
-            {/* A 12-hour dial starts and ends at the top, so the top names both hours. */}
-            <QuarterLabel>
-                {mode === CLOCK_MODE.HOURS_12
-                    ? `${hourLabel(startDate)} · ${hourLabel(endDate)}`
-                    : hourLabel(startDate)}
-            </QuarterLabel>
+            <QuarterLabel>{labelAt(0)}</QuarterLabel>
 
             <HStack>
-                <QuarterLabel>{hourLabel(thirdQuarter)}</QuarterLabel>
+                <QuarterLabel>{labelAt(270)}</QuarterLabel>
 
                 <Box>
                     <ChartCircles
@@ -129,10 +137,12 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
                         width={width}
                         height={width}
                         innerRadius={innerWidth / 2}
+                        startAngle={dialOffset}
+                        endAngle={dialOffset + 360}
                         containerComponent={
                             <VictoryContainer
                                 responsive={false}
-                                title={`Online time on a ${mode === CLOCK_MODE.HOURS_12 ? 12 : 24} hour dial from ${hourLabel(startDate)}`}
+                                title={`Online time on a ${mode === CLOCK_MODE.HOURS_12 ? 12 : 24} hour dial, ${hourLabel(startDate)} to ${hourLabel(endDate)}, laid out like a clock face`}
                                 desc={onlinePeriods || 'No online time in this period.'}
                             />
                         }
@@ -210,12 +220,12 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
                     </Box>
                 </Box>
 
-                <QuarterLabel>{hourLabel(firstQuarter)}</QuarterLabel>
+                <QuarterLabel>{labelAt(90)}</QuarterLabel>
             </HStack>
 
-            <QuarterLabel>{hourLabel(secondQuarter)}</QuarterLabel>
+            <QuarterLabel>{labelAt(180)}</QuarterLabel>
             {nowFraction >= 0 && nowFraction <= 1 && (
-                <HStack position="absolute" left={0} bottom={0} gap={1.5} aria-hidden>
+                <HStack gap={1.5} mt={-1} aria-hidden>
                     <Box w="2px" h="10px" bg="fg" borderRadius="full" />
                     <Text textStyle="xs" color="fg.muted">
                         Now {DateTime.now().toFormat('HH:mm')}
