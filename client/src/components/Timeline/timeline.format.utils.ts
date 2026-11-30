@@ -1,6 +1,9 @@
 import { DateTime } from 'luxon';
 import { convertDate } from '../../constants';
 
+/** Below this visible range the axis ticks fall between whole minutes, so labels need seconds. */
+export const SECONDS_BELOW_MS = 10 * 60 * 1000;
+
 /**
  * Gets a dynamic time format function based on the visible time range
  *
@@ -26,8 +29,8 @@ export const getDynamicTimeFormat = (timestamp: number, visibleTimerange?: DateT
     if (rangeDuration > 24 * 60 * 60 * 1000) {
         // More than 24 hours - show date and time
         return dateTime.setLocale(locale).toLocaleString({ ...DateTime.DATE_MED_WITH_WEEKDAY, year: undefined });
-    } else if (rangeDuration > 60 * 60 * 1000) {
-        // More than 1 hour - show hours and minutes
+    } else if (rangeDuration > SECONDS_BELOW_MS) {
+        // Ticks are at least a minute apart - show hours and minutes
         return dateTime.setLocale(locale).toLocaleString(DateTime.TIME_SIMPLE);
     } else {
         // Zoomed in - show hours, minutes and seconds

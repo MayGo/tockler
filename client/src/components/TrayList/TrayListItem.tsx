@@ -46,9 +46,7 @@ export function TrayListItemPlain({
                         : `Last worked ${formatDay(item.endDate)}, ${formatTime(item.endDate)}`}
                     {totalDuration > 1 && (
                         <>
-                            <Text as="span" px={1.5} color="fg.subtle" aria-hidden>
-                                ·
-                            </Text>
+                            {' · '}
                             <Text as="span" color="fg" fontWeight="medium">
                                 {!isRunning && formatDurationCompact(totalDuration)}
                                 {isRunning && <ShortTimeInterval totalMs={totalDuration} />}

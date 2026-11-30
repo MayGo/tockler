@@ -7,6 +7,7 @@ import { keyframes } from '@emotion/react';
 import { DateTime } from 'luxon';
 import { memo, useEffect, useRef } from 'react';
 import { AiOutlineLeft, AiOutlineRight } from 'react-icons/ai';
+import { FaPlay } from 'react-icons/fa';
 import { Logger } from '../../logger';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { TIMERANGE_MODE_TODAY } from '../../store/mainStore';
@@ -56,8 +57,7 @@ export const Search = memo(() => {
         }
         if (timerangeMode === TIMERANGE_MODE_TODAY) {
             toaster.create({
-                title: liveView ? 'Live view on' : 'Live view paused',
-                description: liveView ? undefined : 'Press Live to follow the current time again.',
+                title: liveView ? 'Following the current time' : 'Live view paused. Press “Go live” to resume.',
                 type: 'info',
                 duration: 3000,
                 closable: true,
@@ -141,7 +141,7 @@ export const Search = memo(() => {
                 >
                     Yesterday
                 </Button>
-                <Tooltip content="Show today and follow the current time">
+                <Tooltip content="Go to today">
                     <Button
                         onClick={selectToday}
                         variant={showLiveViewButton ? 'subtle' : 'outline'}
@@ -165,8 +165,8 @@ export const Search = memo(() => {
                         aria-pressed={liveView}
                         aria-label={liveView ? 'Pause live view' : 'Start live view'}
                     >
-                        <LiveDot isLive={liveView} />
-                        {liveView ? 'Live' : 'Paused'}
+                        {liveView ? <LiveDot isLive /> : <FaPlay size="0.7em" />}
+                        {liveView ? 'Live' : 'Go live'}
                     </Button>
                 </Tooltip>
             )}

@@ -2,11 +2,12 @@ import { useState, useEffect } from 'react';
 import randomcolor from 'randomcolor';
 import { Logger } from '../../logger';
 import { Box } from '@chakra-ui/react';
-import { Input } from '@chakra-ui/react';
+import { Field, Input } from '@chakra-ui/react';
 import { Button } from '@chakra-ui/react';
 import { FaPlay } from 'react-icons/fa';
 import { HStack } from '@chakra-ui/react';
 import { ColorPicker } from '../../components/Timeline/ColorPicker';
+import { Tooltip } from '../../components/ui/tooltip';
 import { useWindowFocused } from '../../hooks/windowFocusedHook';
 
 const COLOR_SCOPE_ONLY_THIS = 'ONLY_THIS';
@@ -47,25 +48,32 @@ export const TrayItemEdit = ({ saveTimelineItem }) => {
         setTrackItem((oldItem) => ({ ...oldItem, app: '', title: '', color: randomcolor() }));
     };
 
+    const canStart = trackItem.app.trim().length > 0;
+
     return (
         <form onSubmit={onSubmit} aria-label="Start a task">
-            <HStack gap={2}>
-                <Box width="30%">
-                    <Input value={trackItem.app} placeholder="Task" aria-label="Task" onChange={changeAppName} />
-                </Box>
-                <Box flex="1">
-                    <Input
-                        value={trackItem.title}
-                        placeholder="What are you working on?"
-                        aria-label="Description"
-                        onChange={changeAppTitle}
-                    />
-                </Box>
+            <HStack gap={2} alignItems="flex-end">
+                <Field.Root width="30%" required>
+                    <Field.Label mb={1} textStyle="xs">
+                        Task
+                    </Field.Label>
+                    <Input value={trackItem.app} onChange={changeAppName} />
+                </Field.Root>
+                <Field.Root flex="1">
+                    <Field.Label mb={1} textStyle="xs">
+                        Description
+                    </Field.Label>
+                    <Input value={trackItem.title} placeholder="Optional" onChange={changeAppTitle} />
+                </Field.Root>
                 <ColorPicker color={trackItem.color} onChange={changeColorHandler} compact />
-                <Button type="submit" disabled={!trackItem.app.trim()}>
-                    <FaPlay size="0.75em" />
-                    Start
-                </Button>
+                <Tooltip content="Enter a task name first" disabled={canStart}>
+                    <Box>
+                        <Button type="submit" disabled={!canStart}>
+                            <FaPlay size="0.75em" />
+                            Start
+                        </Button>
+                    </Box>
+                </Tooltip>
             </HStack>
         </form>
     );

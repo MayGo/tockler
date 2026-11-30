@@ -1,13 +1,15 @@
 import { Button, ButtonGroup, Flex, HStack, IconButton, Input, Text } from '@chakra-ui/react';
 import { RxZoomIn, RxZoomOut } from 'react-icons/rx';
 import { Tooltip } from '../ui/tooltip';
+import { DateTime } from 'luxon';
 import { memo, useEffect, useMemo, useState } from 'react';
 import { TIME_FORMAT_SHORT } from '../../constants';
 import { useStoreState } from '../../store/easyPeasy';
 import { useSetVisibleRange } from './useSetVisibleRange';
 
 // The chart cannot show less than five minutes.
-const MIN_TIMERANGE_DURATION_MS = 5 * 60 * 1000;
+const MINUTE_MS = 60 * 1000;
+const MIN_TIMERANGE_DURATION_MS = 5 * MINUTE_MS;
 
 // Range types to identify different visible range options
 export enum RangeType {
@@ -166,28 +168,25 @@ export const VisibleRange = memo(() => {
     // "HH:mm" strings compare correctly as text.
     const isInvertedRange = !!startTime && !!endTime && endTime <= startTime;
 
-    // Zoom keeps the middle of the range where it is.
-    const zoomIn = () => {
+    // Zoom keeps the middle of the range where it is and lands on whole minutes.
+    const zoomTo = (durationMs: number) => {
         const [start, end] = visibleTimerange;
-        const currentDuration = end.diff(start).milliseconds;
-        const newDuration = Math.max(currentDuration / 2, MIN_TIMERANGE_DURATION_MS);
-        const midpoint = start.plus({ milliseconds: currentDuration / 2 });
-        setVisibleRange(
-            [midpoint.minus({ milliseconds: newDuration / 2 }), midpoint.plus({ milliseconds: newDuration / 2 })],
-            { pinsPosition: false },
-        );
+        const midpoint = start.toMillis() + end.diff(start).milliseconds / 2;
+        const toMinute = (ms: number) => DateTime.fromMillis(Math.round(ms / MINUTE_MS) * MINUTE_MS);
+        setVisibleRange([toMinute(midpoint - durationMs / 2), toMinute(midpoint + durationMs / 2)], {
+            pinsPosition: false,
+        });
+    };
+
+    const zoomIn = () => {
+        const currentDuration = visibleTimerange[1].diff(visibleTimerange[0]).milliseconds;
+        zoomTo(Math.max(currentDuration / 2, MIN_TIMERANGE_DURATION_MS));
     };
 
     const zoomOut = () => {
-        const [start, end] = visibleTimerange;
-        const currentDuration = end.diff(start).milliseconds;
-        const midpoint = start.plus({ milliseconds: currentDuration / 2 });
+        const currentDuration = visibleTimerange[1].diff(visibleTimerange[0]).milliseconds;
         const maxDuration = timerange[1].diff(timerange[0]).milliseconds;
-        const newDuration = Math.min(currentDuration * 2, maxDuration);
-        setVisibleRange(
-            [midpoint.minus({ milliseconds: newDuration / 2 }), midpoint.plus({ milliseconds: newDuration / 2 })],
-            { pinsPosition: false },
-        );
+        zoomTo(Math.min(currentDuration * 2, maxDuration));
     };
 
     const visibleDuration = visibleTimerange[1].diff(visibleTimerange[0]).milliseconds;

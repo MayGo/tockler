@@ -41,10 +41,10 @@ export function TimelinePage() {
                         <NewLogButton />
                     </Flex>
                 </Flex>
-                <Box mt={4}>
+                <Box mt={3}>
                     <Timeline />
                 </Box>
-                <Flex mt={4} gap={4} flexWrap="wrap" alignItems="flex-end" justifyContent="space-between">
+                <Flex mt={3} columnGap={4} rowGap={3} flexWrap="wrap" alignItems="flex-end" justifyContent="space-between">
                     <MetricTiles />
                     <VisibleRange />
                 </Flex>

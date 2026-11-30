@@ -112,6 +112,7 @@ export const WorkForm = () => {
             <SettingsPanel>
                 <SettingRow
                     label="Workday length"
+                    labelSuffix="in hours"
                     description="The hours you plan to work in a day."
                     error={errors.hoursToWork?.message}
                 >
@@ -119,6 +120,7 @@ export const WorkForm = () => {
                 </SettingRow>
                 <SettingRow
                     label="Session length"
+                    labelSuffix="in minutes"
                     description="How long you work before a break is due."
                     error={errors.sessionLength?.message}
                 >
@@ -144,6 +146,7 @@ export const WorkForm = () => {
                 </SettingRow>
                 <SettingRow
                     label="Remind again every"
+                    labelSuffix="minutes"
                     description="While the session continues without a break."
                     error={errors.reNotifyInterval?.message}
                     disabled={remindersOff}
@@ -152,6 +155,7 @@ export const WorkForm = () => {
                 </SettingRow>
                 <SettingRow
                     label="Show each reminder for"
+                    labelSuffix="seconds"
                     error={errors.notificationDuration?.message}
                     disabled={remindersOff}
                 >
@@ -159,6 +163,7 @@ export const WorkForm = () => {
                 </SettingRow>
                 <SettingRow
                     label="Shortest break"
+                    labelSuffix="in minutes"
                     description="Time away from the computer that ends a session."
                     error={errors.minBreakTime?.message}
                     disabled={remindersOff}

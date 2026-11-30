@@ -47,7 +47,10 @@ export const calendarDayStyle: SystemStyleObject = {
     outline: '0',
     transitionProperty: 'background-color',
     transitionDuration: 'fast',
-    _hover: { background: 'bg.subtle' },
+    // The arrow that says a click opens the timeline shows while the cell is pointed at or focused.
+    '& .open-hint': { opacity: 0, transitionProperty: 'opacity', transitionDuration: 'fast' },
+    _hover: { background: 'bg.subtle', '& .open-hint': { opacity: 1 } },
+    '&:focus-visible .open-hint': { opacity: 1 },
     _focusVisible: {
         outline: '2px solid',
         outlineColor: 'brand.focusRing',

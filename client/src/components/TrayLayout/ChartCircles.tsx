@@ -64,18 +64,20 @@ export const ChartCircles = ({ width, innerWidth, onlineTimeMs, lastSessionMs, c
                 justifyContent="center"
                 flexDirection="column"
             >
-                <Text textStyle="xs" color={mainTextColor}>
+                <Flex alignItems="center" justifyContent="center" gap={1.5} textStyle="xs" color={mainTextColor}>
+                    <Box w="8px" h="8px" borderRadius="2px" bg="#7ed321" aria-hidden />
                     Online today
-                </Text>
-                <Text fontSize="3xl" lineHeight="1.15" fontWeight="semibold" letterSpacing="-0.02em" color="fg">
+                </Flex>
+                <Text fontSize="2xl" lineHeight="1.2" fontWeight="semibold" letterSpacing="-0.02em" color="fg">
                     {onlineTimeMs}
                 </Text>
-                <Text textStyle="xs" color={mainTextColor} mt={1.5}>
+                <Flex alignItems="center" justifyContent="center" gap={1.5} textStyle="xs" color={mainTextColor} mt={1}>
+                    <Box w="8px" h="8px" borderRadius="2px" bg="brand.solid" aria-hidden />
                     This session{' '}
                     <Text as="span" color="brand.fg" fontWeight="medium">
                         {currentSession}
                     </Text>
-                </Text>
+                </Flex>
                 {lastSessionMs ? (
                     <Text textStyle="xs" color={mainTextColor}>
                         Last session {shortTime(lastSessionMs, { largest: 2, units: ['d', 'h', 'm', 's'] })}

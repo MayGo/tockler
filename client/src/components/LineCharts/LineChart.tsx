@@ -19,14 +19,17 @@ import { useChartThemeState } from '../../routes/ChartThemeProvider';
 import { CALENDAR_MODE } from '../../SummaryContext.util';
 import { RootContext } from '../../RootContext';
 import { SummaryContext } from '../../SummaryContext';
-import { BRAND_COLOR } from '../../theme/theme.utils';
 import { formatDurationCompact } from '../../utils';
-import { BarTooltipContent, BarWithTooltip } from '../Timeline/BarWithTooltip';
+import { BarTooltipContent, BarWithTooltip, useBarTooltip } from '../Timeline/BarWithTooltip';
 import { dateToDayLabel, formatToHours, onlineAxisTicks } from './LineChart.util';
 
 const scale: { x: 'time'; y: 'linear' } = { x: 'time', y: 'linear' };
 const padding = { left: 44, top: 12, bottom: 28, right: 8 };
 const CHART_HEIGHT = 190;
+// A neutral bar: purple means tasks on this page and green means online time.
+const SPAN_COLOR = '#8A8AA0';
+// The room a label such as "24 Fri" needs.
+const LONG_DAY_LABEL_WIDTH = 58;
 
 const formatTime = (d: number) => convertDate(d).toFormat(TIME_FORMAT_SHORT);
 const hourOfDay = (d: number) => {
@@ -63,6 +66,8 @@ const YearChart = () => {
     const [ref, { width }] = useMeasure();
     const { onlineSummary, selectedDate } = useContext(SummaryContext);
 
+    const { onHoverChange, tooltip } = useBarTooltip();
+
     const months = Array.from({ length: 12 }, (_, index) => ({
         month: index + 1,
         online: onlineSummary[String(index + 1)] ?? 0,
@@ -78,6 +83,7 @@ const YearChart = () => {
 
     return (
         <Box ref={ref}>
+            {tooltip}
             <Panel
                 title="Online time per month"
                 description={`Hours the computer was in use in each month of ${selectedDate.year}.`}
@@ -108,6 +114,7 @@ const YearChart = () => {
                         style={{ data: { fill: COLORS.green } }}
                         dataComponent={
                             <BarWithTooltip
+                                onHoverChange={onHoverChange}
                                 getTooltipLabel={(d) => ({
                                     title: DateTime.fromObject({ year: selectedDate.year, month: d.month }).toFormat(
                                         'MMMM yyyy',
@@ -129,6 +136,7 @@ export const LineChart = () => {
 
     const { onlineTimesSummary, selectedDate, selectedMode } = useContext(SummaryContext);
     const { workSettings } = useContext(RootContext);
+    const { onHoverChange, tooltip } = useBarTooltip();
 
     if (selectedMode !== CALENDAR_MODE.MONTH) {
         return <YearChart />;
@@ -157,7 +165,9 @@ export const LineChart = () => {
             orientation="bottom"
             tickCount={chartWidth < 700 ? Math.ceil(daysInMonth / 2) : daysInMonth}
             tickFormat={(date: Date) =>
-                convertDate(date).hasSame(selectedDate, 'month') ? dateToDayLabel(chartWidth < 1300)(date) : ''
+                convertDate(date).hasSame(selectedDate, 'month')
+                    ? dateToDayLabel(plotWidth / daysInMonth < LONG_DAY_LABEL_WIDTH)(date)
+                    : ''
             }
             style={{ grid: { strokeWidth: 0 }, ticks: { size: 0 } }}
         />
@@ -167,7 +177,7 @@ export const LineChart = () => {
         barWidth,
         cornerRadius: { top: 2, bottom: 0 },
         data: onlineTimesValues,
-        dataComponent: <BarWithTooltip getTooltipLabel={tooltipFor} />,
+        dataComponent: <BarWithTooltip getTooltipLabel={tooltipFor} onHoverChange={onHoverChange} />,
     };
 
     const onlineDomain: ForAxes<DomainTuple> = { x: xDomain, y: [0, 1] };
@@ -175,6 +185,7 @@ export const LineChart = () => {
 
     return (
         <Box ref={ref} display="grid" gap={5}>
+            {tooltip}
             <Panel
                 title="Online time per day"
                 description={`How long the computer was in use each day. The dashed line is your workday length, ${workSettings.hoursToWork} hours.`}
@@ -244,7 +255,7 @@ export const LineChart = () => {
                         cornerRadius={2}
                         y0={(d) => hourOfDay(d.beginDate)}
                         y={(d) => Math.max(hourOfDay(d.endDate), hourOfDay(d.beginDate) + 0.15)}
-                        style={{ data: { fill: BRAND_COLOR } }}
+                        style={{ data: { fill: SPAN_COLOR } }}
                     />
                 </VictoryChart>
             </Panel>

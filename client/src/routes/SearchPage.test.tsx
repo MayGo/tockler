@@ -104,7 +104,7 @@ describe('SearchPage Component', () => {
 
         await waitFor(() => expect(searchFromItems).toHaveBeenCalledTimes(1));
 
-        expect(screen.getByPlaceholderText('Search from all items')).toBeInTheDocument();
+        expect(screen.getByPlaceholderText('Search titles, app names and URLs')).toBeInTheDocument();
         expect(screen.getByText('Search')).toBeInTheDocument();
         expect(screen.getByText('Export')).toBeInTheDocument();
     });
@@ -113,7 +113,7 @@ describe('SearchPage Component', () => {
         renderSearchPage();
         await waitFor(() => expect(searchFromItems).toHaveBeenCalledTimes(1));
 
-        const searchInput = screen.getByPlaceholderText('Search from all items');
+        const searchInput = screen.getByPlaceholderText('Search titles, app names and URLs');
         fireEvent.change(searchInput, { target: { value: 'test search' } });
 
         const searchButton = screen.getByText('Search');
@@ -173,7 +173,7 @@ describe('SearchPage Component', () => {
         await waitFor(() => expect(searchFromItems).toHaveBeenCalledTimes(1));
 
         // Find the type select dropdown and change its value
-        const typeSelect = await screen.findByRole('combobox', { name: 'Item type' });
+        const typeSelect = await screen.findByRole('combobox', { name: 'Search in' });
         fireEvent.change(typeSelect, { target: { value: 'LogTrackItem' } });
 
         // Submit the form to trigger a new search

@@ -12,7 +12,7 @@ interface Props extends TableButtonsProps {
 }
 
 export const TrackItemTableButtons: React.FC<Props> = (props) => {
-    const { selectedFlatRows, selectedRowIds, setAllFilters, setSortBy } = props;
+    const { selectedFlatRows, selectedRowIds, setAllFilters, setSortBy, hasActiveFilters, isDefaultSorting } = props;
 
     const fetchTimerange = useStoreActions((actions) => actions.fetchTimerange);
 
@@ -54,20 +54,17 @@ export const TrackItemTableButtons: React.FC<Props> = (props) => {
                 </ConfirmDeleteButton>
             )}
 
-            <Button variant="ghost" size="xs" onClick={() => setAllFilters()}>
-                Clear filters
-            </Button>
+            {hasActiveFilters && (
+                <Button variant="ghost" size="xs" onClick={() => setAllFilters()}>
+                    Clear filters
+                </Button>
+            )}
 
-            <Button
-                variant="ghost"
-                size="xs"
-                onClick={() => {
-                    setSortBy(defaultSorting);
-                    setAllFilters();
-                }}
-            >
-                Reset sorting and filters
-            </Button>
+            {isDefaultSorting === false && (
+                <Button variant="ghost" size="xs" onClick={() => setSortBy(defaultSorting)}>
+                    Reset sorting
+                </Button>
+            )}
         </HStack>
     );
 };

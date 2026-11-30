@@ -1,5 +1,5 @@
-import { Button, Field, HStack, Input, Text, Textarea, VStack } from '@chakra-ui/react';
-import { useState } from 'react';
+import { Button, Field, Grid, HStack, Input, Text, Textarea, VStack } from '@chakra-ui/react';
+import { useRef, useState } from 'react';
 import { FaGithub, FaRegHeart } from 'react-icons/fa';
 import { CardBox } from '../components/CardBox';
 import { sendEmail } from '../services/email.service';
@@ -13,6 +13,7 @@ export function SupportPage() {
     const [isSending, setIsSending] = useState(false);
     const [email, setEmail] = useState('');
     const [sendError, setSendError] = useState('');
+    const messageRef = useRef<HTMLTextAreaElement>(null);
 
     const changeContent = (e) => {
         const { value } = e.target;
@@ -33,6 +34,7 @@ export function SupportPage() {
         event.preventDefault();
         if (!content.trim()) {
             setContentError(true);
+            messageRef.current?.focus();
             return;
         }
         try {
@@ -51,7 +53,14 @@ export function SupportPage() {
     };
 
     return (
-        <VStack gap={4} p={4} alignItems="stretch" maxW="40rem">
+        <Grid
+            templateColumns={{ base: 'minmax(0, 1fr)', lg: 'minmax(0, 3fr) minmax(0, 2fr)' }}
+            gap={4}
+            p={4}
+            maxW="66rem"
+            mx="auto"
+            alignItems="start"
+        >
             <CardBox title="Contact" divider>
                 <form onSubmit={sendForm} noValidate>
                     <VStack gap={4} alignItems="stretch">
@@ -60,8 +69,11 @@ export function SupportPage() {
                             straight to the developer.
                         </Text>
                         <Field.Root invalid={contentError} required>
-                            <Field.Label>Message</Field.Label>
-                            <Textarea value={content} onChange={changeContent} rows={5} />
+                            <Field.Label>
+                                Message
+                                <Field.RequiredIndicator />
+                            </Field.Label>
+                            <Textarea ref={messageRef} value={content} onChange={changeContent} rows={5} />
                             {contentError && <Field.ErrorText>Write a message before sending.</Field.ErrorText>}
                         </Field.Root>
                         <Field.Root>
@@ -115,6 +127,6 @@ export function SupportPage() {
                     </HStack>
                 </VStack>
             </CardBox>
-        </VStack>
+        </Grid>
     );
 }

@@ -45,9 +45,9 @@ const brand: ColorScale = {
 // Text inputs, textareas and selects share one look.
 const fieldSurface = {
     bg: 'bg',
-    borderColor: 'border.emphasized',
-    _hover: { borderColor: { base: 'gray.400', _dark: 'gray.500' } },
-    _readOnly: { bg: 'bg.subtle', _hover: { borderColor: 'border.emphasized' } },
+    borderColor: 'border.control',
+    _hover: { borderColor: { base: 'gray.600', _dark: 'gray.400' } },
+    _readOnly: { bg: 'bg.subtle', _hover: { borderColor: 'border.control' } },
 };
 
 const fieldFocus = {
@@ -295,7 +295,7 @@ const switchRecipe = defineSlotRecipe({
         variant: {
             solid: {
                 control: {
-                    bg: { base: 'gray.400', _dark: 'gray.600' },
+                    bg: 'border.control',
                     _checked: { bg: { base: 'brand.600', _dark: 'brand.500' } },
                 },
                 thumb: { boxShadow: 'none', _checked: { bg: 'white' } },
@@ -479,6 +479,9 @@ const config = defineConfig({
                     DEFAULT: { value: { _light: '{colors.gray.200}', _dark: '#2E2E3B' } },
                     muted: { value: { _light: '{colors.gray.100}', _dark: '#262631' } },
                     emphasized: { value: { _light: '{colors.gray.300}', _dark: '#414154' } },
+                    // The outline of inputs, selects, checkboxes and switched-off switches. Text fields have no
+                    // label inside them, so this line is what shows where they are: 3:1 against the surface.
+                    control: { value: { _light: '#8A8AA0', _dark: '#737389' } },
                 },
                 brand: {
                     solid: { value: { _light: '{colors.brand.600}', _dark: '{colors.brand.600}' } },

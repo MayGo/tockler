@@ -47,7 +47,7 @@ const ActionCell = ({ cell }) => {
         >
             <IconButton
                 variant="ghost"
-                size="xs"
+                size="sm"
                 aria-label="Show on timeline"
                 onClick={() => goToTimelinePage({ beginDate, endDate, title })}
             >
@@ -76,6 +76,8 @@ interface SearchResultsProps {
     resetButtonsRef: React.RefObject<HTMLDivElement>;
     refreshData: () => void;
     searchText?: string;
+    /** Offered when a search finds nothing. */
+    emptyAction?: React.ReactNode;
 }
 
 const SearchResultsPlain = ({
@@ -85,6 +87,7 @@ const SearchResultsPlain = ({
     resetButtonsRef,
     refreshData,
     searchText,
+    emptyAction,
 }: SearchResultsProps) => {
     return (
         <ItemsTable
@@ -102,6 +105,7 @@ const SearchResultsPlain = ({
             emptyTitle={searchText ? `No results for “${searchText}”` : 'No results'}
             emptyHint="Try other words, another item type, or a longer date range."
             highlightText={searchText}
+            emptyAction={emptyAction}
             customTableButtons={<SearchDeleteButtons refreshData={refreshData} {...defaultTableButtonsProps} />}
         />
     );

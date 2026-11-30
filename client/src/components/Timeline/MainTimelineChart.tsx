@@ -1,4 +1,4 @@
-import { memo, useRef } from 'react';
+import { memo } from 'react';
 import {
     DomainPaddingPropType,
     VictoryAxis,
@@ -11,17 +11,17 @@ import {
 import { convertDate, TIME_FORMAT } from '../../constants';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { Logger } from '../../logger';
-import { BarTooltipContent, BarWithTooltip } from './BarWithTooltip';
+import { BarTooltipContent, BarWithTooltip, useBarTooltip } from './BarWithTooltip';
 
 import { useDebouncedCallback } from 'use-debounce';
 import { ITrackItem } from '../../@types/ITrackItem';
 import { useChartThemeState } from '../../routes/ChartThemeProvider';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { rangeToDate } from '../../timeline.util';
-import { formatDurationInternal } from '../../utils';
+import { formatDurationInternal, ITEM_TYPES } from '../../utils';
 import { BrushHandle } from './BrushHandle';
 import { axisTickCount, BAR_WIDTH, CHART_PADDING, CHART_SCALE } from './timeline.constants';
-import { getDynamicTimeFormat } from './timeline.format.utils';
+import { getDynamicTimeFormat, SECONDS_BELOW_MS } from './timeline.format.utils';
 import { getTrackItemOrderFn } from './timeline.utils';
 import { matchesLast, titleHighlightBarStyle } from './titleSearch.utils';
 import { useTitleSearchMatches } from './useTitleSearchMatches';
@@ -32,10 +32,15 @@ import { shortTime } from '../../time.util';
 
 const domainPadding: DomainPaddingPropType = { y: 35, x: 10 };
 
+const STATUS_BAR_WIDTH = 12;
+
+const laneWidth = ({ datum }: { datum?: { taskName?: string } }) =>
+    datum?.taskName === TrackItemType.StatusTrackItem ? STATUS_BAR_WIDTH : BAR_WIDTH;
+
 export const barStyle = (isDark: boolean, keyword: string): VictoryStyleInterface => ({
     data: {
-        width: BAR_WIDTH,
-        ...titleHighlightBarStyle(keyword, { isDark, stroke: isDark ? 'black' : 'white', strokeWidth: 0.5 }),
+        width: laneWidth,
+        ...titleHighlightBarStyle(keyword, { isDark, stroke: isDark ? '#1B1B24' : 'white', strokeWidth: 0.5 }),
         clipPath: 'none',
     },
 });
@@ -51,7 +56,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
     const [ref, { width }] = useMeasure();
 
     const { chartTheme } = useChartThemeState();
-    const popoverTriggerRef = useRef(null);
+    const { onHoverChange, tooltip } = useBarTooltip();
 
     const timerange = useStoreState((state) => state.timerange);
     const visibleTimerange = useStoreState((state) => state.visibleTimerange);
@@ -109,6 +114,19 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
         };
     };
 
+    // Status bars are too thin to carry text; their colours are explained under the chart.
+    const getBarLabel = (d) => (d.taskName === TrackItemType.StatusTrackItem ? undefined : d.app);
+
+    const getAriaLabel = (d) => {
+        const lane = ITEM_TYPES[d.taskName] ?? 'Item';
+        const name = d.taskName === TrackItemType.StatusTrackItem ? String(d.app).toLowerCase() : d.app;
+        const beginTime = convertDate(d.beginDate).toFormat(TIME_FORMAT);
+        const endTime = convertDate(d.endDate).toFormat(TIME_FORMAT);
+        const duration = formatDurationInternal(d.endDate - d.beginDate);
+        const title = d.taskName !== TrackItemType.StatusTrackItem && d.title && d.title !== d.app ? `, ${d.title}` : '';
+        return `${lane}: ${name}${title}, ${beginTime} to ${endTime}, ${duration}`;
+    };
+
     const appItems = timeItems[TrackItemType.AppTrackItem] || EMPTY_ARRAY;
     const logItems = timeItems[TrackItemType.LogTrackItem] || EMPTY_ARRAY;
     const statusItems = timeItems[TrackItemType.StatusTrackItem] || EMPTY_ARRAY;
@@ -121,6 +139,15 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
 
     Logger.debug(`Rendering ${timelineData.length} items`);
 
+    const [rangeStart, rangeEnd] = visibleTimerange || timerange;
+    const showsSeconds = rangeEnd.diff(rangeStart).milliseconds <= SECONDS_BELOW_MS;
+
+    // Tab enters the chart at the first bar in view: a task if there is one, then status, then apps.
+    const inView = (item: ITrackItem) => item.endDate > rangeStart.toMillis() && item.beginDate < rangeEnd.toMillis();
+    const tabStop = [logItems, statusItems, appItems]
+        .map((items) => items.filter(inView).sort((a, b) => a.beginDate - b.beginDate)[0])
+        .find(Boolean);
+
     const axisStyle = {
         grid: { strokeWidth: 0 },
         ticks: { strokeWidth: 0, size: 0 },
@@ -128,6 +155,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
 
     return (
         <div ref={ref}>
+            {tooltip}
             <VictoryChart
                 theme={chartTheme}
                 height={100}
@@ -138,8 +166,9 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                 horizontal
                 containerComponent={
                     <VictoryContainer
+                        role="group"
                         title="Timeline of the visible range"
-                        desc="Three rows of bars: logged tasks, online status, and the app in use. The table below lists the same items."
+                        desc="Three rows of bars: logged tasks, online status, and the app in use. Tab to the first bar, move between bars with the arrow keys, and press Enter to open one."
                     />
                 }
                 domain={{
@@ -149,7 +178,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
             >
                 <VictoryAxis
                     dependentAxis
-                    tickCount={axisTickCount(width)}
+                    tickCount={axisTickCount(width, showsSeconds ? 64 : 48)}
                     tickFormat={(timestamp: number) => getDynamicTimeFormat(timestamp, visibleTimerange)}
                 />
 
@@ -159,15 +188,17 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                     y={(d) => d.beginDate}
                     y0={(d) => d.endDate}
                     data={timelineData}
-                    barWidth={BAR_WIDTH}
+                    barWidth={laneWidth}
                     horizontal={true}
                     dataComponent={
                         <BarWithTooltip
-                            popoverTriggerRef={popoverTriggerRef}
-                            theme={chartTheme}
                             getTooltipLabel={getTooltipLabel}
+                            getBarLabel={getBarLabel}
+                            getAriaLabel={getAriaLabel}
+                            // Victory hands the bars copies of the items, so compare by identity fields.
+                            isTabStop={(d) => d.id === tabStop?.id && d.taskName === tabStop?.taskName}
+                            onHoverChange={onHoverChange}
                             onClickBarItem={handleSelectionChanged}
-                            centerTime
                         />
                     }
                 />
@@ -190,8 +221,10 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                             ]}
                             onBrushDomainChange={handleEditBrush}
                             brushStyle={{
-                                fill: chartTheme.isDark ? BRAND_COLOR : MAIN_THEME_COLOR,
-                                opacity: ({ active }) => (active ? 0.7 : 0.5),
+                                // The draft takes the item's own colour, so the bar previews what will be saved.
+                                fill: selectedTimelineItem?.color || (chartTheme.isDark ? BRAND_COLOR : MAIN_THEME_COLOR),
+                                stroke: chartTheme.isDark ? '#FFFFFF' : '#1B1B24',
+                                opacity: ({ active }) => (active ? 0.9 : 0.75),
                                 cursor: 'move',
                                 strokeWidth: 1.5,
                             }}

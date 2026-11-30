@@ -47,7 +47,7 @@ const renderForm = () => {
             </RootContext.Provider>
         </Provider>,
     );
-    return { updateDataSettings, idleInput: screen.getByRole('textbox', { name: 'Idle after' }) };
+    return { updateDataSettings, idleInput: screen.getByRole('textbox', { name: /Idle after/ }) };
 };
 
 describe('DataForm', () => {
@@ -56,7 +56,7 @@ describe('DataForm', () => {
 
         fireEvent.change(idleInput, { target: { value: 'abc' } });
 
-        expect(await screen.findByText('Idle after must be a number')).toBeInTheDocument();
+        expect(await screen.findByText(/Idle after must be a number/)).toBeInTheDocument();
         await new Promise((resolve) => setTimeout(resolve, AUTOSAVE_WAIT_MS));
         expect(updateDataSettings).not.toHaveBeenCalled();
     });

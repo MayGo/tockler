@@ -118,12 +118,19 @@ export const Calendar = ({
                                 <AiOutlineRight />
                             </IconButton>
                         </Tooltip>
-                        <Button variant="outline" ml={1.5} onClick={goToToday} disabled={showsToday}>
+                        <Button
+                            variant={showsToday ? 'subtle' : 'outline'}
+                            ml={1.5}
+                            onClick={goToToday}
+                            aria-pressed={showsToday}
+                        >
                             {isMonthView ? 'This month' : 'This year'}
                         </Button>
                     </HStack>
                     <Box flex="1" />
-                    {toolbarExtra}
+                    <Box order={{ base: 1, lg: 0 }} flexBasis={{ base: '100%', lg: 'auto' }}>
+                        {toolbarExtra}
+                    </Box>
                     <ButtonGroup attached variant="outline" role="group" aria-label="Calendar view">
                         <Button
                             variant={isMonthView ? 'subtle' : 'outline'}

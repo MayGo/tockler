@@ -34,7 +34,7 @@ const swatchButtonStyle = {
     paddingRight: '2.5',
     background: 'bg',
     border: '1px solid',
-    borderColor: 'border.emphasized',
+    borderColor: 'border.control',
     borderRadius: 'md',
     cursor: 'pointer',
     position: 'relative',

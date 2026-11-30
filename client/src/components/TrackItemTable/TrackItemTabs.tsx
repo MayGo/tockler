@@ -1,4 +1,4 @@
-import { Box, Flex, Tabs } from '@chakra-ui/react';
+import { Box, Flex, Tabs, Text } from '@chakra-ui/react';
 import { useRef } from 'react';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { HEADER_HEIGHT } from '../Header/Header';
@@ -25,10 +25,15 @@ export const TrackItemTabs = () => {
                 bg="bg"
                 borderTopRadius="lg"
             >
-                <Tabs.List borderBottomWidth={0} mb="-1px">
-                    <Tabs.Trigger value="apps">Apps</Tabs.Trigger>
-                    <Tabs.Trigger value="logs">Tasks</Tabs.Trigger>
-                </Tabs.List>
+                <Flex alignItems="center" gap={3}>
+                    <Tabs.List borderBottomWidth={0} mb="-1px">
+                        <Tabs.Trigger value="apps">Apps</Tabs.Trigger>
+                        <Tabs.Trigger value="logs">Tasks</Tabs.Trigger>
+                    </Tabs.List>
+                    <Text textStyle="xs" color="fg.muted" whiteSpace="nowrap">
+                        Visible range
+                    </Text>
+                </Flex>
                 {/* The table renders its actions here, next to the tabs. */}
                 <Box ref={resetButtonsRef} py={1} />
             </Flex>

@@ -21,6 +21,8 @@ export interface TableButtonsProps {
     selectedFlatRows: Row<TrackItemTableFeatures, ITrackItem>[];
     selectedRowIds: Record<string, boolean>;
     setAllFilters: () => void;
+    hasActiveFilters?: boolean;
+    isDefaultSorting?: boolean;
     setSortBy: (sortBy: SortingState) => void;
     pageIndex: number;
     pageSize: number;

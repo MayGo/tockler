@@ -1,4 +1,4 @@
-import { Box, Field, Flex, Heading, HStack, Input, InputProps, Text } from '@chakra-ui/react';
+import { Box, Field, Flex, Heading, HStack, Input, InputProps, Text, VisuallyHidden } from '@chakra-ui/react';
 import { forwardRef, ReactNode } from 'react';
 
 interface SettingsSectionProps {
@@ -40,6 +40,8 @@ const rowDivider = { '&:not(:first-child)': { borderTopWidth: '1px', borderColor
 
 interface SettingRowProps {
     label: ReactNode;
+    /** Added to the label for screen readers, e.g. the unit shown beside the field. */
+    labelSuffix?: string;
     description?: ReactNode;
     error?: ReactNode;
     disabled?: boolean;
@@ -48,7 +50,7 @@ interface SettingRowProps {
 }
 
 /** One setting: what it is on the left, its control on the right. */
-export const SettingRow = ({ label, description, error, disabled, children }: SettingRowProps) => (
+export const SettingRow = ({ label, labelSuffix, description, error, disabled, children }: SettingRowProps) => (
     <Field.Root
         invalid={!!error}
         disabled={disabled}
@@ -63,6 +65,7 @@ export const SettingRow = ({ label, description, error, disabled, children }: Se
         <Box flex="1" minW={0}>
             <Field.Label mb={0} fontWeight="medium" opacity={disabled ? 0.6 : 1}>
                 {label}
+                {labelSuffix && <VisuallyHidden> {labelSuffix}</VisuallyHidden>}
             </Field.Label>
             {description && (
                 <Field.HelperText mt={0.5} display="block">
@@ -71,7 +74,7 @@ export const SettingRow = ({ label, description, error, disabled, children }: Se
             )}
             {error && (
                 <Field.ErrorText mt={1} display="block" role="alert">
-                    {error}
+                    {error}. Not saved: the last valid value is still in use.
                 </Field.ErrorText>
             )}
         </Box>

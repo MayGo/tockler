@@ -1,4 +1,5 @@
-import { Box, Flex, Popover, Text } from '@chakra-ui/react';
+import { Box, Button, Flex, Popover, Text } from '@chakra-ui/react';
+import { DateTime } from 'luxon';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
@@ -6,10 +7,11 @@ import { Loader } from './Loader';
 import { MainTimelineChart } from './MainTimelineChart';
 import { SmallTimelineChart } from './SmallTimelineChart';
 import { TimelineItemEdit } from './TimelineItemEdit';
+import { getTodayTimerange } from './timeline.utils';
 
 // Both charts start after this gutter, so their time axes line up and the row labels have a place.
 const LABEL_GUTTER = '4rem';
-const WELL_PADDING_Y = 12;
+const WELL_PADDING_Y = 10;
 
 // Vertical centres of the three bar rows inside the main chart's SVG.
 const ROWS = [
@@ -45,6 +47,14 @@ export const Timeline = memo(() => {
     const isLoading = useStoreState((state) => state.isLoading);
     const timeItems = useStoreState((state) => state.timeItems);
     const timerange = useStoreState((state) => state.timerange);
+
+    const loadTimerange = useStoreActions((actions) => actions.loadTimerange);
+    const setLiveView = useStoreActions((actions) => actions.setLiveView);
+    const isToday = timerange[0].hasSame(DateTime.now(), 'day');
+    const goToToday = () => {
+        loadTimerange(getTodayTimerange());
+        setLiveView(true);
+    };
 
     const statusItems = timeItems[TrackItemType.StatusTrackItem] ?? [];
     const isEmptyDay =
@@ -101,14 +111,21 @@ export const Timeline = memo(() => {
                     <Flex
                         position="absolute"
                         inset={0}
-                        bottom="28px"
+                        bottom={0}
                         alignItems="center"
                         justifyContent="center"
-                        pointerEvents="none"
+                        gap={3}
+                        bg="bg.subtle"
+                        borderRadius="md"
                     >
-                        <Text color="fg.muted" bg="bg.subtle" px={3} textAlign="center">
+                        <Text color="fg.muted" textAlign="center">
                             Nothing was recorded on {timerange[0].toFormat('cccc, d MMMM')}.
                         </Text>
+                        {!isToday && (
+                            <Button variant="outline" size="xs" onClick={goToToday}>
+                                Go to today
+                            </Button>
+                        )}
                     </Flex>
                 )}
             </ChartWell>

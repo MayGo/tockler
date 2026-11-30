@@ -52,8 +52,8 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
         }
     }, [items, minBreakTime]);
 
-    const width = 232;
-    const innerWidth = 180;
+    const width = 204;
+    const innerWidth = 156;
     // The session arc sits inside the ring; its box is centred on the dial under the top label.
     const ringOffset = (width - innerWidth) / 2;
     const [startDate, firstQuarter, secondQuarter, thirdQuarter, endDate] = getQuarters(DateTime.now(), mode);
@@ -78,6 +78,12 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
 
     const sessionLine = MAX_TIMER - currentSession;
 
+    // The dial as text, for screen readers.
+    const onlinePeriods = pieData
+        .filter((item) => item.color && item.color !== 'transparent' && item.endDate > item.beginDate)
+        .map((item) => `${hourLabel(DateTime.fromMillis(item.beginDate))} to ${hourLabel(DateTime.fromMillis(item.endDate))}`)
+        .join(', ');
+
     return (
         <VStack position="relative" gap={`${STACK_GAP}px`}>
             <QuarterLabel>{hourLabel(startDate)}</QuarterLabel>
@@ -100,7 +106,11 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
                         height={width}
                         innerRadius={innerWidth / 2}
                         containerComponent={
-                            <VictoryContainer responsive={false} title="Online time around the clock dial" />
+                            <VictoryContainer
+                                responsive={false}
+                                title={`Online time on a ${mode === CLOCK_MODE.HOURS_12 ? 12 : 24} hour dial from ${hourLabel(startDate)}`}
+                                desc={onlinePeriods || 'No online time in this period.'}
+                            />
                         }
                         style={style}
                         labelComponent={

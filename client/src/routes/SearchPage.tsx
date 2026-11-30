@@ -162,7 +162,7 @@ export function SearchPage() {
                             startElementProps={{ color: 'fg.muted' }}
                         >
                             <Input
-                                placeholder="Search from all items"
+                                placeholder="Search titles, app names and URLs"
                                 aria-label="Search text"
                                 value={searchText}
                                 onChange={(event) => {
@@ -228,6 +228,19 @@ export function SearchPage() {
                         resetButtonsRef={resetButtonsRef}
                         refreshData={refreshData}
                         searchText={searchText}
+                        emptyAction={
+                            <Button
+                                variant="outline"
+                                onClick={() =>
+                                    changeTimerange([
+                                        DateTime.now().startOf('day').minus({ years: 1 }),
+                                        DateTime.now().endOf('day'),
+                                    ])
+                                }
+                            >
+                                Search the last year
+                            </Button>
+                        }
                     />
                 </CardBox>
             </Flex>

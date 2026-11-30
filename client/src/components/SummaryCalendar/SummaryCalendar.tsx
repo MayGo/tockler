@@ -1,4 +1,4 @@
-import { Box, Flex, Text, VisuallyHidden, VStack } from '@chakra-ui/react';
+import { Box, Flex, Text, VStack } from '@chakra-ui/react';
 import { DateTime } from 'luxon';
 import { useContext, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -22,21 +22,38 @@ const Dot = ({ color }: { color: string }) => (
     <Box w="8px" h="8px" borderRadius="2px" bg={color} flexShrink={0} aria-hidden />
 );
 
+// Narrow cells drop the colour square to make room: the word is what identifies the figure.
 const Row = ({ color, label, value }: { color: string; label: string; value: string }) => (
     <Flex alignItems="center" gap={1.5} minW={0}>
-        <Dot color={color} />
-        <Text as="span" color="fg.muted" display={{ base: 'none', lg: 'inline' }}>
+        <Box display={{ base: 'none', lg: 'block' }}>
+            <Dot color={color} />
+        </Box>
+        <Text as="span" color="fg.muted">
             {label}
         </Text>
-        <VisuallyHidden display={{ base: 'inline', lg: 'none' }}>{label}</VisuallyHidden>
         <Text as="span" whiteSpace="nowrap">
             {value}
         </Text>
     </Flex>
 );
 
+const sumValues = (summary: Record<string, number>) => Object.values(summary).reduce((total, ms) => total + ms, 0);
+
+/** A figure for the whole month or year. Its colour square doubles as the key for the cells below. */
+const PeriodTotal = ({ color, label, value }: { color: string; label: string; value: number }) => (
+    <Flex alignItems="center" gap={1.5}>
+        <Dot color={color} />
+        <Text as="dt" color="fg.muted">
+            {label}
+        </Text>
+        <Text as="dd" m={0} fontWeight="medium" whiteSpace="nowrap">
+            {value > 0 ? formatDurationCompact(value) : '–'}
+        </Text>
+    </Flex>
+);
+
 const CellContent = ({ summary, showHours }: { summary: CellSummary; showHours: boolean }) => (
-    <VStack align="stretch" px={3} pt={1} pb={2} gap={0.5} textStyle="xs">
+    <VStack align="stretch" px={{ base: 2, lg: 3 }} pt={1} pb={2} gap={0.5} textStyle="xs">
         {showHours && summary.firstOnline && (
             <Text color="fg.muted" whiteSpace="nowrap">
                 {summary.firstOnline} – {summary.lastOnline}
@@ -114,15 +131,15 @@ export const SummaryCalendar = () => {
                 setSelectedMode={setSelectedMode}
                 focusedDate={timerange[0].toJSDate()}
                 toolbarExtra={
-                    <Flex as="ul" listStyleType="none" gap={3} textStyle="xs" color="fg.muted" aria-label="Key">
-                        <Flex as="li" alignItems="center" gap={1.5}>
-                            <Dot color="green.500" />
-                            Online
-                        </Flex>
-                        <Flex as="li" alignItems="center" gap={1.5}>
-                            <Dot color="brand.400" />
-                            Tasks
-                        </Flex>
+                    <Flex
+                        as="dl"
+                        gap={4}
+                        m={0}
+                        alignItems="center"
+                        aria-label={`Totals for ${selectedDate.toFormat(isMonthMode ? 'MMMM yyyy' : 'yyyy')}`}
+                    >
+                        <PeriodTotal color="green.500" label="Online" value={sumValues(onlineSummary)} />
+                        <PeriodTotal color="brand.400" label="Tasks" value={sumValues(logSummary)} />
                     </Flex>
                 }
             />

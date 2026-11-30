@@ -1,5 +1,5 @@
 import { Box, Text } from '@chakra-ui/react';
-import { useState } from 'react';
+import { ReactNode, useCallback, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Bar } from 'victory';
 
@@ -10,25 +10,19 @@ export interface BarTooltipContent {
     color?: string;
 }
 
-interface PropsI {
-    datum?: {};
-    onClickBarItem?: any;
-    getTooltipLabel: (datum: any) => BarTooltipContent;
-    popoverTriggerRef?: any;
-    x?: number;
-    y?: number;
-    theme?: any;
-    centerTime?: boolean;
-}
-
 interface Anchor {
     x: number;
     top: number;
 }
 
+interface HoveredBar {
+    anchor: Anchor;
+    content: BarTooltipContent;
+}
+
 const TOOLTIP_HALF_WIDTH = 150;
 
-const BarTooltip = ({ anchor, content }: { anchor: Anchor; content: BarTooltipContent }) => {
+const BarTooltip = ({ anchor, content }: HoveredBar) => {
     // Keep the card inside the window when the pointer is near either edge.
     const left = Math.min(Math.max(anchor.x, TOOLTIP_HALF_WIDTH + 8), window.innerWidth - TOOLTIP_HALF_WIDTH - 8);
 
@@ -75,41 +69,178 @@ const BarTooltip = ({ anchor, content }: { anchor: Anchor; content: BarTooltipCo
     );
 };
 
+/**
+ * The card for the bar under the pointer or keyboard focus. The chart owns this state, not the bars: live view
+ * redraws the bars every few seconds, and a card kept by a bar would vanish with it.
+ */
+export const useBarTooltip = () => {
+    const [hovered, setHovered] = useState<HoveredBar | null>(null);
+    const onHoverChange = useCallback((next: HoveredBar | null) => setHovered(next), []);
+
+    return { onHoverChange, tooltip: hovered ? <BarTooltip {...hovered} /> : null };
+};
+
+// Dark text on light bars, light text on dark ones.
+const readableOn = (fill: string | undefined) => {
+    const hex = /^#([0-9a-f]{6})$/i.exec(fill ?? '')?.[1];
+    if (!hex) {
+        return '#1B1B24';
+    }
+    const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#1B1B24' : '#FFFFFF';
+};
+
+const LABEL_FONT_SIZE = 11;
+const LABEL_PADDING = 6;
+// Inter at 11px averages about this many pixels per character.
+const CHARACTER_WIDTH = 6.4;
+
+interface PropsI {
+    datum?: any;
+    index?: number;
+    onClickBarItem?: (datum: any, clientX: number) => void;
+    getTooltipLabel: (datum: any) => BarTooltipContent;
+    onHoverChange: (hovered: HoveredBar | null) => void;
+    /** Text drawn inside the bar when it fits. */
+    getBarLabel?: (datum: any) => string | undefined;
+    /** Read by screen readers when the bar has keyboard focus. Bars without it are not focusable. */
+    getAriaLabel?: (datum: any) => string;
+    /** The bar Tab lands on; the arrow keys reach the others. */
+    isTabStop?: (datum: any) => boolean;
+    x?: number;
+    y?: number;
+    scale?: any;
+    style?: any;
+}
+
+/** Moves focus to the nearest bar in the given direction: along the lane, or to the lane above or below. */
+const focusNeighbour = (current: SVGElement, key: string) => {
+    const svg = current.ownerSVGElement;
+    if (!svg) {
+        return;
+    }
+    const bounds = svg.getBoundingClientRect();
+    const here = current.getBoundingClientRect();
+    const centre = (rect: DOMRect) => (Math.max(rect.left, bounds.left) + Math.min(rect.right, bounds.right)) / 2;
+    const bars = [...svg.querySelectorAll<SVGElement>('path[role="button"]')]
+        .filter((bar) => bar !== current)
+        .map((bar) => ({ bar, rect: bar.getBoundingClientRect() }))
+        // Bars outside the visible range are still in the document; skip them.
+        .filter(({ rect }) => rect.right > bounds.left && rect.left < bounds.right);
+    const sameLane = bars.filter(({ rect }) => Math.abs(rect.top - here.top) < 2);
+    // Up and down go to the neighbouring lane, to the bar closest to where focus is now.
+    const closestInNextLane = (candidates: typeof bars) => {
+        const nearestTop = candidates
+            .map(({ rect }) => rect.top)
+            .sort((a, b) => Math.abs(a - here.top) - Math.abs(b - here.top))[0];
+        return candidates
+            .filter(({ rect }) => Math.abs(rect.top - nearestTop) < 2)
+            .sort((a, b) => Math.abs(centre(a.rect) - centre(here)) - Math.abs(centre(b.rect) - centre(here)))[0];
+    };
+
+    const target =
+        key === 'ArrowRight'
+            ? sameLane.filter(({ rect }) => rect.left >= here.left).sort((a, b) => a.rect.left - b.rect.left)[0]
+            : key === 'ArrowLeft'
+              ? sameLane.filter(({ rect }) => rect.left <= here.left).sort((a, b) => b.rect.left - a.rect.left)[0]
+              : key === 'ArrowUp'
+                ? closestInNextLane(bars.filter(({ rect }) => rect.bottom < here.top + 2))
+                : closestInNextLane(bars.filter(({ rect }) => rect.top > here.bottom - 2));
+    target?.bar.focus();
+};
+
 export const BarWithTooltip = ({
     datum = {},
+    index = 0,
     onClickBarItem,
     getTooltipLabel,
-    popoverTriggerRef = null,
+    onHoverChange,
+    getBarLabel,
+    getAriaLabel,
+    isTabStop: isTabStopFn,
     x = 0,
     y = 0,
-    theme: _theme,
-    centerTime: _centerTime,
     ...rest
 }: PropsI) => {
-    const [anchor, setAnchor] = useState<Anchor | null>(null);
+    const show = (element: Element, clientX?: number) => {
+        const rect = element.getBoundingClientRect();
+        const visibleLeft = Math.max(rect.left, 0);
+        const visibleRight = Math.min(rect.right, window.innerWidth);
+        onHoverChange({
+            anchor: { x: clientX ?? (visibleLeft + visibleRight) / 2, top: rect.top },
+            content: getTooltipLabel(datum),
+        });
+    };
 
-    // The card follows the pointer along the bar and sits just above it.
-    const track = (event: React.MouseEvent<SVGElement>) => {
-        const rect = event.currentTarget.getBoundingClientRect();
-        setAnchor({ x: event.clientX, top: rect.top });
+    const open = (element: Element, clientX?: number) => {
+        if (onClickBarItem) {
+            const rect = element.getBoundingClientRect();
+            onHoverChange(null);
+            onClickBarItem(datum, clientX ?? (rect.left + rect.right) / 2);
+        }
     };
 
     const events = {
-        onMouseEnter: track,
-        onMouseMove: track,
-        onMouseLeave: () => setAnchor(null),
-        onClick: (event: React.MouseEvent) => {
-            if (onClickBarItem && popoverTriggerRef) {
-                setAnchor(null);
-                onClickBarItem(datum, event.clientX);
+        // The card follows the pointer along the bar and sits just above it.
+        onMouseEnter: (event: React.MouseEvent<SVGElement>) => show(event.currentTarget, event.clientX),
+        onMouseMove: (event: React.MouseEvent<SVGElement>) => show(event.currentTarget, event.clientX),
+        onMouseLeave: () => onHoverChange(null),
+        onClick: (event: React.MouseEvent<SVGElement>) => open(event.currentTarget, event.clientX),
+        onFocus: (event: React.FocusEvent<SVGElement>) => show(event.currentTarget),
+        onBlur: () => onHoverChange(null),
+        onKeyDown: (event: React.KeyboardEvent<SVGElement>) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                open(event.currentTarget);
+            } else if (event.key.startsWith('Arrow')) {
+                event.preventDefault();
+                focusNeighbour(event.currentTarget, event.key);
             }
         },
     };
 
+    const isTabStop = isTabStopFn ? isTabStopFn(datum) : index === 0;
+
+    const keyboardProps = getAriaLabel
+        ? {
+              role: 'button',
+              ariaLabel: getAriaLabel(datum),
+              // One tab stop for the whole chart; the arrow keys move between bars.
+              tabIndex: isTabStop ? 0 : -1,
+          }
+        : {};
+
+    let label: ReactNode = null;
+    const text = getBarLabel?.(datum);
+    if (text && rest.scale?.y) {
+        // These charts are horizontal: Victory's `y` scale runs along the time axis and `y` is the lane's centre.
+        const left = Math.max(rest.scale.y(datum.beginDate), 0);
+        const right = rest.scale.y(datum.endDate);
+        const available = right - left - LABEL_PADDING * 2;
+        const characters = Math.floor(available / CHARACTER_WIDTH);
+        if (characters >= 4) {
+            const shown = text.length > characters ? `${text.slice(0, characters - 1)}…` : text;
+            label = (
+                <text
+                    x={left + LABEL_PADDING}
+                    y={y}
+                    dy="0.35em"
+                    // As a style: the page's font size would win over the SVG attribute.
+                    style={{ fontSize: LABEL_FONT_SIZE, fontWeight: 500 }}
+                    fill={readableOn(datum.color)}
+                    pointerEvents="none"
+                    aria-hidden
+                >
+                    {shown}
+                </text>
+            );
+        }
+    }
+
     return (
         <>
-            <Bar datum={datum} x={x} y={y} {...rest} events={events} />
-            {anchor && <BarTooltip anchor={anchor} content={getTooltipLabel(datum)} />}
+            <Bar datum={datum} index={index} x={x} y={y} {...rest} {...keyboardProps} events={events} />
+            {label}
         </>
     );
 };

@@ -1,6 +1,7 @@
 import { Box, Text, VisuallyHidden } from '@chakra-ui/react';
 import { isEndDate, isStartDate, useDay } from '@datepicker-react/hooks';
 import { DateTime } from 'luxon';
+import { LuArrowUpRight } from 'react-icons/lu';
 import { useDatepickerContext } from '../context/DatepickerContext';
 import { CalendarDayVariant } from '../CalendarStyle';
 import { DayWrapper } from './DayWrapper';
@@ -70,6 +71,7 @@ export function DayBox({ day, date, onDateClicked, children, srPrefix, srSuffix,
             onKeyDown={onKeyDown}
             onMouseEnter={onMouseEnter}
             tabIndex={tabIndex}
+            title="Open this day in the timeline"
             disabled={disabledDate}
             aria-current={isToday ? 'date' : undefined}
         >
@@ -98,6 +100,9 @@ export function DayBox({ day, date, onDateClicked, children, srPrefix, srSuffix,
             </Box>
             {children}
             {srSuffix && <VisuallyHidden> {srSuffix}</VisuallyHidden>}
+            <Box className="open-hint" position="absolute" top={2} right={2} color="fg.muted" aria-hidden>
+                <LuArrowUpRight />
+            </Box>
         </DayWrapper>
     );
 }

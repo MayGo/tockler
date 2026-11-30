@@ -1,6 +1,9 @@
 import { Box, Button, IconButton, Text, VisuallyHidden } from '@chakra-ui/react';
 import { ColumnDef } from '@tanstack/react-table';
-import { LuPencil } from 'react-icons/lu';
+import { DateTime } from 'luxon';
+import { LuInfo, LuPencil } from 'react-icons/lu';
+import { TIME_FORMAT } from '../../constants';
+import { TrackItemType } from '../../enum/TrackItemType';
 import { useMemo } from 'react';
 import { ITrackItem } from '../../@types/ITrackItem';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
@@ -23,16 +26,17 @@ const totalDurationMs = (items: ITrackItem[]) =>
 const EditCell = ({ row }) => {
     const setSelectedTimelineItem = useStoreActions((actions) => actions.setSelectedTimelineItem);
     const item: ITrackItem = row.original;
+    const isTask = item.taskName === TrackItemType.LogTrackItem;
 
     return (
-        <Tooltip content="Edit">
+        <Tooltip content={isTask ? 'Edit' : 'Details and colour'}>
             <IconButton
                 variant="ghost"
                 size="xs"
-                aria-label={`Edit ${item.app}, ${item.title || 'no title'}`}
+                aria-label={`${isTask ? 'Edit' : 'Details of'} ${item.app}, ${item.title || 'no title'}, ${DateTime.fromMillis(item.beginDate).toFormat(TIME_FORMAT)}`}
                 onClick={() => setSelectedTimelineItem(item)}
             >
-                <LuPencil />
+                {isTask ? <LuPencil /> : <LuInfo />}
             </IconButton>
         </Tooltip>
     );
@@ -97,6 +101,8 @@ export const TrackItemTable = ({ type, resetButtonsRef }) => {
                 manualSortBy={false}
                 footerNote={footerNote}
                 extraColumns={editColumn}
+                itemKind={type === TrackItemType.LogTrackItem ? 'task' : 'app'}
+                totalLabels={{ listed: 'Full length of the listed items', all: '' }}
                 customTableButtons={<TrackItemTableButtons {...defaultTableButtonsProps} />}
             />
         </Box>

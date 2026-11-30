@@ -31,6 +31,19 @@ export const AppCategoryForm = () => {
         }
     };
 
+    if (categories.length === 0) {
+        return (
+            <SettingsPanel mt={4}>
+                <Box px={4} py={3}>
+                    <Text fontWeight="medium">Category for each app</Text>
+                    <Text color="fg.muted" textStyle="xs" mt={0.5}>
+                        {total} apps have been recorded. Add a category above, then choose one for each app here.
+                    </Text>
+                </Box>
+            </SettingsPanel>
+        );
+    }
+
     return (
         <SettingsPanel mt={4}>
             <Flex alignItems="center" justifyContent="space-between" gap={3} px={4} py={3}>
@@ -78,7 +91,6 @@ export const AppCategoryForm = () => {
                                         onChange={(e) => handleCategoryChange(app.name, e.target.value)}
                                         size="xs"
                                         h={7}
-                                        disabled={categories.length === 0}
                                     >
                                         <option value="">No category</option>
                                         {categories.map((cat) => (

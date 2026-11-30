@@ -148,7 +148,8 @@ export const SmallTimelineChart = memo(() => {
                 <VictoryAxis
                     dependentAxis
                     tickCount={axisTickCount(width)}
-                    tickFormat={(timestamp: number) => getDynamicTimeFormat(timestamp, visibleTimerange)}
+                    // The overview always covers the loaded days, whatever the zoom of the chart above.
+                    tickFormat={(timestamp: number) => getDynamicTimeFormat(timestamp, timerange)}
                 />
 
                 <VictoryBar

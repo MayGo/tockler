@@ -25,7 +25,7 @@ export function SelectColumnFilter({ column }: { column: Column<TrackItemTableFe
             value={typeof filterValue === 'string' ? filterValue : ''}
             onChange={(e) => column.setFilterValue(e.target.value || undefined)}
         >
-            <option value="">All apps</option>
+            <option value="">{column.columnDef.header === 'Task' ? 'All tasks' : 'All apps'}</option>
             {options.map(([value, count]) => (
                 <option key={value} value={value}>
                     {value} ({count})

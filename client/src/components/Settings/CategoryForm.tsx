@@ -1,8 +1,9 @@
-import { Box, Button, Field, HStack, Input, InputProps, Table, Text, VisuallyHidden } from '@chakra-ui/react';
+import { Box, Button, Field, HStack, Input, Table, Text, VisuallyHidden } from '@chakra-ui/react';
 import { useEffect, useState } from 'react';
 import { ICategory } from '../../@types/ICategory';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { ConfirmDeleteButton } from '../ConfirmDeleteButton';
+import { ColorPicker } from '../Timeline/ColorPicker';
 import { SettingsPanel, SettingsSection } from './SettingRow';
 import { showErrorToast } from './categoryErrors';
 
@@ -15,8 +16,6 @@ const nextColor = (used: (string | null | undefined)[]) => {
 };
 
 const EMPTY_CATEGORY = { name: '', color: CATEGORY_COLORS[0] };
-
-const ColorInput = (props: InputProps) => <Input type="color" w="3rem" p="3px" cursor="pointer" {...props} />;
 
 export const CategoryForm = () => {
     const categories = useStoreState((state) => state.categories);
@@ -33,6 +32,13 @@ export const CategoryForm = () => {
         fetchCategories().catch((error) => showErrorToast('Could not load categories', error));
     }, [fetchCategories]);
 
+    // Offer a colour no existing category uses, unless the user is already filling the form in.
+    useEffect(() => {
+        setNewCategory((current) =>
+            current.name ? current : { name: '', color: nextColor(categories.map((cat) => cat.color)) },
+        );
+    }, [categories]);
+
     const handleCreate = async () => {
         const name = newCategory.name.trim();
         if (!name) {
@@ -41,7 +47,7 @@ export const CategoryForm = () => {
         setIsCreating(true);
         try {
             await createCategory({ name, color: newCategory.color });
-            setNewCategory({ name: '', color: nextColor([...categories.map((cat) => cat.color), newCategory.color]) });
+            setNewCategory(EMPTY_CATEGORY);
         } catch (error) {
             showErrorToast('Could not add category', error);
         } finally {
@@ -119,11 +125,11 @@ export const CategoryForm = () => {
                                         </Table.Cell>
                                         <Table.Cell>
                                             {isEditing ? (
-                                                <ColorInput
-                                                    aria-label="Category colour"
-                                                    value={editingCategory.color || '#ffffff'}
-                                                    onChange={(e) =>
-                                                        setEditingCategory({ ...editingCategory, color: e.target.value })
+                                                <ColorPicker
+                                                    compact
+                                                    color={editingCategory.color || '#ffffff'}
+                                                    onChange={(color: string) =>
+                                                        setEditingCategory({ ...editingCategory, color })
                                                     }
                                                 />
                                             ) : (
@@ -210,9 +216,10 @@ export const CategoryForm = () => {
                         </Field.Root>
                         <Field.Root width="auto">
                             <Field.Label>Colour</Field.Label>
-                            <ColorInput
-                                value={newCategory.color}
-                                onChange={(e) => setNewCategory({ ...newCategory, color: e.target.value })}
+                            <ColorPicker
+                                compact
+                                color={newCategory.color}
+                                onChange={(color: string) => setNewCategory({ ...newCategory, color })}
                             />
                         </Field.Root>
                         <Button type="submit" flexShrink={0} loading={isCreating} disabled={!newCategory.name.trim()}>

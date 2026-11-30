@@ -5,7 +5,7 @@ import { DateTime } from 'luxon';
 import randomcolor from 'randomcolor';
 import { memo, useEffect, useState } from 'react';
 import { AiOutlineClose } from 'react-icons/ai';
-import { TIME_FORMAT_SHORT } from '../../constants';
+import { TIME_FORMAT, TIME_FORMAT_SHORT } from '../../constants';
 import { Logger } from '../../logger';
 import { ColorPicker } from './ColorPicker';
 import { TimelineItemEditDeleteButton } from './TimelineItemEditDeleteButton';
@@ -16,8 +16,21 @@ import { TrackItemType } from '../../enum/TrackItemType';
 import { changeColorForApp } from '../../services/appSettings.api';
 import { deleteByIds, saveTrackItem, updateTrackItemColor } from '../../services/trackItem.api';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
-import { ITEM_TYPES } from '../../utils';
+import { formatDurationInternal, ITEM_TYPES } from '../../utils';
 import { NativeSelect } from '../ui/native-select';
+
+const formatTime = (date: number, format: string) => DateTime.fromMillis(date).toFormat(format);
+
+const ReadOnlyRow = ({ label, value }: { label: string; value: string }) => (
+    <>
+        <Text as="dt" color="fg.muted">
+            {label}
+        </Text>
+        <Text as="dd" m={0} wordBreak="break-word">
+            {value}
+        </Text>
+    </>
+);
 
 type ColorScope = 'ONLY_THIS' | 'NEW_ITEMS' | 'ALL_ITEMS';
 
@@ -206,7 +219,8 @@ export const TimelineItemEdit = memo(() => {
     const typeLabel = (trackItem.taskName && ITEM_TYPES[trackItem.taskName]) || 'Task';
 
     const heading = isCreating ? 'New task' : readOnly ? `${typeLabel} item` : 'Edit task';
-    const nameLabel = readOnly ? typeLabel : 'Task';
+    const durationText = `Duration ${formatDurationInternal(Math.max(trackItem.endDate - trackItem.beginDate, 0))}`;
+    const endsInFuture = trackItem.endDate > Date.now() + 60_000;
 
     return (
         <Box>
@@ -217,7 +231,7 @@ export const TimelineItemEdit = memo(() => {
                     </Heading>
                     {readOnly && (
                         <Text color="fg.muted" textStyle="xs" mt={0.5}>
-                            Recorded automatically. Only the colour can be changed.
+                            Recorded automatically. You can change its colour or delete it.
                         </Text>
                     )}
                 </Box>
@@ -226,52 +240,73 @@ export const TimelineItemEdit = memo(() => {
                 </IconButton>
             </Flex>
             <VStack alignItems="stretch" gap={3}>
-                <Flex gap={3} flexWrap="wrap">
-                    <Field.Root flex="1 1 12rem">
-                        <Field.Label>{nameLabel}</Field.Label>
-                        <Input
-                            value={trackItem.app}
-                            placeholder="For example, Client project"
-                            onChange={changeAppName}
-                            readOnly={readOnly}
+                {readOnly ? (
+                    <Box
+                        as="dl"
+                        display="grid"
+                        gridTemplateColumns="max-content minmax(0, 1fr)"
+                        columnGap={4}
+                        rowGap={1.5}
+                        m={0}
+                    >
+                        <ReadOnlyRow label={typeLabel} value={trackItem.app} />
+                        {trackItem.title && trackItem.title !== trackItem.app && (
+                            <ReadOnlyRow label="Window title" value={trackItem.title} />
+                        )}
+                        {trackItem.url && <ReadOnlyRow label="URL" value={trackItem.url} />}
+                        <ReadOnlyRow
+                            label="Time"
+                            value={`${formatTime(trackItem.beginDate, TIME_FORMAT)} – ${formatTime(trackItem.endDate, TIME_FORMAT)} (${durationText})`}
                         />
-                    </Field.Root>
-                    <Field.Root w="6.5rem" invalid={isInvalidRange}>
-                        <Field.Label>Start</Field.Label>
-                        <Input
-                            type="time"
-                            value={DateTime.fromJSDate(new Date(trackItem.beginDate)).toFormat(TIME_FORMAT_SHORT)}
-                            onChange={(e) => changeTime('beginDate')(e.target.value)}
-                            readOnly={readOnly}
-                        />
-                    </Field.Root>
-                    <Field.Root w="6.5rem" invalid={isInvalidRange}>
-                        <Field.Label>End</Field.Label>
-                        <Input
-                            type="time"
-                            value={DateTime.fromJSDate(new Date(trackItem.endDate)).toFormat(TIME_FORMAT_SHORT)}
-                            onChange={(e) => changeTime('endDate')(e.target.value)}
-                            readOnly={readOnly}
-                        />
-                    </Field.Root>
-                </Flex>
-                {isInvalidRange && (
-                    <Text color="fg.error" textStyle="xs" role="alert" mt={-1}>
-                        The end time must be after the start time.
-                    </Text>
+                    </Box>
+                ) : (
+                    <>
+                        <Flex gap={3} flexWrap="wrap">
+                            <Field.Root flex="1 1 12rem">
+                                <Field.Label>Task</Field.Label>
+                                <Input
+                                    value={trackItem.app}
+                                    placeholder="For example, Client project"
+                                    onChange={changeAppName}
+                                />
+                            </Field.Root>
+                            <Field.Root w="6.5rem" invalid={isInvalidRange}>
+                                <Field.Label>Start</Field.Label>
+                                <Input
+                                    type="time"
+                                    value={formatTime(trackItem.beginDate, TIME_FORMAT_SHORT)}
+                                    onChange={(e) => changeTime('beginDate')(e.target.value)}
+                                />
+                            </Field.Root>
+                            <Field.Root w="6.5rem" invalid={isInvalidRange}>
+                                <Field.Label>End</Field.Label>
+                                <Input
+                                    type="time"
+                                    value={formatTime(trackItem.endDate, TIME_FORMAT_SHORT)}
+                                    onChange={(e) => changeTime('endDate')(e.target.value)}
+                                />
+                            </Field.Root>
+                        </Flex>
+                        {isInvalidRange ? (
+                            <Text color="fg.error" textStyle="xs" role="alert" mt={-1}>
+                                The end time must be after the start time.
+                            </Text>
+                        ) : (
+                            <Text color="fg.muted" textStyle="xs" mt={-1}>
+                                {durationText}
+                                {endsInFuture ? '. The end time is later than now.' : ''}
+                                {'. Drag the bar’s edges in the chart to adjust the times.'}
+                            </Text>
+                        )}
+                        <Field.Root>
+                            <Field.Label>Description</Field.Label>
+                            <Input value={trackItem.title} placeholder="What you worked on" onChange={changeAppTitle} />
+                        </Field.Root>
+                    </>
                 )}
                 <Field.Root>
-                    <Field.Label>{readOnly ? 'Window title' : 'Description'}</Field.Label>
-                    <Input
-                        value={trackItem.title}
-                        placeholder="What you worked on"
-                        onChange={changeAppTitle}
-                        readOnly={readOnly}
-                    />
-                </Field.Root>
-                <Field.Root>
-                    <Field.Label>Colour</Field.Label>
-                    <HStack>
+                    <Field.Label>{readOnly ? `Colour of ${trackItem.app}` : 'Colour'}</Field.Label>
+                    <HStack flexWrap="wrap">
                         <ColorPicker color={trackItem.color} onChange={changeColorHandler} />
                         {colorChanged && (
                             <NativeSelect
@@ -295,8 +330,12 @@ export const TimelineItemEdit = memo(() => {
                 <Button variant="outline" onClick={closeEdit}>
                     Cancel
                 </Button>
-                <Button onClick={saveBasedOnColorOptionHandler} disabled={isInvalidRange} loading={isSaving}>
-                    {isCreating ? 'Create task' : 'Save'}
+                <Button
+                    onClick={saveBasedOnColorOptionHandler}
+                    disabled={isInvalidRange || (readOnly && !colorChanged)}
+                    loading={isSaving}
+                >
+                    {isCreating ? 'Create task' : readOnly ? 'Save colour' : 'Save'}
                 </Button>
             </Flex>
         </Box>

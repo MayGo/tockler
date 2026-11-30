@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { diffAndFormatShort, formatDurationCompact } from '../../utils';
-import { Box, Flex, Table, Text } from '@chakra-ui/react';
+import { Box, Button, Flex, Table, Text } from '@chakra-ui/react';
 import {
     Column,
     ColumnDef,
@@ -20,10 +20,11 @@ import { IndeterminateCheckbox } from './IndeterminateCheckbox';
 import { OverflowTextCell } from './OverflowText';
 import { SelectColumnFilter } from './SelectColumnFilter';
 import { TextColumnFilter } from './TextColumnFilter';
-import { containsAllWordsFilter, TableButtonsProps } from './TrackItemTable.utils';
+import { containsAllWordsFilter, pluralizeItems, TableButtonsProps } from './TrackItemTable.utils';
 import { trackItemTableFeatures, TrackItemTableFeatures } from './trackItemTableFeatures';
 import { TrackItemTablePager } from './TrackItemTablePager';
 
+import { useMeasure } from '@uidotdev/usehooks';
 import { differenceInMilliseconds, format } from 'date-fns';
 import { ITrackItem } from '../../@types/ITrackItem';
 import { TIME_FORMAT } from '../../constants';
@@ -32,6 +33,7 @@ import { TriangleDownIcon, TriangleUpIcon } from '../ui/icons';
 declare module '@tanstack/react-table' {
     interface ColumnMeta<TFeatures extends TableFeatures, TData extends RowData, TValue> {
         Filter?: React.ComponentType<{ column: Column<TFeatures, TData, TValue> }>;
+        align?: 'right';
     }
 }
 
@@ -56,7 +58,19 @@ interface ItemsTableProps {
     emptyHint?: string;
     /** Words to mark inside titles, e.g. the search text. */
     highlightText?: string;
+    /** What the rows are: recorded apps, or tasks the user logged. Sets the column names. */
+    itemKind?: 'app' | 'task';
+    /** Offered under the message when there is nothing to list at all, e.g. a wider search. */
+    emptyAction?: React.ReactNode;
 }
+
+const COLUMN_NAMES = {
+    app: { name: 'App', title: 'Title', all: 'All apps' },
+    task: { name: 'Task', title: 'Description', all: 'All tasks' },
+};
+
+// Below this table width the begin and end times share one column, which leaves room for the title.
+const COMPACT_BELOW = { oneDay: 640, manyDays: 900 };
 
 const SORT_LABELS = { asc: 'ascending', desc: 'descending' } as const;
 
@@ -98,11 +112,16 @@ export const ItemsTable = ({
     isOneDay,
     customTableButtons,
     footerNote,
-    totalLabels = { listed: 'Listed', all: 'Visible range' },
+    totalLabels = { listed: 'Total of the listed items', all: '' },
     emptyTitle = 'Nothing recorded in the visible range',
     emptyHint = 'Widen the visible range or pick another day.',
     highlightText,
+    itemKind = 'app',
+    emptyAction,
 }: ItemsTableProps) => {
+    const [wrapperRef, { width: wrapperWidth }] = useMeasure();
+    const isCompact = (wrapperWidth ?? Infinity) < (isOneDay ? COMPACT_BELOW.oneDay : COMPACT_BELOW.manyDays);
+    const names = COLUMN_NAMES[itemKind];
     const dateToValue = useCallback(
         ({ cell }) => {
             const value = cell.getValue() as number;
@@ -137,7 +156,7 @@ export const ItemsTable = ({
                         disabled={!row.getCanSelect()}
                         indeterminate={row.getIsSomeSelected()}
                         onChange={(e) => row.toggleSelected(e.target.checked)}
-                        aria-label={`Select ${row.original.app}, ${row.original.title || 'no title'}`}
+                        aria-label={`Select ${row.original.app}, ${row.original.title || 'no title'}, ${format(row.original.beginDate, TIME_FORMAT)}`}
                     />
                 ),
                 enableSorting: false,
@@ -146,7 +165,7 @@ export const ItemsTable = ({
                 maxSize: 44,
             },
             {
-                header: 'App',
+                header: names.name,
                 accessorKey: 'app',
                 filterFn: 'equalsString',
                 enableColumnFilter: !isSearchTable,
@@ -159,7 +178,7 @@ export const ItemsTable = ({
                 maxSize: 200,
             },
             {
-                header: 'Title',
+                header: names.title,
                 accessorKey: 'title',
                 cell: (info) => <OverflowTextCell value={info.getValue() as string} highlight={highlightText} />,
                 filterFn: containsAllWordsFilter,
@@ -205,16 +224,42 @@ export const ItemsTable = ({
                 cell: ({ row }) => diffAndFormatShort(row.original.beginDate, row.original.endDate) || '<1s',
                 enableColumnFilter: false,
                 enableSorting: !manualSortBy,
-                size: 100,
-                minSize: 100,
-                maxSize: 100,
+                meta: { align: 'right' },
+                size: 96,
+                minSize: 96,
+                maxSize: 96,
             },
             ...extraColumns,
         ];
             // Most apps never report a URL; the column only appears when some listed item has one.
-            return hasUrls ? all : all.filter((column) => !('accessorKey' in column && column.accessorKey === 'url'));
+            const key = (column: ColumnDef<TrackItemTableFeatures, ITrackItem>) =>
+                'accessorKey' in column ? column.accessorKey : undefined;
+            const visible = all.filter((column) => hasUrls || key(column) !== 'url');
+            if (!isCompact) {
+                return visible;
+            }
+            // One "Time" column in place of Begin and End. It sorts by end time, like the default order.
+            return visible
+                .filter((column) => key(column) !== 'beginDate')
+                .map((column) =>
+                    key(column) === 'endDate'
+                        ? {
+                              ...column,
+                              header: 'Time',
+                              cell: ({ row }) => (
+                                  <>
+                                      {dateToValue({ cell: { getValue: () => row.original.beginDate } })} –{' '}
+                                      {format(row.original.endDate, TIME_FORMAT)}
+                                  </>
+                              ),
+                              size: isOneDay ? 150 : 210,
+                              minSize: isOneDay ? 150 : 210,
+                              maxSize: isOneDay ? 150 : 210,
+                          }
+                        : column,
+                );
         },
-        [extraColumns, dateToValue, manualSortBy, isSearchTable, isOneDay, hasUrls, highlightText],
+        [extraColumns, dateToValue, manualSortBy, isSearchTable, isOneDay, hasUrls, highlightText, isCompact, names],
     );
 
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
@@ -328,6 +373,8 @@ export const ItemsTable = ({
         selectedFlatRows: selectedRows,
         selectedRowIds: Object.fromEntries(selectedRows.map((row) => [row.id, true])),
         setAllFilters: () => setColumnFilters([]),
+        hasActiveFilters: columnFilters.length > 0,
+        isDefaultSorting: sorting.length === 1 && sorting[0].id === 'endDate' && sorting[0].desc,
         setSortBy: (sortByState: SortingState) => setSorting(sortByState),
         pageIndex: pagination.pageIndex,
         pageSize: pagination.pageSize,
@@ -337,6 +384,7 @@ export const ItemsTable = ({
     const hasFilters = table.getAllLeafColumns().some((column) => column.getCanFilter());
     const isFiltered = columnFilters.length > 0;
     const visibleRows = table.getRowModel().rows;
+    const listedCount = table.getFilteredRowModel().rows.length;
 
     return (
         <>
@@ -344,8 +392,13 @@ export const ItemsTable = ({
                 {customTableButtons && React.cloneElement(customTableButtons, tableButtonsProps)}
             </Portal>
 
-            <Box overflowX="auto">
-                <Table.Root size="md" minW={isOneDay ? '40rem' : '50rem'}>
+            {footerNote && (
+                <Box px={4} py={2} bg="brand.subtle" color="fg" borderBottomWidth="1px" borderColor="border" role="status">
+                    {footerNote}
+                </Box>
+            )}
+            <Box overflowX="auto" ref={wrapperRef}>
+                <Table.Root size="md" minW={isCompact ? '34rem' : isOneDay ? '40rem' : '50rem'}>
                     <Table.Header>
                         {table.getHeaderGroups().map((headerGroup) => (
                             <Table.Row key={headerGroup.id}>
@@ -358,9 +411,11 @@ export const ItemsTable = ({
                                         <Table.ColumnHeader
                                             key={header.id}
                                             aria-sort={sorted ? SORT_LABELS[sorted] : undefined}
+                                            textAlign={header.column.columnDef.meta?.align}
                                             style={isFlexible ? undefined : { width: header.column.getSize() }}
                                         >
-                                            {header.column.id === 'selection' || !header.column.getCanSort() ? (
+                                            {header.column.id === 'selection' && visibleRows.length === 0 ? null : header
+                                                  .column.id === 'selection' || !header.column.getCanSort() ? (
                                                 label
                                             ) : (
                                                 <SortButton
@@ -403,6 +458,15 @@ export const ItemsTable = ({
                                             ? 'Change the filter text or clear the filters to see every item.'
                                             : emptyHint}
                                     </Text>
+                                    <Box mt={3}>
+                                        {isFiltered ? (
+                                            <Button variant="outline" onClick={() => setColumnFilters([])}>
+                                                Clear filters
+                                            </Button>
+                                        ) : (
+                                            emptyAction
+                                        )}
+                                    </Box>
                                 </Table.Cell>
                             </Table.Row>
                         )}
@@ -414,7 +478,11 @@ export const ItemsTable = ({
                                 css={{ '&[data-selected]': { background: 'var(--chakra-colors-brand-subtle)' } }}
                             >
                                 {row.getAllCells().map((cell) => (
-                                    <Table.Cell key={cell.id} whiteSpace="nowrap">
+                                    <Table.Cell
+                                        key={cell.id}
+                                        whiteSpace="nowrap"
+                                        textAlign={cell.column.columnDef.meta?.align}
+                                    >
                                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                                     </Table.Cell>
                                 ))}
@@ -424,22 +492,38 @@ export const ItemsTable = ({
                 </Table.Root>
             </Box>
             <Flex justifyContent="space-between" alignItems="center" gap={4} flexWrap="wrap" px={4} py={3}>
-                <Box color="fg.muted" minW={0}>
-                    {footerNote && <Box mb={1}>{footerNote}</Box>}
-                    <Text whiteSpace="nowrap">
-                        {totalLabels.listed}{' '}
-                        <Text as="span" color="fg" fontWeight="medium">
-                            {formatDurationCompact(subTotal)}
-                        </Text>
-                        <Text as="span" px={2} color="fg.subtle" aria-hidden>
-                            ·
-                        </Text>
-                        {totalLabels.all}{' '}
-                        <Text as="span" color="fg" fontWeight="medium">
-                            {formatDurationCompact(sumTotal)}
-                        </Text>
-                    </Text>
-                </Box>
+                <Text color="fg.muted" minW={0}>
+                    {isFiltered ? (
+                        <>
+                            {listedCount} of {pluralizeItems(data.length)}
+                            <Text as="span" px={2} color="fg.subtle" aria-hidden>
+                                ·
+                            </Text>
+                            <Text as="span" color="fg" fontWeight="medium">
+                                {formatDurationCompact(subTotal)}
+                            </Text>{' '}
+                            of {formatDurationCompact(sumTotal)}
+                        </>
+                    ) : (
+                        <>
+                            {totalLabels.listed}{' '}
+                            <Text as="span" color="fg" fontWeight="medium">
+                                {formatDurationCompact(subTotal)}
+                            </Text>
+                            {totalLabels.all && (
+                                <>
+                                    <Text as="span" px={2} color="fg.subtle" aria-hidden>
+                                        ·
+                                    </Text>
+                                    {totalLabels.all}{' '}
+                                    <Text as="span" color="fg" fontWeight="medium">
+                                        {formatDurationCompact(sumTotal)}
+                                    </Text>
+                                </>
+                            )}
+                        </>
+                    )}
+                </Text>
 
                 <TrackItemTablePager
                     {...{
