@@ -1,11 +1,12 @@
-import { Box, Button, Flex, Popover, Text } from '@chakra-ui/react';
+import { Box, Button, Flex, Text } from '@chakra-ui/react';
 import { DateTime } from 'luxon';
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { ITrackItem } from '../../@types/ITrackItem';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { Loader } from './Loader';
 import { MainTimelineChart } from './MainTimelineChart';
+import { useCreateNewTask } from './NewLogButton';
 import { SmallTimelineChart } from './SmallTimelineChart';
 import { TimelineItemEdit } from './TimelineItemEdit';
 import { getTodayTimerange } from './timeline.utils';
@@ -90,8 +91,6 @@ const ChartWell = ({ children, ...rest }) => (
 );
 
 export const Timeline = memo(() => {
-    const popoverTriggerRef = useRef<HTMLDivElement>(null);
-
     const isLoading = useStoreState((state) => state.isLoading);
     const timerange = useStoreState((state) => state.timerange);
 
@@ -105,25 +104,20 @@ export const Timeline = memo(() => {
 
     const isEmptyDay = useIsEmptyDay();
     const statusKey = useStatusKey();
+    const createNewTask = useCreateNewTask();
 
     const selectedTimelineItem = useStoreState((state) => state.selectedTimelineItem);
     const setSelectedTimelineItem = useStoreActions((actions) => actions.setSelectedTimelineItem);
 
-    // Horizontal position of the popover anchor; undefined centres it (e.g. "New task", which has no clicked bar).
+    // The editor sits under the charts, so both stay in view while an item is edited. Opening it from the table
+    // further down brings it into view.
     const containerRef = useRef<HTMLDivElement>(null);
-    const [anchorX, setAnchorX] = useState<number | undefined>(undefined);
-    const handleBarClick = useCallback((clientX: number) => {
-        const left = containerRef.current?.getBoundingClientRect().left ?? 0;
-        setAnchorX(clientX - left);
-    }, []);
+    const editorRef = useRef<HTMLDivElement>(null);
     const idleColor = statusKey.find((entry) => entry.app === 'IDLE')?.color ?? '#f5a623';
     const hasSelection = !!selectedTimelineItem;
     useEffect(() => {
-        if (!hasSelection) {
-            setAnchorX(undefined);
-        } else {
-            // The editor opens under the chart; bring it into view when it was opened from the table below.
-            containerRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        if (hasSelection) {
+            editorRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
         }
     }, [hasSelection]);
 
@@ -160,80 +154,74 @@ export const Timeline = memo(() => {
                     </Text>
                 ))}
                 {isLoading && <Loader />}
-                <MainTimelineChart onBarClick={handleBarClick} />
+                <MainTimelineChart />
                 {isEmptyDay && (
                     <Flex
                         position="absolute"
                         inset={0}
                         bottom={0}
+                        direction="column"
                         alignItems="center"
                         justifyContent="center"
                         gap={3}
                         bg="bg.subtle"
                         borderRadius="md"
                     >
-                        <Text color="fg.muted" textAlign="center">
-                            Nothing was recorded on {timerange[0].toFormat('cccc, d MMMM')}.
+                        <Text fontWeight="medium" textAlign="center">
+                            Nothing was recorded on {timerange[0].toFormat('cccc, d MMMM')}
                         </Text>
-                        {!isToday && (
-                            <Button variant="outline" size="xs" onClick={goToToday}>
-                                Go to today
+                        <Flex gap={2}>
+                            <Button variant="outline" onClick={createNewTask}>
+                                Log a task for this day
                             </Button>
-                        )}
-                        <Text color="fg.muted" textStyle="xs">
-                            Use “New task” to log time for this day by hand.
-                        </Text>
+                            {!isToday && (
+                                <Button variant="outline" onClick={goToToday}>
+                                    Go to today
+                                </Button>
+                            )}
+                        </Flex>
                     </Flex>
                 )}
             </ChartWell>
-            <ChartWell mt={2} py="6px">
-                <Text
-                    position="absolute"
-                    left={3}
-                    top="18px"
-                    transform="translateY(-50%)"
-                    textStyle="xs"
-                    fontWeight="medium"
-                    color="fg.muted"
-                >
-                    Day
-                </Text>
-                {isLoading && <Loader />}
-                <SmallTimelineChart />
-            </ChartWell>
-            <Box position="relative" h={0}>
-                <Popover.Root
-                    open={!!selectedTimelineItem}
-                    // Dragging the item's edges in the chart happens outside the popover, so only Escape closes it.
-                    closeOnInteractOutside={false}
-                    onOpenChange={(event) => {
-                        if (!event.open) {
+            {!isEmptyDay && (
+                <ChartWell mt={2} py="6px">
+                    <Text
+                        position="absolute"
+                        left={3}
+                        top="18px"
+                        transform="translateY(-50%)"
+                        textStyle="xs"
+                        fontWeight="medium"
+                        color="fg.muted"
+                    >
+                        Day
+                    </Text>
+                    {isLoading && <Loader />}
+                    <SmallTimelineChart />
+                </ChartWell>
+            )}
+            {selectedTimelineItem && (
+                <Box
+                    ref={editorRef}
+                    as="section"
+                    aria-label="Item editor"
+                    mt={2}
+                    p={4}
+                    borderWidth="1px"
+                    borderColor="brand.muted"
+                    borderRadius="md"
+                    bg="bg"
+                    scrollMarginTop="14rem"
+                    scrollMarginBottom="1rem"
+                    onKeyDown={(event) => {
+                        if (event.key === 'Escape') {
                             setSelectedTimelineItem(null);
                         }
                     }}
                 >
-                    <Popover.Anchor asChild>
-                        <Box
-                            ref={popoverTriggerRef}
-                            position="absolute"
-                            top={0}
-                            left={anchorX === undefined ? '50%' : `${anchorX}px`}
-                            w="1px"
-                            h="1px"
-                        />
-                    </Popover.Anchor>
-                    <Popover.Positioner>
-                        <Popover.Content p={4} w="min(34rem, calc(100vw - 3rem))" boxShadow="xl">
-                            <Popover.Arrow>
-                                <Popover.ArrowTip />
-                            </Popover.Arrow>
-                            <Popover.Body p={0}>
-                                <TimelineItemEdit />
-                            </Popover.Body>
-                        </Popover.Content>
-                    </Popover.Positioner>
-                </Popover.Root>
-            </Box>
+                    <TimelineItemEdit />
+                </Box>
+            )}
         </Box>
     );
 });

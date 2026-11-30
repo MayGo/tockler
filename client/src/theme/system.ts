@@ -81,6 +81,8 @@ const button = defineRecipe({
                 _hover: { bg: 'colorPalette.emphasized' },
                 _active: { bg: 'colorPalette.emphasized' },
                 _expanded: { bg: 'colorPalette.emphasized' },
+                // Neutral, not a faded brand colour: the label has to stay readable.
+                _disabled: { bg: 'bg.muted', color: 'fg.muted', opacity: 1 },
             },
             // The quiet default for secondary actions: neutral whatever the colour palette.
             outline: {
@@ -99,7 +101,7 @@ const button = defineRecipe({
                 bg: 'colorPalette.subtle',
                 color: 'colorPalette.fg',
                 borderColor: 'colorPalette.muted',
-                _hover: { bg: 'colorPalette.subtle' },
+                _hover: { bg: 'colorPalette.subtle', borderColor: 'colorPalette.border' },
             },
             ghost: {
                 color: 'fg',
@@ -324,7 +326,7 @@ const alignWithHeader = { '&:not(:first-of-type)': { paddingInlineStart: '2' } }
 const table = defineSlotRecipe({
     slots: ['root', 'header', 'body', 'row', 'columnHeader', 'cell', 'footer', 'caption'],
     base: {
-        root: { tableLayout: 'fixed', fontVariantNumeric: 'tabular-nums' },
+        root: { tableLayout: 'fixed' },
         header: { bg: 'bg.subtle' },
         columnHeader: {
             fontWeight: 'semibold',
@@ -400,8 +402,6 @@ const config = defineConfig({
             // 14px text on a 16px rem: dense enough for a desktop tool, with spacing left on the usual scale.
             fontSize: '0.875rem',
             lineHeight: '1.25rem',
-            // Times and durations line up in columns and do not jitter while they tick.
-            fontVariantNumeric: 'tabular-nums',
             fontFeatureSettings: '"cv11", "ss03"',
         },
         '::selection': { bg: { base: 'brand.200', _dark: 'brand.800' } },
@@ -438,9 +438,9 @@ const config = defineConfig({
                 heading: { value: FONT_FAMILY },
             },
         },
-        // The whole app runs on four sizes: 12 (xs), 14 (sm, the default), 16 (md) and 20 (lg) pixels.
+        // The whole app runs on four sizes: 13 (xs), 14 (sm, the default), 16 (md) and 20 (lg) pixels.
         textStyles: {
-            xs: { value: { fontSize: '0.75rem', lineHeight: '1rem' } },
+            xs: { value: { fontSize: '0.8125rem', lineHeight: '1.125rem' } },
             sm: { value: { fontSize: '0.875rem', lineHeight: '1.25rem' } },
             md: { value: { fontSize: '1rem', lineHeight: '1.5rem' } },
             lg: { value: { fontSize: '1.25rem', lineHeight: '1.75rem' } },

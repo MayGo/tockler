@@ -22,11 +22,11 @@ export const TrayMenuPlain = () => {
         <Header>
             <Box flex="1"></Box>
             <HStack gap={1}>
-                <Tooltip content="Open main window">
-                    <IconButton onClick={toggleMainWindow} variant="ghost" aria-label="Open main window">
-                        <AiOutlineArrowsAlt />
-                    </IconButton>
-                </Tooltip>
+                <Button onClick={toggleMainWindow} variant="outline" size="xs" h={7}>
+                    <AiOutlineArrowsAlt />
+                    Open Tockler
+                </Button>
+                <Box w="1px" h={5} bg="border" mx={1} aria-hidden />
                 <Tooltip content="Quit Tockler">
                     <IconButton onClick={() => setIsQuitOpen(true)} variant="ghost" aria-label="Quit Tockler">
                         <AiOutlinePoweroff />

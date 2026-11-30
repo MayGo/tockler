@@ -126,7 +126,6 @@ export const CategoryForm = () => {
                                         <Table.Cell>
                                             {isEditing ? (
                                                 <ColorPicker
-                                                    compact
                                                     color={editingCategory.color || '#ffffff'}
                                                     onChange={(color: string) =>
                                                         setEditingCategory({ ...editingCategory, color })
@@ -219,7 +218,6 @@ export const CategoryForm = () => {
                         <Field.Root width="auto">
                             <Field.Label>Colour</Field.Label>
                             <ColorPicker
-                                compact
                                 color={newCategory.color}
                                 onChange={(color: string) => setNewCategory({ ...newCategory, color })}
                             />

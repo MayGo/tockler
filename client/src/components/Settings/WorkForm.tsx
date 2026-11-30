@@ -113,7 +113,7 @@ export const WorkForm = () => {
             <SettingsPanel>
                 <SettingRow
                     label="Workday length"
-                    labelSuffix="in hours"
+                    labelSuffix="(hours)"
                     description="The hours you plan to work in a day."
                     error={errors.hoursToWork?.message}
                     savedValue={workSettings.hoursToWork}
@@ -126,7 +126,7 @@ export const WorkForm = () => {
                 </SettingRow>
                 <SettingRow
                     label="Session length"
-                    labelSuffix="in minutes"
+                    labelSuffix="(minutes)"
                     description="How long you work before a break is due."
                     error={errors.sessionLength?.message}
                     savedValue={workSettings.sessionLength}
@@ -160,7 +160,7 @@ export const WorkForm = () => {
                 </SettingRow>
                 <SettingRow
                     label="Remind again every"
-                    labelSuffix="minutes"
+                    labelSuffix="(minutes)"
                     description="While the session continues without a break."
                     error={errors.reNotifyInterval?.message}
                     savedValue={workSettings.reNotifyInterval}
@@ -178,7 +178,7 @@ export const WorkForm = () => {
                 <SettingRow
                     label="Show each reminder for"
                     description="How long a reminder stays on screen."
-                    labelSuffix="seconds"
+                    labelSuffix="(seconds)"
                     error={errors.notificationDuration?.message}
                     savedValue={workSettings.notificationDuration}
                     savedUnit="seconds"
@@ -194,7 +194,7 @@ export const WorkForm = () => {
                 </SettingRow>
                 <SettingRow
                     label="Shortest break"
-                    labelSuffix="in minutes"
+                    labelSuffix="(minutes)"
                     description="Time away from the computer that ends a session."
                     error={errors.minBreakTime?.message}
                     savedValue={workSettings.minBreakTime}

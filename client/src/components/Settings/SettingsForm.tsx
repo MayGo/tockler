@@ -52,11 +52,17 @@ const useCurrentSection = () => {
     useEffect(() => {
         const update = () => {
             const line = window.innerHeight * 0.35;
-            const reachedEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+            // The end only counts once the page has been scrolled; a page that fits the window starts at the top.
+            const reachedEnd =
+                window.scrollY > 8 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
             const passed = SECTIONS.filter(({ id }) => {
                 const top = document.getElementById(id)?.getBoundingClientRect().top;
                 return top !== undefined && top <= line;
             });
+            if (window.scrollY <= 8) {
+                setCurrent(SECTIONS[0].id);
+                return;
+            }
             setCurrent(
                 reachedEnd ? SECTIONS[SECTIONS.length - 1].id : (passed[passed.length - 1]?.id ?? SECTIONS[0].id),
             );
@@ -116,7 +122,7 @@ export const SettingsForm = () => {
             >
                 {links}
             </Flex>
-            <Flex p={4} pt={{ base: 4, lg: 6 }} gap={8} alignItems="flex-start" maxW="66rem" mx="auto">
+            <Flex p={4} gap={8} alignItems="flex-start" maxW="66rem">
                 <Box
                     as="nav"
                     aria-label="Settings sections"

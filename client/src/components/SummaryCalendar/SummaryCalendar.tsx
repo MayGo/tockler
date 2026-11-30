@@ -52,7 +52,15 @@ const PeriodTotal = ({ color, label, value }: { color: string; label: string; va
     </Flex>
 );
 
-const CellContent = ({ summary, showHours }: { summary: CellSummary; showHours: boolean }) => (
+const CellContent = ({
+    summary,
+    showHours,
+    isFuture,
+}: {
+    summary: CellSummary;
+    showHours: boolean;
+    isFuture: boolean;
+}) => (
     <VStack align="stretch" px={{ base: 2, lg: 3 }} pt={1} pb={2} gap={0.5} textStyle="xs">
         {showHours && summary.firstOnline && (
             <Text color="fg.muted" whiteSpace="nowrap">
@@ -63,7 +71,7 @@ const CellContent = ({ summary, showHours }: { summary: CellSummary; showHours: 
             <Row color={COLORS.green} label="Online" value={formatDurationCompact(summary.online)} />
         ) : null}
         {summary.tasks ? <Row color="brand.400" label="Tasks" value={formatDurationCompact(summary.tasks)} /> : null}
-        {!showHours && !summary.online && !summary.tasks && <Text color="fg.subtle">No data</Text>}
+        {!summary.online && !summary.tasks && !isFuture && <Text color="fg.subtle">–</Text>}
     </VStack>
 );
 
@@ -116,7 +124,13 @@ export const SummaryCalendar = () => {
         if (isMonthMode && value.month !== selectedDate.month) {
             return null;
         }
-        return <CellContent summary={getSummary(keyFor(value))} showHours={isMonthMode} />;
+        return (
+            <CellContent
+                summary={getSummary(keyFor(value))}
+                showHours={isMonthMode}
+                isFuture={value > DateTime.now()}
+            />
+        );
     };
 
     return (
@@ -144,6 +158,9 @@ export const SummaryCalendar = () => {
                     </Flex>
                 }
             />
+            <Text textStyle="xs" color="fg.muted" px={4} py={2} borderTopWidth="1px" borderColor="border">
+                Select a {isMonthMode ? 'day' : 'month'} to open it in the timeline.
+            </Text>
         </>
     );
 };

@@ -14,6 +14,8 @@ interface DayProps {
     srPrefix?: string;
     srSuffix?: string;
     isToday?: boolean;
+    /** After today: nothing can have been recorded yet. */
+    isFuture?: boolean;
     onDateClicked: (date: DateTime) => void;
 }
 
@@ -25,7 +27,16 @@ function getVariant({ isSelected, isWithinHoverRange, isFirst, isLast }): Calend
 
     return 'normal';
 }
-export function MonthBox({ month, date, onDateClicked, children, srPrefix, srSuffix, isToday = false }: DayProps) {
+export function MonthBox({
+    month,
+    date,
+    onDateClicked,
+    children,
+    srPrefix,
+    srSuffix,
+    isToday = false,
+    isFuture = false,
+}: DayProps) {
     const {
         focusedDate,
         isDateFocused,
@@ -75,6 +86,7 @@ export function MonthBox({ month, date, onDateClicked, children, srPrefix, srSuf
             minHeight="4.75rem"
             disabled={disabledDate}
             aria-current={isToday ? 'date' : undefined}
+            data-future={isFuture || undefined}
         >
             <Box px={{ base: 2, lg: 3 }} pt={2}>
                 {srPrefix && <VisuallyHidden>{srPrefix} </VisuallyHidden>}

@@ -1,5 +1,6 @@
-import { Box, Separator } from '@chakra-ui/react';
-import { memo, useEffect } from 'react';
+import { Box, Button, Separator } from '@chakra-ui/react';
+import { LuChevronDown, LuChevronUp } from 'react-icons/lu';
+import { memo, useEffect, useState } from 'react';
 import { ITrackItem } from '../@types/ITrackItem';
 import { LoadingLine } from '../components/LoadingLine';
 import { OnlineChart } from '../components/TrayLayout/OnlineChart';
@@ -12,10 +13,20 @@ import { sendOpenTrayEvent } from '../useGoogleAnalytics.utils';
 import { TrayItemEdit } from './tray/TrayItemEdit';
 
 const EMPTY_ARRAY = [];
+const DIAL_STORAGE_KEY = 'tockler_tray_dial';
 
 const TrayAppPageTemp = () => {
     const { isLoading, statusItems, logItems, refreshData, runningLogItem, setRunningLogItem } = useTrayData();
     const { windowIsActive } = useWindowFocused();
+
+    // The dial can be folded away to leave the popup to the task list. The choice is remembered.
+    const [showDial, setShowDial] = useState(() => localStorage.getItem(DIAL_STORAGE_KEY) !== 'hidden');
+    const toggleDial = () => {
+        setShowDial((shown) => {
+            localStorage.setItem(DIAL_STORAGE_KEY, shown ? 'hidden' : 'shown');
+            return !shown;
+        });
+    };
 
     // Refresh data when window becomes active
     useEffect(() => {
@@ -50,14 +61,28 @@ const TrayAppPageTemp = () => {
 
             <Box px={4} pt={2} pb={3}>
                 <TrayItemEdit
+                    knownTasks={logItems}
                     saveTimelineItem={(trackItem: ITrackItem) => {
                         void startNewLogItem(trackItem);
                         void refreshData();
                     }}
                 />
             </Box>
-            <Box px={4} pb={2}>
-                <OnlineChart items={statusItems || EMPTY_ARRAY} />
+            <Box px={4} pb={2} position="relative">
+                <Button
+                    variant="ghost"
+                    size="xs"
+                    position={showDial ? 'absolute' : 'static'}
+                    left={3}
+                    top={0}
+                    zIndex={1}
+                    aria-expanded={showDial}
+                    onClick={toggleDial}
+                >
+                    {showDial ? <LuChevronUp /> : <LuChevronDown />}
+                    {showDial ? 'Hide dial' : 'Show the day’s dial'}
+                </Button>
+                {showDial && <OnlineChart items={statusItems || EMPTY_ARRAY} />}
             </Box>
             <Separator borderColor="border" />
             <TrayList

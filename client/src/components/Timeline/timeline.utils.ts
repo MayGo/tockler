@@ -49,7 +49,8 @@ export const getCenteredTimerange = (
     middleTime: DateTime,
 ): DateTime[] => {
     const timeBetweenMs = visibleTimerange[1].diff(visibleTimerange[0]).milliseconds;
-    const middlePoint = timeBetweenMs / 5;
+    // A tenth of the range stays ahead of now: enough to see the current item grow, without a wide empty strip.
+    const middlePoint = timeBetweenMs / 10;
 
     let beginDate = middleTime.minus({ milliseconds: timeBetweenMs - middlePoint });
     let endDate = middleTime.plus({ milliseconds: middlePoint });

@@ -47,7 +47,7 @@ export const TitleSearch = memo(() => {
             }
         >
             <Input
-                placeholder="Highlight in timeline by title"
+                placeholder="Highlight titles in chart"
                 aria-label="Highlight items by title"
                 value={value}
                 onChange={handleChange}

@@ -56,6 +56,9 @@ export const calendarDayStyle: SystemStyleObject = {
         outlineColor: 'brand.focusRing',
         outlineOffset: '-2px',
     },
+    // Days that have not happened yet.
+    '&[data-future]': { background: 'bg.canvas', color: 'fg.subtle', cursor: 'default' },
+    '&[data-future] .open-hint': { display: 'none' },
 };
 
 // The day that is open in the timeline carries a brand edge.

@@ -4,7 +4,7 @@ import { Tooltip } from '../ui/tooltip';
 import { ColumnDef } from '@tanstack/react-table';
 import { DateTime } from 'luxon';
 import { memo, useContext } from 'react';
-import { AiOutlineBars } from 'react-icons/ai';
+import { LuArrowUpRight } from 'react-icons/lu';
 import { useNavigate } from 'react-router-dom';
 
 import { ITrackItem } from '../../@types/ITrackItem';
@@ -50,11 +50,13 @@ const ActionCell = ({ cell }) => {
         >
             <IconButton
                 variant="ghost"
-                size="sm"
+                size="xs"
+                h={7}
+                minW={7}
                 aria-label="Show on timeline"
                 onClick={() => goToTimelinePage({ beginDate, endDate, title })}
             >
-                <AiOutlineBars />
+                <LuArrowUpRight />
             </IconButton>
         </Tooltip>
     );

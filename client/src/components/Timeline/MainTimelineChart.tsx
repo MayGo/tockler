@@ -33,6 +33,9 @@ import { shortTime } from '../../time.util';
 
 const domainPadding: DomainPaddingPropType = { y: 35, x: 10 };
 
+// Victory pins a brush edge that lies outside the view this close to the chart's side.
+const EDGE_HANDLE_MARGIN = CHART_PADDING.left + 48;
+
 const STATUS_BAR_WIDTH = 12;
 
 const laneWidth = ({ datum }: { datum?: { taskName?: string } }) =>
@@ -181,6 +184,10 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
     const countInView = (items: ITrackItem[]) => items.filter(inView).length;
     const summary = `In view: ${countInView(logItems)} tasks, ${countInView(appItems)} app items and ${countInView(statusItems)} status periods.`;
 
+    // An edge outside the view has no handle; the times in the editor still change it.
+    const startsBeforeView = !!selectedTimelineItem && selectedTimelineItem.beginDate < rangeStart.toMillis();
+    const endsAfterView = !!selectedTimelineItem && selectedTimelineItem.endDate > rangeEnd.toMillis();
+
     const axisStyle = {
         grid: { strokeWidth: 0 },
         ticks: { strokeWidth: 0, size: 0 },
@@ -265,7 +272,13 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                                 cursor: 'move',
                                 strokeWidth: 1.5,
                             }}
-                            handleComponent={<BrushHandle smaller={true} />}
+                            handleComponent={
+                                <BrushHandle
+                                    smaller={true}
+                                    hideBeforeX={startsBeforeView ? EDGE_HANDLE_MARGIN : undefined}
+                                    hideAfterX={endsAfterView ? (width ?? 0) - EDGE_HANDLE_MARGIN : undefined}
+                                />
+                            }
                             handleWidth={10}
                             brushAreaWidth={BAR_WIDTH * 2}
                             brushAreaStyle={{

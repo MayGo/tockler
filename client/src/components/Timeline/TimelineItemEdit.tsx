@@ -3,14 +3,14 @@ import { Box, Button, Field, Flex, Heading, IconButton, Input, Text } from '@cha
 import { toaster } from '../ui/toaster';
 import { DateTime } from 'luxon';
 import randomcolor from 'randomcolor';
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { AiOutlineClose } from 'react-icons/ai';
 import { TIME_FORMAT, TIME_FORMAT_SHORT } from '../../constants';
 import { Logger } from '../../logger';
 import { ColorPicker } from './ColorPicker';
 import { TimelineItemEditDeleteButton } from './TimelineItemEditDeleteButton';
 
-import { HStack, VStack } from '@chakra-ui/react';
+import { HStack } from '@chakra-ui/react';
 import { ITrackItem, SelectedTrackItem } from '../../@types/ITrackItem';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { changeColorForApp } from '../../services/appSettings.api';
@@ -154,9 +154,12 @@ export const TimelineItemEdit = memo(() => {
 
     const changeTime = (attr) => (timeStr: string) => {
         Logger.debug('Changed app time:', timeStr);
-        const [hours, minutes] = timeStr.split(':').map(Number);
+        const [hours, minutes, seconds = 0] = timeStr.split(':').map(Number);
+        if (Number.isNaN(hours) || Number.isNaN(minutes)) {
+            return;
+        }
         const oldDate = DateTime.fromJSDate(new Date(state.trackItem?.[attr] || 0));
-        const newDate = oldDate.startOf('day').set({ hour: hours, minute: minutes });
+        const newDate = oldDate.startOf('day').set({ hour: hours, minute: minutes, second: seconds });
 
         setState((oldState) => {
             if (!oldState.trackItem) return oldState;
@@ -201,6 +204,17 @@ export const TimelineItemEdit = memo(() => {
         }));
     };
 
+    // Keyboard focus moves into the editor when it opens.
+    const firstFieldRef = useRef<HTMLInputElement>(null);
+    const openedKey = selectedTimelineItem
+        ? `${selectedTimelineItem.id ?? 'new'}-${selectedTimelineItem.taskName}`
+        : null;
+    useEffect(() => {
+        if (openedKey) {
+            firstFieldRef.current?.focus({ preventScroll: true });
+        }
+    }, [openedKey]);
+
     const [isSaving, setIsSaving] = useState(false);
     const saveBasedOnColorOptionHandler = async () => {
         setIsSaving(true);
@@ -231,25 +245,53 @@ export const TimelineItemEdit = memo(() => {
                   item.id !== trackItem.id && item.beginDate < trackItem.endDate && item.endDate > trackItem.beginDate,
           );
 
+    // Times recorded to the second are shown and edited to the second, so the duration always adds up.
+    const hasSeconds = (date: number) => DateTime.fromMillis(date).second !== 0;
+    const showSeconds = hasSeconds(trackItem.beginDate) || hasSeconds(trackItem.endDate);
+    const timeFormat = showSeconds ? TIME_FORMAT : TIME_FORMAT_SHORT;
+    const timeProps = { type: 'time', step: showSeconds ? 1 : 60 } as const;
+    const timeWidth = showSeconds ? '8rem' : '6.5rem';
+
+    const colourField = (
+        <Field.Root w="auto">
+            <Field.Label>{readOnly ? `Colour of ${trackItem.app}` : 'Colour'}</Field.Label>
+            <HStack flexWrap="wrap">
+                <ColorPicker color={trackItem.color} onChange={changeColorHandler} />
+                {colorChanged && (
+                    <NativeSelect
+                        value={colorScope}
+                        onChange={changeColorScopeHandler}
+                        aria-label="Apply the new colour to"
+                        w="15rem"
+                    >
+                        <option value="ONLY_THIS">Apply to this item only</option>
+                        <option value="NEW_ITEMS">Apply to this and future items</option>
+                        <option value="ALL_ITEMS">Apply to all items of “{trackItem.app}”</option>
+                    </NativeSelect>
+                )}
+            </HStack>
+        </Field.Root>
+    );
+
     return (
         <Box>
-            <Flex alignItems="flex-start" justifyContent="space-between" gap={3} mb={3}>
-                <Box>
+            <Flex alignItems="center" justifyContent="space-between" gap={3} mb={3}>
+                <Flex alignItems="baseline" gap={2} flexWrap="wrap">
                     <Heading as="h2" size="md">
                         {heading}
                     </Heading>
                     {readOnly && (
-                        <Text color="fg.muted" textStyle="xs" mt={0.5}>
+                        <Text color="fg.muted" textStyle="xs">
                             Recorded automatically. You can change its colour or delete it.
                         </Text>
                     )}
-                </Box>
-                <IconButton variant="ghost" size="xs" aria-label="Close" onClick={closeEdit} mr={-1} mt={-1}>
+                </Flex>
+                <IconButton variant="ghost" size="xs" aria-label="Close editor" onClick={closeEdit}>
                     <AiOutlineClose />
                 </IconButton>
             </Flex>
-            <VStack alignItems="stretch" gap={3}>
-                {readOnly ? (
+            {readOnly ? (
+                <Flex gap={6} flexWrap="wrap" alignItems="flex-start">
                     <Box
                         as="dl"
                         display="grid"
@@ -257,6 +299,7 @@ export const TimelineItemEdit = memo(() => {
                         columnGap={4}
                         rowGap={1.5}
                         m={0}
+                        flex="1 1 20rem"
                     >
                         <ReadOnlyRow label={typeLabel} value={trackItem.app} />
                         {trackItem.title && trackItem.title !== trackItem.app && (
@@ -268,78 +311,59 @@ export const TimelineItemEdit = memo(() => {
                             value={`${formatTime(trackItem.beginDate, TIME_FORMAT)} – ${formatTime(trackItem.endDate, TIME_FORMAT)} (${durationText})`}
                         />
                     </Box>
-                ) : (
-                    <>
-                        <Flex gap={3} flexWrap="wrap">
-                            <Field.Root flex="1 1 12rem">
-                                <Field.Label>Task</Field.Label>
-                                <Input
-                                    value={trackItem.app}
-                                    placeholder="For example, Client project"
-                                    onChange={changeAppName}
-                                />
-                            </Field.Root>
-                            <Field.Root w="6.5rem" invalid={isInvalidRange}>
-                                <Field.Label>Start</Field.Label>
-                                <Input
-                                    type="time"
-                                    value={formatTime(trackItem.beginDate, TIME_FORMAT_SHORT)}
-                                    onChange={(e) => changeTime('beginDate')(e.target.value)}
-                                />
-                            </Field.Root>
-                            <Field.Root w="6.5rem" invalid={isInvalidRange}>
-                                <Field.Label>End</Field.Label>
-                                <Input
-                                    type="time"
-                                    value={formatTime(trackItem.endDate, TIME_FORMAT_SHORT)}
-                                    onChange={(e) => changeTime('endDate')(e.target.value)}
-                                />
-                            </Field.Root>
-                        </Flex>
-                        {isInvalidRange ? (
-                            <Text color="fg.error" textStyle="xs" role="alert" mt={-1}>
-                                The end time must be after the start time.
-                            </Text>
-                        ) : (
-                            <Text color="fg.muted" textStyle="xs" mt={-1}>
-                                {durationText}
-                                {endsInFuture ? '. The end time is later than now.' : ''}
-                                {'. Drag the bar’s edges in the chart to adjust the times.'}
-                            </Text>
-                        )}
-                        {!isInvalidRange && overlapping && (
-                            <Text color="fg.muted" textStyle="xs" mt={-2} role="status">
-                                Overlaps “{overlapping.app}” ({formatTime(overlapping.beginDate, TIME_FORMAT_SHORT)}–
-                                {formatTime(overlapping.endDate, TIME_FORMAT_SHORT)}). Both are kept if you save.
-                            </Text>
-                        )}
-                        <Field.Root>
+                    {colourField}
+                </Flex>
+            ) : (
+                <>
+                    <Flex gap={3} flexWrap="wrap" alignItems="flex-start">
+                        <Field.Root flex="1 1 11rem">
+                            <Field.Label>Task</Field.Label>
+                            <Input
+                                ref={firstFieldRef}
+                                value={trackItem.app}
+                                placeholder="For example, Client project"
+                                onChange={changeAppName}
+                            />
+                        </Field.Root>
+                        <Field.Root flex="2 1 14rem">
                             <Field.Label>Description</Field.Label>
                             <Input value={trackItem.title} placeholder="What you worked on" onChange={changeAppTitle} />
                         </Field.Root>
-                    </>
-                )}
-                <Field.Root>
-                    <Field.Label>{readOnly ? `Colour of ${trackItem.app}` : 'Colour'}</Field.Label>
-                    <HStack flexWrap="wrap">
-                        <ColorPicker color={trackItem.color} onChange={changeColorHandler} />
-                        {colorChanged && (
-                            <NativeSelect
-                                value={colorScope}
-                                onChange={changeColorScopeHandler}
-                                aria-label="Apply the new colour to"
-                                w="15rem"
-                            >
-                                <option value="ONLY_THIS">Apply to this item only</option>
-                                <option value="NEW_ITEMS">Apply to this and future items</option>
-                                <option value="ALL_ITEMS">Apply to all items of “{trackItem.app}”</option>
-                            </NativeSelect>
-                        )}
-                    </HStack>
-                </Field.Root>
-            </VStack>
+                        <Field.Root w={timeWidth} invalid={isInvalidRange}>
+                            <Field.Label>Start</Field.Label>
+                            <Input
+                                {...timeProps}
+                                value={formatTime(trackItem.beginDate, timeFormat)}
+                                onChange={(e) => changeTime('beginDate')(e.target.value)}
+                            />
+                        </Field.Root>
+                        <Field.Root w={timeWidth} invalid={isInvalidRange}>
+                            <Field.Label>End</Field.Label>
+                            <Input
+                                {...timeProps}
+                                value={formatTime(trackItem.endDate, timeFormat)}
+                                onChange={(e) => changeTime('endDate')(e.target.value)}
+                            />
+                        </Field.Root>
+                        {colourField}
+                    </Flex>
+                    {isInvalidRange ? (
+                        <Text color="fg.error" textStyle="xs" role="alert" mt={2}>
+                            The end time must be after the start time.
+                        </Text>
+                    ) : (
+                        <Text color="fg.muted" textStyle="xs" mt={2}>
+                            {durationText}
+                            {endsInFuture ? '. The end time is later than now.' : ''}
+                            {'. Drag the bar’s edges in the chart to adjust the times.'}
+                            {overlapping &&
+                                ` Overlaps “${overlapping.app}” (${formatTime(overlapping.beginDate, TIME_FORMAT_SHORT)}–${formatTime(overlapping.endDate, TIME_FORMAT_SHORT)}); both are kept if you save.`}
+                        </Text>
+                    )}
+                </>
+            )}
 
-            <Flex gap={2} mt={5} alignItems="center">
+            <Flex gap={2} mt={4} alignItems="center">
                 {!isCreating && <TimelineItemEditDeleteButton deleteItem={deleteTimelineItem} />}
                 <Box flex={1} />
                 <Button variant="outline" onClick={closeEdit}>

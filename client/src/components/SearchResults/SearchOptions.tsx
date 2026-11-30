@@ -80,8 +80,8 @@ export const SearchOptions = ({ setTimerange, timerange }) => {
     return (
         <Flex alignItems="center" gap={2} flexWrap="wrap" role="group" aria-label="Date range">
             <HStack gap={1.5}>
-                <Tooltip content="One day earlier">
-                    <IconButton onClick={goBackOneDay} variant="outline" aria-label="Previous day">
+                <Tooltip content="Move the range one day earlier">
+                    <IconButton onClick={goBackOneDay} variant="outline" aria-label="Move the range one day earlier">
                         <AiOutlineLeft />
                     </IconButton>
                 </Tooltip>
@@ -91,8 +91,8 @@ export const SearchOptions = ({ setTimerange, timerange }) => {
                     onDatesChange={handleOnDatesChange}
                     maxBookingDate={new Date()}
                 />
-                <Tooltip content="One day later">
-                    <IconButton onClick={goForwardOneDay} variant="outline" aria-label="Next day">
+                <Tooltip content="Move the range one day later">
+                    <IconButton onClick={goForwardOneDay} variant="outline" aria-label="Move the range one day later">
                         <AiOutlineRight />
                     </IconButton>
                 </Tooltip>

@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { filterItems } from '../Timeline/timeline.utils';
 
-import { Flex } from '@chakra-ui/react';
+import { Flex, Text } from '@chakra-ui/react';
 import { maxBy, minBy } from 'lodash';
 import { DateTime } from 'luxon';
 import { ITrackItem } from '../../@types/ITrackItem';
@@ -46,24 +46,29 @@ export const MetricTiles = memo(() => {
     const inView = (ms: number, total: number) => (total > 0 ? `${formatClock(ms)} in view` : undefined);
 
     return (
-        <Flex as="dl" columnGap={6} rowGap={1} flexWrap="wrap" alignItems="baseline" m={0}>
-            <Metric title="Online" value={clock(onlineTotal)} detail={inView(onlineTotalVisible, onlineTotal)} />
-            <Metric title="Tasks" value={clock(tasksTotal)} detail={inView(tasksTotalVisible, tasksTotal)} />
-            {keyword && (
+        <Flex columnGap={6} rowGap={1} flexWrap="wrap" alignItems="baseline">
+            <Text textStyle="xs" fontWeight="medium" color="fg.muted" whiteSpace="nowrap" id="day-totals-label">
+                Whole day
+            </Text>
+            <Flex as="dl" display="contents" m={0} aria-labelledby="day-totals-label">
+                <Metric title="Online" value={clock(onlineTotal)} detail={inView(onlineTotalVisible, onlineTotal)} />
+                <Metric title="Tasks" value={clock(tasksTotal)} detail={inView(tasksTotalVisible, tasksTotal)} />
+                {keyword && (
+                    <Metric
+                        title={`Matching (${matchedItems.length})`}
+                        value={clock(matchedTotal)}
+                        detail={inView(matchedTotalVisible, matchedTotal)}
+                    />
+                )}
                 <Metric
-                    title={`Matching “${keyword}” (${matchedItems.length})`}
-                    value={clock(matchedTotal)}
-                    detail={inView(matchedTotalVisible, matchedTotal)}
+                    title="First to last online"
+                    value={
+                        wakeItem && sleepItem
+                            ? `${DateTime.fromMillis(wakeItem.beginDate).toFormat(TIME_FORMAT_SHORT)}–${DateTime.fromMillis(sleepItem.endDate).toFormat(TIME_FORMAT_SHORT)}`
+                            : NO_VALUE
+                    }
                 />
-            )}
-            <Metric
-                title="First online"
-                value={wakeItem ? DateTime.fromMillis(wakeItem.beginDate).toFormat(TIME_FORMAT_SHORT) : NO_VALUE}
-            />
-            <Metric
-                title="Last online"
-                value={sleepItem ? DateTime.fromMillis(sleepItem.endDate).toFormat(TIME_FORMAT_SHORT) : NO_VALUE}
-            />
+            </Flex>
         </Flex>
     );
 });

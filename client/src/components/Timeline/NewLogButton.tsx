@@ -10,7 +10,8 @@ import { newTaskColor } from '../../theme/theme.utils';
 
 const NO_ITEMS: ITrackItem[] = [];
 
-export const NewLogButton = memo(() => {
+/** Opens the editor on a new task covering the time since the last task in the visible range. */
+export const useCreateNewTask = () => {
     const visibleTimerange = useStoreState((state) => state.visibleTimerange);
     const selectedTimelineItem = useStoreState((state) => state.selectedTimelineItem);
     const logItems = useStoreState((state) => state.timeItems[TrackItemType.LogTrackItem]) ?? NO_ITEMS;
@@ -40,6 +41,12 @@ export const NewLogButton = memo(() => {
             endDate: selectedTimelineItem?.endDate || end,
         });
     };
+
+    return createNewItem;
+};
+
+export const NewLogButton = memo(() => {
+    const createNewItem = useCreateNewTask();
 
     return (
         <Tooltip content="Log a task. It starts out covering the time since the last task in the visible range.">

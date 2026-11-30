@@ -29,6 +29,7 @@ export const CalendarYear = ({ year, dateCellRender, onDateClicked }: YearProps)
                             month={monthLabelFormat(month.toJSDate())}
                             srSuffix={`${year}. Open in timeline.`}
                             isToday={month.hasSame(DateTime.now(), 'month')}
+                            isFuture={month > DateTime.now()}
                             onDateClicked={onDateClicked}
                         >
                             {dateCellRender(month)}

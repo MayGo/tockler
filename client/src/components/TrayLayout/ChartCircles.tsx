@@ -68,7 +68,14 @@ export const ChartCircles = ({ width, innerWidth, onlineTimeMs, lastSessionMs, c
                     <Box w="8px" h="8px" borderRadius="2px" bg={COLORS.green} aria-hidden />
                     Online today
                 </Flex>
-                <Text fontSize="xl" lineHeight="1.2" fontWeight="semibold" letterSpacing="-0.02em" color="fg">
+                <Text
+                    fontSize="xl"
+                    lineHeight="1.2"
+                    fontWeight="semibold"
+                    letterSpacing="-0.02em"
+                    color="fg"
+                    fontVariantNumeric="tabular-nums"
+                >
                     {onlineTimeMs}
                 </Text>
                 <Flex alignItems="center" justifyContent="center" gap={1.5} textStyle="xs" color={mainTextColor} mt={1}>

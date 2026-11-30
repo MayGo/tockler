@@ -120,6 +120,7 @@ export const Input = forwardRef((props: BaseProps, inputRef: Ref<any>) => {
                 name={name}
                 readOnly={!allowEditableInputs}
                 cursor={allowEditableInputs ? undefined : 'pointer'}
+                bg="bg"
                 role="combobox"
                 aria-haspopup="dialog"
                 aria-expanded={isActive}

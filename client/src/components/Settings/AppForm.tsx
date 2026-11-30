@@ -83,7 +83,7 @@ export const AppForm = () => {
                         <>
                             Helps when reporting a problem. Takes effect after a restart.
                             <Text as="span" display="block" wordBreak="break-all" mt={0.5}>
-                                {logPath ?? '…'}
+                                {logPath ? logPath.replace(/^\/(Users|home)\/[^/]+/, '~') : '…'}
                             </Text>
                         </>
                     }

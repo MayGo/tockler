@@ -34,7 +34,11 @@ export const CalendarMonth = ({ year, month, dateCellRender, onDateClicked }: Mo
                     </Flex>
                 ))}
             </SimpleGrid>
-            <Box css={calendarStyles.grid}>
+            <Box
+                css={calendarStyles.grid}
+                role="group"
+                aria-label="Days of the month. Use the arrow keys to move between days and Enter to open one in the timeline."
+            >
                 <SimpleGrid rowGap="1px" columnGap="1px" columns={7}>
                     {days.map((day: DatepickerCalendarDay, index: number) =>
                         typeof day === 'object' ? (
@@ -45,6 +49,7 @@ export const CalendarMonth = ({ year, month, dateCellRender, onDateClicked }: Mo
                                 srPrefix={DateTime.fromJSDate(day.date).toFormat('cccc, MMMM')}
                                 srSuffix="Open in timeline."
                                 isToday={DateTime.fromJSDate(day.date).hasSame(DateTime.now(), 'day')}
+                                isFuture={DateTime.fromJSDate(day.date) > DateTime.now()}
                                 onDateClicked={onDateClicked}
                             >
                                 {dateCellRender(DateTime.fromJSDate(day.date))}

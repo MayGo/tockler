@@ -1,9 +1,7 @@
 import { Box, Button, Flex, IconButton, Text, VisuallyHidden } from '@chakra-ui/react';
-import { useLocation, useNavigate } from 'react-router-dom';
 import { ColumnDef } from '@tanstack/react-table';
 import { DateTime } from 'luxon';
-import { LuArrowLeft, LuInfo, LuPencil } from 'react-icons/lu';
-import { FromSearchState, RestoreSearchState } from '../SearchResults/searchReturn';
+import { LuInfo, LuPencil } from 'react-icons/lu';
 import { TIME_FORMAT } from '../../constants';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { useMemo } from 'react';
@@ -13,6 +11,7 @@ import { TIMERANGE_MODE_TODAY } from '../../store/mainStore';
 import { checkIfOneDay } from '../../timeline.util';
 import { filterItems } from '../Timeline/timeline.utils';
 import { matchesTitleKeyword } from '../Timeline/titleSearch.utils';
+import { pauseQuietly } from '../Timeline/liveViewNotice';
 import { useTitleSearchMatches } from '../Timeline/useTitleSearchMatches';
 import { ItemsTable } from './ItemsTable';
 import { defaultTableButtonsProps } from './TrackItemTable.utils';
@@ -62,6 +61,7 @@ export const TrackItemTable = ({ type, resetButtonsRef }) => {
     const visibleTimerange = useStoreState((state) => state.visibleTimerange);
     const timerangeMode = useStoreState((state) => state.timerangeMode);
     const setLiveView = useStoreActions((actions) => actions.setLiveView);
+    const liveView = useStoreState((state) => state.liveView);
     const setTitleSearch = useStoreActions((actions) => actions.setTitleSearch);
     const { keyword } = useTitleSearchMatches();
 
@@ -78,17 +78,11 @@ export const TrackItemTable = ({ type, resetButtonsRef }) => {
     const handleClick = (e) => {
         e.stopPropagation();
 
-        if (isToday) {
+        if (isToday && liveView) {
+            // The table would otherwise change under the pointer. The Go live button shows the new state.
+            pauseQuietly();
             setLiveView(false);
         }
-    };
-
-    // Present when this page was opened from a search result.
-    const navigate = useNavigate();
-    const fromSearch = (useLocation().state as FromSearchState | null)?.fromSearch;
-    const backToSearch = () => {
-        const state: RestoreSearchState = { restoreSearch: fromSearch };
-        void navigate('/app/search', { state });
     };
 
     const footerNote = keyword ? (
@@ -99,12 +93,6 @@ export const TrackItemTable = ({ type, resetButtonsRef }) => {
             <Button size="xs" variant="outline" onClick={() => setTitleSearch('')}>
                 Show all
             </Button>
-            {fromSearch && (
-                <Button size="xs" variant="outline" onClick={backToSearch}>
-                    <LuArrowLeft />
-                    Back to search results
-                </Button>
-            )}
         </Flex>
     ) : null;
 
@@ -120,7 +108,7 @@ export const TrackItemTable = ({ type, resetButtonsRef }) => {
                 footerNote={footerNote}
                 extraColumns={editColumn}
                 itemKind={type === TrackItemType.LogTrackItem ? 'task' : 'app'}
-                totalLabels={{ listed: 'In visible range', all: '' }}
+                totalLabels={{ listed: 'Time inside the visible range', all: '' }}
                 countedDuration={(item) =>
                     Math.max(
                         0,

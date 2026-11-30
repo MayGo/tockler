@@ -66,6 +66,19 @@ const statusFill = (datum: StatusDatum) => {
     return datum?.color ?? '';
 };
 
+/** The colour moved 40% of the way to black: an edge that separates a light bar from a light background. */
+const darken = (color: string) => {
+    const hex = /^#([0-9a-f]{6})$/i.exec(color)?.[1];
+    if (!hex) {
+        return color;
+    }
+    const channel = (index: number) =>
+        Math.round(parseInt(hex.slice(index, index + 2), 16) * 0.6)
+            .toString(16)
+            .padStart(2, '0');
+    return `#${channel(0)}${channel(2)}${channel(4)}`;
+};
+
 interface BarStyleBase {
     isDark: boolean;
     stroke: string;
@@ -86,11 +99,17 @@ export const titleHighlightBarStyle = (keyword: string, { isDark, stroke, stroke
         stroke: ((args) =>
             keyword && isMatch(args)
                 ? HIGHLIGHT_STROKE[theme]
-                : isOffline(args.datum)
-                  ? (args.datum?.color ?? stroke)
+                : args.datum?.taskName === 'StatusTrackItem'
+                  ? darken(args.datum?.color ?? stroke)
                   : stroke) satisfies StringOrCallback,
         strokeWidth: ((args) =>
-            keyword && isMatch(args) ? 2 : isOffline(args.datum) ? 1.5 : strokeWidth) satisfies NumberOrCallback,
+            keyword && isMatch(args)
+                ? 2
+                : isOffline(args.datum)
+                  ? 1.5
+                  : args.datum?.taskName === 'StatusTrackItem'
+                    ? 1
+                    : strokeWidth) satisfies NumberOrCallback,
     };
 };
 

@@ -7,11 +7,11 @@ import { keyframes } from '@emotion/react';
 import { DateTime } from 'luxon';
 import { memo, useEffect, useRef } from 'react';
 import { AiOutlineLeft, AiOutlineRight } from 'react-icons/ai';
-import { FaPlay } from 'react-icons/fa';
 import { Logger } from '../../logger';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { TIMERANGE_MODE_TODAY } from '../../store/mainStore';
 import { DateRangeInput } from '../Datepicker';
+import { consumeQuietPause } from './liveViewNotice';
 import { getTodayTimerange } from './timeline.utils';
 
 const getDayBefore = (d: DateTime) => d.minus({ days: 1 });
@@ -28,7 +28,9 @@ const LiveDot = ({ isLive }: { isLive: boolean }) => (
         w="8px"
         h="8px"
         borderRadius="full"
-        bg={isLive ? 'green.500' : 'fg.subtle'}
+        bg={isLive ? 'green.500' : 'transparent'}
+        borderWidth={isLive ? 0 : '1.5px'}
+        borderColor="fg.subtle"
         css={{ '--pulse-color': 'var(--chakra-colors-green-400)' }}
         animation={isLive ? `${pulse} 2s infinite` : undefined}
         aria-hidden
@@ -55,17 +57,25 @@ export const Search = memo(() => {
             toggledByButtonRef.current = false;
             return;
         }
+        if (!liveView && consumeQuietPause()) {
+            return;
+        }
         if (timerangeMode === TIMERANGE_MODE_TODAY) {
             if (liveView) {
-                toaster.create({ title: 'Following the current time', type: 'info', duration: 3000, closable: true });
+                toaster.create({
+                    title: 'Following the current time again',
+                    type: 'info',
+                    duration: 3000,
+                    closable: true,
+                });
             } else {
                 toaster.create({
-                    title: 'Live view paused',
-                    description: 'The chart stays still while you look around.',
+                    title: 'No longer following the current time',
+                    description: 'The chart stays still while you look around. Recording continues.',
                     type: 'info',
                     duration: 6000,
                     closable: true,
-                    action: { label: 'Go live', onClick: () => setLiveView(true) },
+                    action: { label: 'Follow now', onClick: () => setLiveView(true) },
                 });
             }
         }
@@ -148,7 +158,7 @@ export const Search = memo(() => {
                 >
                     Yesterday
                 </Button>
-                <Tooltip content="Go to today">
+                <Tooltip content="Go to today" positioning={{ placement: 'top' }}>
                     <Button
                         onClick={selectToday}
                         variant={showLiveViewButton ? 'subtle' : 'outline'}
@@ -160,20 +170,16 @@ export const Search = memo(() => {
             </HStack>
             {showLiveViewButton && (
                 <Tooltip
+                    positioning={{ placement: 'top' }}
                     content={
                         liveView
-                            ? 'The timeline follows the current time. Click to pause.'
-                            : 'The timeline is paused. Click to follow the current time again.'
+                            ? 'On: the chart moves with the clock. Recording is not affected. Click to hold the chart still.'
+                            : 'Off: the chart stays where it is. Recording continues. Click to follow the current time.'
                     }
                 >
-                    <Button
-                        onClick={toggleLiveView}
-                        variant="outline"
-                        aria-pressed={liveView}
-                        aria-label={liveView ? 'Pause live view' : 'Start live view'}
-                    >
-                        {liveView ? <LiveDot isLive /> : <FaPlay size="0.7em" />}
-                        {liveView ? 'Live' : 'Go live'}
+                    <Button onClick={toggleLiveView} variant={liveView ? 'subtle' : 'outline'} aria-pressed={liveView}>
+                        <LiveDot isLive={liveView} />
+                        Follow now
                     </Button>
                 </Tooltip>
             )}

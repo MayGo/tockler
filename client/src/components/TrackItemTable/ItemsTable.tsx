@@ -66,13 +66,16 @@ interface ItemsTableProps {
     emptyAction?: React.ReactNode;
 }
 
+// Columns of times and durations use tabular figures so their digits line up down the table.
+const NUMERIC_COLUMNS = new Set(['beginDate', 'endDate', 'duration']);
+
 const COLUMN_NAMES = {
     app: { name: 'App', title: 'Title', all: 'All apps' },
     task: { name: 'Task', title: 'Description', all: 'All tasks' },
 };
 
 // Below this table width the begin and end times share one column, which leaves room for the title.
-const COMPACT_BELOW = { oneDay: 640, manyDays: 900 };
+const COMPACT_BELOW = { oneDay: 780, manyDays: 900 };
 
 const SORT_LABELS = { asc: 'ascending', desc: 'descending' } as const;
 
@@ -91,6 +94,8 @@ const SortButton = chakra('button', {
         outline: '0',
         _hover: { bg: 'bg.muted', color: 'fg' },
         _focusVisible: { outline: '2px solid', outlineColor: 'brand.focusRing' },
+        // In a right-aligned column the label ends where the values end.
+        '&[data-align="right"]': { ml: '0', mr: '-1.5' },
     },
 });
 
@@ -187,7 +192,7 @@ export const ItemsTable = ({
                         <OverflowTextCell value={info.getValue() as string} />
                     </Flex>
                 ),
-                size: 160,
+                size: isCompact ? 164 : 200,
                 minSize: 120,
                 maxSize: 200,
             },
@@ -195,11 +200,7 @@ export const ItemsTable = ({
                 header: names.title,
                 accessorKey: 'title',
                 cell: (info) => (
-                    <OverflowTextCell
-                        value={info.getValue() as string}
-                        highlight={highlightText}
-                        lines={isCompact ? 2 : 1}
-                    />
+                    <OverflowTextCell value={info.getValue() as string} highlight={highlightText} lines={1} />
                 ),
                 filterFn: containsAllWordsFilter,
                 enableColumnFilter: !isSearchTable,
@@ -269,15 +270,22 @@ export const ItemsTable = ({
                     ? {
                           ...column,
                           header: 'Time',
-                          cell: ({ row }) => (
-                              <>
-                                  {dateToValue({ cell: { getValue: () => row.original.beginDate } })} –{' '}
-                                  {format(row.original.endDate, TIME_FORMAT)}
-                              </>
-                          ),
-                          size: isOneDay ? 150 : 210,
-                          minSize: isOneDay ? 150 : 210,
-                          maxSize: isOneDay ? 150 : 210,
+                          // Minutes are enough when space is short; the tooltip has the seconds.
+                          cell: ({ row }) => {
+                              const { beginDate, endDate } = row.original;
+                              const day = isOneDay ? '' : `${format(beginDate, 'd MMM')}, `;
+                              return (
+                                  <span
+                                      title={`${format(beginDate, DATE_TIME_DISPLAY_FORMAT)} – ${format(endDate, TIME_FORMAT)}`}
+                                  >
+                                      {day}
+                                      {format(beginDate, 'HH:mm')}–{format(endDate, 'HH:mm')}
+                                  </span>
+                              );
+                          },
+                          size: isOneDay ? 110 : 150,
+                          minSize: isOneDay ? 110 : 150,
+                          maxSize: isOneDay ? 110 : 150,
                       }
                     : column,
             );
@@ -454,6 +462,7 @@ export const ItemsTable = ({
                                             ) : (
                                                 <SortButton
                                                     type="button"
+                                                    data-align={header.column.columnDef.meta?.align}
                                                     onClick={header.column.getToggleSortingHandler()}
                                                     title={`Sort by ${String(header.column.columnDef.header).toLowerCase()}`}
                                                 >
@@ -518,6 +527,9 @@ export const ItemsTable = ({
                                         key={cell.id}
                                         whiteSpace="nowrap"
                                         textAlign={cell.column.columnDef.meta?.align}
+                                        fontVariantNumeric={
+                                            NUMERIC_COLUMNS.has(cell.column.id) ? 'tabular-nums' : undefined
+                                        }
                                     >
                                         {flexRender(cell.column.columnDef.cell, cell.getContext())}
                                     </Table.Cell>
@@ -527,7 +539,15 @@ export const ItemsTable = ({
                     </Table.Body>
                 </Table.Root>
             </Box>
-            <Flex justifyContent="space-between" alignItems="center" gap={4} flexWrap="wrap" px={4} py={3}>
+            <Flex
+                justifyContent="space-between"
+                alignItems="center"
+                gap={4}
+                flexWrap="wrap"
+                px={4}
+                py={3}
+                display={visibleRows.length === 0 && table.getPageCount() <= 1 ? 'none' : 'flex'}
+            >
                 <Text color="fg.muted" minW={0}>
                     {visibleRows.length === 0 ? null : (
                         <>
@@ -537,7 +557,7 @@ export const ItemsTable = ({
                                 {formatDurationCompact(subTotal)}
                             </Text>
                             {countedDuration && filteredFullLength !== subTotal && (
-                                <> · Full length {formatDurationCompact(filteredFullLength)}</>
+                                <> · Total length of the listed items {formatDurationCompact(filteredFullLength)}</>
                             )}
                             {!countedDuration && totalLabels.all && (
                                 <>

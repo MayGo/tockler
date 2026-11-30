@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, ReactNode, useEffect, useMemo, useState } from 'react';
 
 import { Box, Button, ButtonGroup, Flex, Text } from '@chakra-ui/react';
 import { useNavigate } from 'react-router-dom';
@@ -20,7 +20,14 @@ const LEGEND_LIMIT = 8;
 
 const formatShare = (share: number) => (share < 0.01 ? '<1%' : `${Math.round(share * 100)}%`);
 
-export const AppUsageChart = memo(() => {
+interface AppUsageChartProps {
+    /** One line: the bar and the three biggest shares. For windows too short to show the full card. */
+    compact?: boolean;
+    /** Shown in the card's header after the view switch. */
+    headerExtra?: ReactNode;
+}
+
+export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageChartProps) => {
     const visibleTimerange = useStoreState((state) => state.visibleTimerange);
     const appItems = useStoreState((state) => state.timeItems[TrackItemType.AppTrackItem]) || EMPTY_ARRAY;
     const appSettings = useStoreState((state) => state.appSettings);
@@ -80,35 +87,112 @@ export const AppUsageChart = memo(() => {
         </ButtonGroup>
     );
 
+    const categoryPrompt = (
+        <Flex alignItems="center" gap={2} flexWrap="wrap">
+            <Text color="fg.muted">No app has a category yet.</Text>
+            <Button
+                variant="outline"
+                size="xs"
+                onClick={() => navigate('/app/settings', { state: { section: 'categories' } })}
+            >
+                Set up categories
+            </Button>
+        </Flex>
+    );
+
+    const usageBar = (
+        <Flex
+            h={compact ? '10px' : '20px'}
+            gap="2px"
+            borderRadius="sm"
+            overflow="hidden"
+            role="img"
+            aria-label={`Share of time: ${rows
+                .slice(0, 5)
+                .map((row) => `${row.name} ${formatShare(row.share)}`)
+                .join(', ')}`}
+        >
+            {rows.map((row) => (
+                <Tooltip
+                    key={row.name}
+                    content={`${row.name} · ${formatDurationInternal(row.timeDiffInMs)} · ${formatShare(row.share)}`}
+                    openDelay={100}
+                >
+                    <Box flexGrow={row.timeDiffInMs} flexBasis={0} minW="2px" bg={row.color} />
+                </Tooltip>
+            ))}
+        </Flex>
+    );
+
+    if (compact) {
+        return (
+            <Flex alignItems="center" gap={3} flex="1" minW={0}>
+                <Text fontWeight="semibold" whiteSpace="nowrap">
+                    App usage
+                </Text>
+                {onlyUncategorized ? (
+                    categoryPrompt
+                ) : rows.length === 0 ? (
+                    <Text color="fg.muted">Nothing in the visible range.</Text>
+                ) : (
+                    <>
+                        <Box flex="1 1 8rem" minW="6rem">
+                            {usageBar}
+                        </Box>
+                        <Flex
+                            as="ul"
+                            listStyleType="none"
+                            columnGap={3}
+                            flexWrap="wrap"
+                            h="1.25rem"
+                            overflow="hidden"
+                            minW={0}
+                            flex="0 1 auto"
+                        >
+                            {rows.slice(0, 3).map((row) => (
+                                <Flex as="li" key={row.name} alignItems="center" gap={1.5} flexShrink={0} h="1.25rem">
+                                    <Box
+                                        w="10px"
+                                        h="10px"
+                                        borderRadius="2px"
+                                        bg={row.color}
+                                        flexShrink={0}
+                                        aria-hidden
+                                    />
+                                    <Text truncate maxW="9rem">
+                                        {row.name}
+                                    </Text>
+                                    <Text color="fg.muted">{formatShare(row.share)}</Text>
+                                </Flex>
+                            ))}
+                        </Flex>
+                    </>
+                )}
+            </Flex>
+        );
+    }
+
     return (
-        <CardBox title="App usage" subtitle="Visible range" extra={viewToggle} h="100%">
-            {rows.length === 0 ? (
+        <CardBox
+            title="App usage"
+            subtitle="Visible range"
+            extra={
+                <Flex alignItems="center" gap={2}>
+                    {viewToggle}
+                    {headerExtra}
+                </Flex>
+            }
+            h="100%"
+        >
+            {onlyUncategorized ? (
+                categoryPrompt
+            ) : rows.length === 0 ? (
                 <Text color="fg.muted">
                     {appItems.length === 0 ? 'Nothing was recorded on this day.' : 'No app usage in the visible range.'}
                 </Text>
             ) : (
                 <>
-                    <Flex
-                        h="20px"
-                        gap="2px"
-                        borderRadius="sm"
-                        overflow="hidden"
-                        role="img"
-                        aria-label={`Share of time: ${rows
-                            .slice(0, 5)
-                            .map((row) => `${row.name} ${formatShare(row.share)}`)
-                            .join(', ')}`}
-                    >
-                        {rows.map((row) => (
-                            <Tooltip
-                                key={row.name}
-                                content={`${row.name} · ${formatDurationInternal(row.timeDiffInMs)} · ${formatShare(row.share)}`}
-                                openDelay={100}
-                            >
-                                <Box flexGrow={row.timeDiffInMs} flexBasis={0} minW="2px" bg={row.color} />
-                            </Tooltip>
-                        ))}
-                    </Flex>
+                    {usageBar}
                     <Box
                         as="ul"
                         mt={3}
@@ -124,7 +208,7 @@ export const AppUsageChart = memo(() => {
                                 <Text flex="1" minW={0} truncate title={row.name}>
                                     {row.name}
                                 </Text>
-                                <Text color="fg.muted" whiteSpace="nowrap">
+                                <Text color="fg.muted" whiteSpace="nowrap" fontVariantNumeric="tabular-nums">
                                     {formatDurationInternal(row.timeDiffInMs)}
                                 </Text>
                                 <Text color="fg.subtle" textStyle="xs" w="2.25rem" textAlign="right">
@@ -133,18 +217,6 @@ export const AppUsageChart = memo(() => {
                             </Flex>
                         ))}
                     </Box>
-                    {onlyUncategorized && (
-                        <Flex alignItems="center" gap={2} mt={3} flexWrap="wrap">
-                            <Text color="fg.muted">No app has a category yet.</Text>
-                            <Button
-                                variant="outline"
-                                size="xs"
-                                onClick={() => navigate('/app/settings', { state: { section: 'categories' } })}
-                            >
-                                Set up categories
-                            </Button>
-                        </Flex>
-                    )}
                     {(hiddenCount > 0 || showAll) && rows.length > LEGEND_LIMIT && (
                         <Button variant="ghost" size="xs" mt={2} ml={-2} onClick={() => setShowAll(!showAll)}>
                             {showAll ? 'Show fewer' : `Show all ${rows.length}`}

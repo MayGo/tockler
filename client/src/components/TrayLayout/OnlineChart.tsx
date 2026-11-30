@@ -19,7 +19,7 @@ const STACK_GAP = 6;
 const hourLabel = (date: DateTime) => date.toFormat('HH:mm');
 
 const QuarterLabel = (props) => (
-    <Box minWidth="2.25rem" height={`${QUARTER_LABEL_HEIGHT}px`}>
+    <Box minWidth="2.25rem" height={`${QUARTER_LABEL_HEIGHT}px`} aria-hidden>
         <Text textStyle="xs" color="fg.muted" textAlign="center" {...props} />
     </Box>
 );

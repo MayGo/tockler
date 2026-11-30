@@ -58,10 +58,9 @@ export function SupportPage() {
             gap={4}
             p={4}
             maxW="66rem"
-            mx="auto"
-            alignItems="start"
+            alignItems="stretch"
         >
-            <CardBox title="Contact">
+            <CardBox title="Contact" h="100%">
                 <form onSubmit={sendForm} noValidate>
                     <VStack gap={4} alignItems="stretch">
                         <Text color="fg.muted">
@@ -99,7 +98,7 @@ export function SupportPage() {
                     </VStack>
                 </form>
             </CardBox>
-            <CardBox title="Support the project">
+            <CardBox title="Support the project" h="100%">
                 <VStack gap={4} alignItems="flex-start">
                     <Text color="fg.muted">
                         Tockler is free and open source. A star on GitHub, a code contribution or a donation all help

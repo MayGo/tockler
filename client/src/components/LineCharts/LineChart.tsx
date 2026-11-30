@@ -1,6 +1,5 @@
-import { Box, Heading, Text } from '@chakra-ui/react';
+import { Box, Flex, Heading, Text } from '@chakra-ui/react';
 import { values } from 'lodash';
-import { DateTime } from 'luxon';
 import { ReactNode, useContext } from 'react';
 
 import { useMeasure } from '@uidotdev/usehooks';
@@ -41,16 +40,44 @@ const hourOfDay = (d: number | Date) => {
 
 const getXAxisDay = (d) => convertDate(d.beginDate).startOf('day').valueOf();
 
-const Panel = ({ title, description, children }: { title: string; description: string; children: ReactNode }) => (
+const ONLINE_EDGE = '#4b7e14';
+const onlineStyle = { data: { fill: COLORS.green, stroke: ONLINE_EDGE, strokeWidth: 1 } };
+const tasksStyle = { data: { fill: BRAND_COLOR } };
+
+const SeriesKey = () => (
+    <Flex as="ul" listStyleType="none" gap={4} textStyle="xs" color="fg.muted" aria-label="Key">
+        <Flex as="li" alignItems="center" gap={1.5}>
+            <Box w="10px" h="10px" borderRadius="2px" bg={COLORS.green} boxShadow={`inset 0 0 0 1px ${ONLINE_EDGE}`} />
+            Online
+        </Flex>
+        <Flex as="li" alignItems="center" gap={1.5}>
+            <Box w="10px" h="10px" borderRadius="2px" bg={BRAND_COLOR} />
+            Tasks
+        </Flex>
+    </Flex>
+);
+
+interface PanelProps {
+    title: string;
+    description: string;
+    /** Shown to the right of the heading, e.g. the key for the series. */
+    extra?: ReactNode;
+    children: ReactNode;
+}
+
+const Panel = ({ title, description, extra, children }: PanelProps) => (
     <Box as="figure" m={0}>
-        <Box as="figcaption" mb={2}>
-            <Heading as="h2" size="md">
-                {title}
-            </Heading>
-            <Text color="fg.muted" textStyle="xs">
-                {description}
-            </Text>
-        </Box>
+        <Flex as="figcaption" mb={2} alignItems="flex-end" justifyContent="space-between" gap={4} flexWrap="wrap">
+            <Box>
+                <Heading as="h2" size="md">
+                    {title}
+                </Heading>
+                <Text color="fg.muted" textStyle="xs">
+                    {description}
+                </Text>
+            </Box>
+            {extra}
+        </Flex>
         <Box bg="bg.subtle" borderRadius="md" py={1}>
             {children}
         </Box>
@@ -64,15 +91,20 @@ const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Se
 const YearChart = () => {
     const { chartTheme } = useChartThemeState();
     const [ref, { width }] = useMeasure();
-    const { onlineSummary, selectedDate } = useContext(SummaryContext);
+    const { onlineSummary, logSummary, selectedDate } = useContext(SummaryContext);
 
     const { onHoverChange, tooltip } = useBarTooltip();
 
     const months = Array.from({ length: 12 }, (_, index) => ({
         month: index + 1,
         online: onlineSummary[String(index + 1)] ?? 0,
+        tasks: logSummary[String(index + 1)] ?? 0,
     }));
-    const maxOnline = Math.max(...months.map((m) => m.online));
+    const maxOnline = Math.max(...months.map((m) => Math.max(m.online, m.tasks)));
+    const monthTooltip = (d): BarTooltipContent => ({
+        title: `${MONTH_NAMES[d.month - 1]} ${selectedDate.year}`,
+        lines: [`Online ${formatDurationCompact(d.online)}`, `Tasks ${formatDurationCompact(d.tasks)}`],
+    });
 
     if (maxOnline <= 0) {
         return <Text color="fg.muted">No online time was recorded in {selectedDate.year}.</Text>;
@@ -85,8 +117,9 @@ const YearChart = () => {
         <Box ref={ref}>
             {tooltip}
             <Panel
-                title="Online time per month"
-                description={`Hours the computer was in use in each month of ${selectedDate.year}.`}
+                title="Online and task time per month"
+                description={`Hours at the computer and hours logged to tasks in each month of ${selectedDate.year}.`}
+                extra={<SeriesKey />}
             >
                 <VictoryChart
                     theme={chartTheme}
@@ -108,25 +141,36 @@ const YearChart = () => {
                         tickFormat={(month: number) => MONTH_NAMES[month - 1]}
                         style={{ grid: { strokeWidth: 0 }, ticks: { size: 0 } }}
                     />
-                    <VictoryBar
-                        data={months}
-                        x="month"
-                        y={(d) => d.online / HOUR_MS}
-                        barWidth={barWidth}
-                        cornerRadius={{ top: 2 }}
-                        style={{ data: { fill: COLORS.green } }}
-                        dataComponent={
-                            <BarWithTooltip
-                                onHoverChange={onHoverChange}
-                                getTooltipLabel={(d) => ({
-                                    title: DateTime.fromObject({ year: selectedDate.year, month: d.month }).toFormat(
-                                        'MMMM yyyy',
-                                    ),
-                                    lines: [`Online ${formatDurationCompact(d.online)}`],
-                                })}
-                            />
-                        }
-                    />
+                    <VictoryGroup offset={barWidth / 2 + 1}>
+                        <VictoryBar
+                            data={months}
+                            x="month"
+                            y={(d) => d.online / HOUR_MS}
+                            barWidth={barWidth / 2}
+                            cornerRadius={{ top: 2 }}
+                            // A month without data draws nothing, not the outline of an empty bar.
+                            style={{
+                                data: {
+                                    ...onlineStyle.data,
+                                    strokeWidth: ({ datum }) => (datum.online > 0 ? 1 : 0),
+                                },
+                            }}
+                            dataComponent={
+                                <BarWithTooltip onHoverChange={onHoverChange} getTooltipLabel={monthTooltip} />
+                            }
+                        />
+                        <VictoryBar
+                            data={months}
+                            x="month"
+                            y={(d) => d.tasks / HOUR_MS}
+                            barWidth={barWidth / 2}
+                            cornerRadius={{ top: 2 }}
+                            style={tasksStyle}
+                            dataComponent={
+                                <BarWithTooltip onHoverChange={onHoverChange} getTooltipLabel={monthTooltip} />
+                            }
+                        />
+                    </VictoryGroup>
                 </VictoryChart>
             </Panel>
         </Box>
@@ -209,7 +253,8 @@ export const LineChart = () => {
             {tooltip}
             <Panel
                 title="Online and task time per day"
-                description={`Green is time at the computer, purple is time logged to tasks. The dashed line is your workday length, ${workSettings.hoursToWork} hours.`}
+                description={`Time at the computer and time logged to tasks. The dashed line is your workday length, ${workSettings.hoursToWork} hours.`}
+                extra={<SeriesKey />}
             >
                 <VictoryChart
                     theme={chartTheme}
@@ -248,13 +293,13 @@ export const LineChart = () => {
                             {...barProps}
                             barWidth={groupBarWidth}
                             y={(d) => d.online / maxOnline}
-                            style={{ data: { fill: COLORS.green } }}
+                            style={onlineStyle}
                         />
                         <VictoryBar
                             {...barProps}
                             barWidth={groupBarWidth}
                             y={(d) => Math.min(tasksFor(d) / maxOnline, 1)}
-                            style={{ data: { fill: BRAND_COLOR } }}
+                            style={tasksStyle}
                         />
                     </VictoryGroup>
                 </VictoryChart>

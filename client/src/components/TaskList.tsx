@@ -8,30 +8,35 @@ import { filterItems } from './Timeline/timeline.utils';
 import { TrackItemType } from '../enum/TrackItemType';
 import { formatDurationCompact } from '../utils';
 
-export const TaskList = () => {
+/** Logged time per task inside the visible range, longest first. */
+export const useTaskTotals = () => {
     const timeItems = useStoreState((state) => state.timeItems);
-    const timerange = useStoreState((state) => state.timerange);
+    const timerange = useStoreState((state) => state.visibleTimerange);
 
     const logItems = filterItems(timeItems[TrackItemType.LogTrackItem] || [], timerange);
 
-    const groupByField = 'app';
+    return (
+        _(logItems)
+            .groupBy('app')
+            .map((b) => {
+                return b.reduce(sumAppObject(timerange), {
+                    app: b[0].app,
+                    title: b[0].title,
+                    timeDiffInMs: 0,
+                    color: b[0].color,
+                } as SumItem);
+            })
+            // Longest first, like App usage beside it.
+            .orderBy('timeDiffInMs', 'desc')
+            .valueOf()
+    );
+};
 
-    const data = _(logItems)
-        .groupBy(groupByField)
-        .map((b) => {
-            return b.reduce(sumAppObject(timerange), {
-                app: b[0].app,
-                title: b[0].title,
-                timeDiffInMs: 0,
-                color: b[0].color,
-            } as SumItem);
-        })
-        // Longest first, like App usage beside it.
-        .orderBy('timeDiffInMs', 'desc')
-        .valueOf();
+export const TaskList = () => {
+    const data = useTaskTotals();
 
     if (data.length === 0) {
-        return <Text color="fg.muted">No tasks logged. Use “New task” to log time against one.</Text>;
+        return <Text color="fg.muted">No tasks in the visible range. Use “New task” to log time against one.</Text>;
     }
 
     return (
@@ -45,7 +50,9 @@ export const TaskList = () => {
                     <Text flex="1" minW={0} truncate color="fg.muted" title={title}>
                         {title}
                     </Text>
-                    <Text whiteSpace="nowrap">{formatDurationCompact(timeDiffInMs)}</Text>
+                    <Text whiteSpace="nowrap" fontVariantNumeric="tabular-nums">
+                        {formatDurationCompact(timeDiffInMs)}
+                    </Text>
                 </Flex>
             ))}
         </Box>

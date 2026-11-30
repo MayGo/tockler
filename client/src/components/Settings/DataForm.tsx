@@ -79,7 +79,7 @@ export const DataForm = () => {
             <SettingsPanel>
                 <SettingRow
                     label="Check the active window every"
-                    labelSuffix="seconds"
+                    labelSuffix="(seconds)"
                     description="How often the active app and its window title are recorded. The default is 3 seconds."
                     error={errors.backgroundJobInterval?.message}
                     savedValue={dataSettings.backgroundJobInterval}
@@ -95,7 +95,7 @@ export const DataForm = () => {
                 </SettingRow>
                 <SettingRow
                     label="Idle after"
-                    labelSuffix="seconds"
+                    labelSuffix="(seconds)"
                     description="With no keyboard or mouse input for this long, the timeline shows Idle."
                     error={errors.idleAfterSeconds?.message}
                     savedValue={dataSettings.idleAfterSeconds}

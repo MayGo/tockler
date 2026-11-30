@@ -1,13 +1,11 @@
-import randomcolor from 'randomcolor';
-
 // The logo's purple.
 export const BRAND_COLOR = '#8363FF';
 // The darker step used for filled controls, where white text has to stay readable.
 export const MAIN_THEME_COLOR = '#6A47E6';
 
-// Hues for new tasks. Green, amber and red are left out: those mean online, idle and offline in the Status lane.
-const TASK_HUES = ['blue', 'purple', 'pink'] as const;
+// Colours for new tasks: moderate in saturation, readable on both themes. Green, amber and red are left out,
+// because those mean online, idle and offline in the Status lane.
+const TASK_COLORS = ['#7a5cff', '#3c8dd9', '#c2569b', '#4aa3a0', '#9a6fd0', '#5f7285', '#5b6ee1', '#b0679a'];
 
 /** A colour to start a new task with. */
-export const newTaskColor = (): string =>
-    randomcolor({ hue: TASK_HUES[Math.floor(Math.random() * TASK_HUES.length)], luminosity: 'bright' });
+export const newTaskColor = (): string => TASK_COLORS[Math.floor(Math.random() * TASK_COLORS.length)];

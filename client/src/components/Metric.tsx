@@ -13,11 +13,21 @@ export const Metric = ({ title, value, detail }: MetricProps) => (
         <Text as="dt" color="fg.muted">
             {title}
         </Text>
-        <Text as="dd" m={0} textStyle="md" fontWeight="semibold" letterSpacing="-0.01em">
+        <Text
+            as="dd"
+            m={0}
+            textStyle="md"
+            fontWeight="semibold"
+            letterSpacing="-0.01em"
+            fontVariantNumeric="tabular-nums"
+        >
             {value}
         </Text>
         {detail && (
             <Text as="dd" m={0} textStyle="xs" color="fg.muted">
+                <Text as="span" aria-hidden>
+                    ·{' '}
+                </Text>
                 {detail}
             </Text>
         )}

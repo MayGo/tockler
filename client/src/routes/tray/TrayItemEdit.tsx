@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { ITrackItem } from '../../@types/ITrackItem';
 import { Logger } from '../../logger';
 import { newTaskColor } from '../../theme/theme.utils';
 import { Box } from '@chakra-ui/react';
@@ -13,7 +14,14 @@ import { useWindowFocused } from '../../hooks/windowFocusedHook';
 const COLOR_SCOPE_ONLY_THIS = 'ONLY_THIS';
 const EMPTY_SELECTED_ITEM = { app: '', title: '', color: newTaskColor() };
 
-export const TrayItemEdit = ({ saveTimelineItem }) => {
+interface TrayItemEditProps {
+    // The tray starts tasks from a name, description and colour; the page fills in the rest.
+    saveTimelineItem: (item: any, colorScope: string) => void;
+    /** Tasks worked on before. A task typed again starts with the colour it already has. */
+    knownTasks?: Pick<ITrackItem, 'app' | 'color'>[];
+}
+
+export const TrayItemEdit = ({ saveTimelineItem, knownTasks = [] }: TrayItemEditProps) => {
     const { windowIsActive } = useWindowFocused();
     const [trackItem, setTrackItem] = useState(EMPTY_SELECTED_ITEM);
 
@@ -32,7 +40,8 @@ export const TrayItemEdit = ({ saveTimelineItem }) => {
 
     const changeAppName = (e) => {
         const { value } = e.target;
-        setTrackItem((oldItem) => ({ ...oldItem, app: value }));
+        const known = knownTasks.find((task) => task.app.toLowerCase() === value.trim().toLowerCase());
+        setTrackItem((oldItem) => ({ ...oldItem, app: value, color: known?.color ?? oldItem.color }));
     };
 
     const changeAppTitle = (e) => {
