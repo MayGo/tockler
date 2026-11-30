@@ -65,16 +65,16 @@ export const AppForm = () => {
                 >
                     <Switch defaultChecked={isNativeThemeEnabled} onChange={onChangeNativeThemeChange} />
                 </SettingRow>
-                <SettingRow label="Open Tockler at login">
+                <SettingRow label="Open Tockler at login" description="Start recording as soon as you sign in.">
                     <Switch defaultChecked={openAtLogin} onChange={onChangeOpenAtLogin} />
                 </SettingRow>
-                <SettingRow label="Update automatically">
+                <SettingRow
+                    label="Update automatically"
+                    description="Download and install new versions in the background."
+                >
                     <Switch defaultChecked={isAutoUpdateEnabled} onChange={onChangeAutoUpdate} />
                 </SettingRow>
-                <SettingRow
-                    label="Purple menu bar icon"
-                    description="Use the coloured icon instead of the plain one."
-                >
+                <SettingRow label="Purple menu bar icon" description="Use the coloured icon instead of the plain one.">
                     <Switch defaultChecked={usePurpleTrayIcon} onChange={onChangeUsePurpleTrayIcon} />
                 </SettingRow>
                 <SettingRow

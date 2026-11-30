@@ -56,14 +56,20 @@ export const Search = memo(() => {
             return;
         }
         if (timerangeMode === TIMERANGE_MODE_TODAY) {
-            toaster.create({
-                title: liveView ? 'Following the current time' : 'Live view paused. Press “Go live” to resume.',
-                type: 'info',
-                duration: 3000,
-                closable: true,
-            });
+            if (liveView) {
+                toaster.create({ title: 'Following the current time', type: 'info', duration: 3000, closable: true });
+            } else {
+                toaster.create({
+                    title: 'Live view paused',
+                    description: 'The chart stays still while you look around.',
+                    type: 'info',
+                    duration: 6000,
+                    closable: true,
+                    action: { label: 'Go live', onClick: () => setLiveView(true) },
+                });
+            }
         }
-    }, [liveView, timerangeMode]);
+    }, [liveView, timerangeMode, setLiveView]);
 
     const showLiveViewButton = timerangeMode === TIMERANGE_MODE_TODAY;
 
@@ -126,6 +132,7 @@ export const Search = memo(() => {
                     startDate={timerange[0].toJSDate()}
                     endDate={timerange[1].toJSDate()}
                     onDatesChange={handleOnDatesChange}
+                    maxBookingDate={new Date()}
                 />
                 <Tooltip content="Next day">
                     <IconButton onClick={goForwardOneDay} variant="outline" aria-label="Next day">

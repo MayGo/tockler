@@ -32,6 +32,7 @@ export const DataForm = () => {
     const {
         watch,
         reset,
+        setValue,
         formState: { errors, isDirty, isValid, isValidating },
         register,
     } = useForm<yup.InferType<typeof schema>>({
@@ -81,6 +82,14 @@ export const DataForm = () => {
                     labelSuffix="seconds"
                     description="How often the active app and its window title are recorded. The default is 3 seconds."
                     error={errors.backgroundJobInterval?.message}
+                    savedValue={dataSettings.backgroundJobInterval}
+                    savedUnit="seconds"
+                    onRestore={() =>
+                        setValue('backgroundJobInterval', dataSettings.backgroundJobInterval, {
+                            shouldValidate: true,
+                            shouldDirty: false,
+                        })
+                    }
                 >
                     <NumberWithUnit unit="seconds" {...register('backgroundJobInterval')} />
                 </SettingRow>
@@ -89,6 +98,14 @@ export const DataForm = () => {
                     labelSuffix="seconds"
                     description="With no keyboard or mouse input for this long, the timeline shows Idle."
                     error={errors.idleAfterSeconds?.message}
+                    savedValue={dataSettings.idleAfterSeconds}
+                    savedUnit="seconds"
+                    onRestore={() =>
+                        setValue('idleAfterSeconds', dataSettings.idleAfterSeconds, {
+                            shouldValidate: true,
+                            shouldDirty: false,
+                        })
+                    }
                 >
                     <NumberWithUnit unit="seconds" {...register('idleAfterSeconds')} />
                 </SettingRow>

@@ -11,7 +11,7 @@ export function SummaryPage() {
                 <CardBox p={0} position="relative" overflow="hidden">
                     <SummaryCalendar />
                 </CardBox>
-                <CardBox position="relative" title="Online time">
+                <CardBox position="relative">
                     <LineChart />
                 </CardBox>
             </VStack>

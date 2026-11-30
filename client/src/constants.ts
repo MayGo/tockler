@@ -23,4 +23,5 @@ export const convertDate = (d: Date | number | DateTime): DateTime => {
     return DateTime.fromJSDate(d);
 };
 
-export const COLORS = { green: '#8BC34A' };
+// The colour of time online, the same wherever it is drawn: timeline status, summary and tray.
+export const COLORS = { green: '#7ed321' };

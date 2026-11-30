@@ -6,7 +6,7 @@ import { MetricTiles } from '../components/PieCharts/MetricTiles';
 import { TaskList } from '../components/TaskList';
 import { NewLogButton } from '../components/Timeline/NewLogButton';
 import { Search } from '../components/Timeline/Search';
-import { Timeline } from '../components/Timeline/Timeline';
+import { StatusKey, Timeline, useIsEmptyDay } from '../components/Timeline/Timeline';
 import { TitleSearch } from '../components/Timeline/TitleSearch';
 import { VisibleRange } from '../components/Timeline/VisibleRange';
 import { TrackItemTabs } from '../components/TrackItemTable/TrackItemTabs';
@@ -31,6 +31,8 @@ export function TimelinePage() {
         fetchTimerange();
     }, [fetchTimerange]);
 
+    const isEmptyDay = useIsEmptyDay();
+
     return (
         <VStack p={4} gap={4} position="relative" alignItems="stretch">
             <CardBox>
@@ -44,21 +46,40 @@ export function TimelinePage() {
                 <Box mt={3}>
                     <Timeline />
                 </Box>
-                <Flex mt={3} columnGap={4} rowGap={3} flexWrap="wrap" alignItems="flex-end" justifyContent="space-between">
-                    <MetricTiles />
-                    <VisibleRange />
-                </Flex>
+                {!isEmptyDay && (
+                    <>
+                        <Flex
+                            mt={2}
+                            columnGap={4}
+                            rowGap={2}
+                            flexWrap="wrap"
+                            alignItems="center"
+                            justifyContent="space-between"
+                        >
+                            <VisibleRange />
+                            <StatusKey />
+                        </Flex>
+                        <Box mt={3}>
+                            <MetricTiles />
+                        </Box>
+                    </>
+                )}
             </CardBox>
 
-            <Grid templateColumns={{ base: 'minmax(0, 1fr)', lg: 'minmax(0, 2fr) minmax(0, 1fr)' }} gap={4}>
-                <AppUsageChart />
-                <CardBox title="Tasks" subtitle="Whole day" h="100%">
-                    <TaskList />
-                </CardBox>
-            </Grid>
-            <CardBox p={0}>
-                <TrackItemTabs />
-            </CardBox>
+            {/* A day with nothing recorded has one message, in the chart, and nothing below it. */}
+            {!isEmptyDay && (
+                <>
+                    <Grid templateColumns={{ base: 'minmax(0, 1fr)', lg: 'minmax(0, 2fr) minmax(0, 1fr)' }} gap={4}>
+                        <AppUsageChart />
+                        <CardBox title="Tasks" subtitle="Whole day" h="100%">
+                            <TaskList />
+                        </CardBox>
+                    </Grid>
+                    <CardBox p={0}>
+                        <TrackItemTabs />
+                    </CardBox>
+                </>
+            )}
         </VStack>
     );
 }

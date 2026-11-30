@@ -47,6 +47,25 @@ export const getMergedDurationMs = (items: ITrackItem[], range: DateTime[]) => {
 const HIGHLIGHT_STROKE = { light: '#d97706', dark: '#fbbf24' };
 const DIMMED_FILL = { light: '#cbd5e0', dark: '#4a5568' };
 
+/** Id of the SVG pattern that draws idle time as stripes. The timeline defines it once for the page. */
+export const IDLE_PATTERN_ID = 'tockler-idle-stripes';
+
+type StatusDatum = { taskName?: string; app?: string; color?: string } | undefined;
+
+const isStatus = (datum: StatusDatum, state: string) => datum?.taskName === 'StatusTrackItem' && datum.app === state;
+const isOffline = (datum: StatusDatum) => isStatus(datum, 'OFFLINE');
+
+/** Online is a solid bar, idle is striped and offline is an outline. */
+const statusFill = (datum: StatusDatum) => {
+    if (isStatus(datum, 'IDLE')) {
+        return `url(#${IDLE_PATTERN_ID})`;
+    }
+    if (isOffline(datum)) {
+        return 'transparent';
+    }
+    return datum?.color ?? '';
+};
+
 interface BarStyleBase {
     isDark: boolean;
     stroke: string;
@@ -62,10 +81,16 @@ export const titleHighlightBarStyle = (keyword: string, { isDark, stroke, stroke
     const isMatch = ({ datum }: CallbackArgs) => !keyword || matchesTitleKeyword(datum ?? {}, keyword);
 
     return {
-        fill: ((args) => (isMatch(args) ? (args.datum?.color ?? '') : DIMMED_FILL[theme])) satisfies StringOrCallback,
+        fill: ((args) => (isMatch(args) ? statusFill(args.datum) : DIMMED_FILL[theme])) satisfies StringOrCallback,
         fillOpacity: ((args) => (isMatch(args) || !keyword ? 1 : 0.6)) satisfies NumberOrCallback,
-        stroke: ((args) => (keyword && isMatch(args) ? HIGHLIGHT_STROKE[theme] : stroke)) satisfies StringOrCallback,
-        strokeWidth: ((args) => (keyword && isMatch(args) ? 2 : strokeWidth)) satisfies NumberOrCallback,
+        stroke: ((args) =>
+            keyword && isMatch(args)
+                ? HIGHLIGHT_STROKE[theme]
+                : isOffline(args.datum)
+                  ? (args.datum?.color ?? stroke)
+                  : stroke) satisfies StringOrCallback,
+        strokeWidth: ((args) =>
+            keyword && isMatch(args) ? 2 : isOffline(args.datum) ? 1.5 : strokeWidth) satisfies NumberOrCallback,
     };
 };
 

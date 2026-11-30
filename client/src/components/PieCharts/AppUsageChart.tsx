@@ -83,7 +83,9 @@ export const AppUsageChart = memo(() => {
     return (
         <CardBox title="App usage" subtitle="Visible range" extra={viewToggle} h="100%">
             {rows.length === 0 ? (
-                <Text color="fg.muted">No app usage in the visible range.</Text>
+                <Text color="fg.muted">
+                    {appItems.length === 0 ? 'Nothing was recorded on this day.' : 'No app usage in the visible range.'}
+                </Text>
             ) : (
                 <>
                     <Flex

@@ -45,6 +45,9 @@ const BRUSH_HANDLE_HIT_WIDTH = 16;
 
 const EMPTY_ARRAY: ITrackItem[] = [];
 
+/** Selections shorter than this are slips of the pointer, not a range someone meant to pick. */
+const MIN_SELECTION_MS = 60 * 1000;
+
 export const SmallTimelineChart = memo(() => {
     const { chartTheme } = useChartThemeState();
 
@@ -89,6 +92,11 @@ export const SmallTimelineChart = memo(() => {
             return;
         }
         const [begin, end] = brushDomain.y.map((value) => DateTime.fromMillis(new Date(value).getTime()));
+        // A click without a drag gives an empty selection. Keep the range as it was and redraw the brush.
+        if (!begin.isValid || !end.isValid || end.diff(begin).milliseconds < MIN_SELECTION_MS) {
+            setBrushVersion((version) => version + 1);
+            return;
+        }
         Logger.debug('Selected with brush:', begin.toISO(), end.toISO());
         const applied = setVisibleRange([begin, end], { pinsPosition: true });
         ownRangeKeyRef.current = `${applied[0].toMillis()}-${applied[1].toMillis()}`;

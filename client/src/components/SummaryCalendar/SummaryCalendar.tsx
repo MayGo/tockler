@@ -4,7 +4,7 @@ import { useContext, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SummaryContext } from '../../SummaryContext';
 import { CALENDAR_MODE, DAY_MONTH_FORMAT } from '../../SummaryContext.util';
-import { convertDate, TIME_FORMAT_SHORT } from '../../constants';
+import { COLORS, convertDate, TIME_FORMAT_SHORT } from '../../constants';
 import { Logger } from '../../logger';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { formatDurationCompact } from '../../utils';
@@ -60,9 +60,10 @@ const CellContent = ({ summary, showHours }: { summary: CellSummary; showHours: 
             </Text>
         )}
         {summary.online ? (
-            <Row color="green.500" label="Online" value={formatDurationCompact(summary.online)} />
+            <Row color={COLORS.green} label="Online" value={formatDurationCompact(summary.online)} />
         ) : null}
         {summary.tasks ? <Row color="brand.400" label="Tasks" value={formatDurationCompact(summary.tasks)} /> : null}
+        {!showHours && !summary.online && !summary.tasks && <Text color="fg.subtle">No data</Text>}
     </VStack>
 );
 
@@ -138,7 +139,7 @@ export const SummaryCalendar = () => {
                         alignItems="center"
                         aria-label={`Totals for ${selectedDate.toFormat(isMonthMode ? 'MMMM yyyy' : 'yyyy')}`}
                     >
-                        <PeriodTotal color="green.500" label="Online" value={sumValues(onlineSummary)} />
+                        <PeriodTotal color={COLORS.green} label="Online" value={sumValues(onlineSummary)} />
                         <PeriodTotal color="brand.400" label="Tasks" value={sumValues(logSummary)} />
                     </Flex>
                 }

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import randomcolor from 'randomcolor';
 import { Logger } from '../../logger';
+import { newTaskColor } from '../../theme/theme.utils';
 import { Box } from '@chakra-ui/react';
 import { Field, Input } from '@chakra-ui/react';
 import { Button } from '@chakra-ui/react';
@@ -11,7 +11,7 @@ import { Tooltip } from '../../components/ui/tooltip';
 import { useWindowFocused } from '../../hooks/windowFocusedHook';
 
 const COLOR_SCOPE_ONLY_THIS = 'ONLY_THIS';
-const EMPTY_SELECTED_ITEM = { app: '', title: '', color: randomcolor() };
+const EMPTY_SELECTED_ITEM = { app: '', title: '', color: newTaskColor() };
 
 export const TrayItemEdit = ({ saveTimelineItem }) => {
     const { windowIsActive } = useWindowFocused();
@@ -19,7 +19,7 @@ export const TrayItemEdit = ({ saveTimelineItem }) => {
 
     useEffect(() => {
         if (windowIsActive) {
-            setTrackItem((oldItem) => ({ ...oldItem, color: randomcolor() }));
+            setTrackItem((oldItem) => ({ ...oldItem, color: newTaskColor() }));
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [windowIsActive]);
@@ -45,7 +45,7 @@ export const TrayItemEdit = ({ saveTimelineItem }) => {
         event.preventDefault();
 
         saveTimelineItem(trackItem, COLOR_SCOPE_ONLY_THIS);
-        setTrackItem((oldItem) => ({ ...oldItem, app: '', title: '', color: randomcolor() }));
+        setTrackItem((oldItem) => ({ ...oldItem, app: '', title: '', color: newTaskColor() }));
     };
 
     const canStart = trackItem.app.trim().length > 0;
@@ -56,8 +56,9 @@ export const TrayItemEdit = ({ saveTimelineItem }) => {
                 <Field.Root width="30%" required>
                     <Field.Label mb={1} textStyle="xs">
                         Task
+                        <Field.RequiredIndicator />
                     </Field.Label>
-                    <Input value={trackItem.app} onChange={changeAppName} />
+                    <Input value={trackItem.app} placeholder="Name" onChange={changeAppName} />
                 </Field.Root>
                 <Field.Root flex="1">
                     <Field.Label mb={1} textStyle="xs">

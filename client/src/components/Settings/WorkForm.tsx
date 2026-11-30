@@ -56,6 +56,7 @@ export const WorkForm = () => {
     const {
         watch,
         reset,
+        setValue,
         formState: { errors, isDirty, isValid, isValidating },
         register,
         control,
@@ -115,6 +116,11 @@ export const WorkForm = () => {
                     labelSuffix="in hours"
                     description="The hours you plan to work in a day."
                     error={errors.hoursToWork?.message}
+                    savedValue={workSettings.hoursToWork}
+                    savedUnit="hours"
+                    onRestore={() =>
+                        setValue('hoursToWork', workSettings.hoursToWork, { shouldValidate: true, shouldDirty: false })
+                    }
                 >
                     <NumberWithUnit unit="hours" {...register('hoursToWork')} />
                 </SettingRow>
@@ -123,6 +129,14 @@ export const WorkForm = () => {
                     labelSuffix="in minutes"
                     description="How long you work before a break is due."
                     error={errors.sessionLength?.message}
+                    savedValue={workSettings.sessionLength}
+                    savedUnit="minutes"
+                    onRestore={() =>
+                        setValue('sessionLength', workSettings.sessionLength, {
+                            shouldValidate: true,
+                            shouldDirty: false,
+                        })
+                    }
                 >
                     <NumberWithUnit unit="minutes" {...register('sessionLength')} />
                 </SettingRow>
@@ -149,14 +163,31 @@ export const WorkForm = () => {
                     labelSuffix="minutes"
                     description="While the session continues without a break."
                     error={errors.reNotifyInterval?.message}
+                    savedValue={workSettings.reNotifyInterval}
+                    savedUnit="minutes"
+                    onRestore={() =>
+                        setValue('reNotifyInterval', workSettings.reNotifyInterval, {
+                            shouldValidate: true,
+                            shouldDirty: false,
+                        })
+                    }
                     disabled={remindersOff}
                 >
                     <NumberWithUnit unit="minutes" {...register('reNotifyInterval')} disabled={remindersOff} />
                 </SettingRow>
                 <SettingRow
                     label="Show each reminder for"
+                    description="How long a reminder stays on screen."
                     labelSuffix="seconds"
                     error={errors.notificationDuration?.message}
+                    savedValue={workSettings.notificationDuration}
+                    savedUnit="seconds"
+                    onRestore={() =>
+                        setValue('notificationDuration', workSettings.notificationDuration, {
+                            shouldValidate: true,
+                            shouldDirty: false,
+                        })
+                    }
                     disabled={remindersOff}
                 >
                     <NumberWithUnit unit="seconds" {...register('notificationDuration')} disabled={remindersOff} />
@@ -166,6 +197,14 @@ export const WorkForm = () => {
                     labelSuffix="in minutes"
                     description="Time away from the computer that ends a session."
                     error={errors.minBreakTime?.message}
+                    savedValue={workSettings.minBreakTime}
+                    savedUnit="minutes"
+                    onRestore={() =>
+                        setValue('minBreakTime', workSettings.minBreakTime, {
+                            shouldValidate: true,
+                            shouldDirty: false,
+                        })
+                    }
                     disabled={remindersOff}
                 >
                     <NumberWithUnit unit="minutes" {...register('minBreakTime')} disabled={remindersOff} />

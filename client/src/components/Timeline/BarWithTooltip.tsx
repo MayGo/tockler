@@ -80,20 +80,33 @@ export const useBarTooltip = () => {
     return { onHoverChange, tooltip: hovered ? <BarTooltip {...hovered} /> : null };
 };
 
-// Dark text on light bars, light text on dark ones.
+const DARK_TEXT = '#16161D';
+const LIGHT_TEXT = '#FFFFFF';
+
+const luminance = (hex: string) => {
+    const channel = (index: number) => {
+        const value = parseInt(hex.slice(index, index + 2), 16) / 255;
+        return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4);
+};
+
+/** Black or white, whichever has the higher contrast ratio against the bar's fill. */
 const readableOn = (fill: string | undefined) => {
     const hex = /^#([0-9a-f]{6})$/i.exec(fill ?? '')?.[1];
     if (!hex) {
-        return '#1B1B24';
+        return DARK_TEXT;
     }
-    const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
-    return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? '#1B1B24' : '#FFFFFF';
+    const fillLuminance = luminance(hex);
+    const contrastWithDark = (fillLuminance + 0.05) / (luminance(DARK_TEXT.slice(1)) + 0.05);
+    const contrastWithLight = 1.05 / (fillLuminance + 0.05);
+    return contrastWithDark >= contrastWithLight ? DARK_TEXT : LIGHT_TEXT;
 };
 
-const LABEL_FONT_SIZE = 11;
+const LABEL_FONT_SIZE = 12;
 const LABEL_PADDING = 6;
 // Inter at 11px averages about this many pixels per character.
-const CHARACTER_WIDTH = 6.4;
+const CHARACTER_WIDTH = 6.9;
 
 interface PropsI {
     datum?: any;
@@ -105,6 +118,8 @@ interface PropsI {
     getBarLabel?: (datum: any) => string | undefined;
     /** Read by screen readers when the bar has keyboard focus. Bars without it are not focusable. */
     getAriaLabel?: (datum: any) => string;
+    /** Bars greyed out by a search; their labels take the page's text colour. */
+    isDimmed?: (datum: any) => boolean;
     /** The bar Tab lands on; the arrow keys reach the others. */
     isTabStop?: (datum: any) => boolean;
     x?: number;
@@ -158,6 +173,7 @@ export const BarWithTooltip = ({
     getBarLabel,
     getAriaLabel,
     isTabStop: isTabStopFn,
+    isDimmed,
     x = 0,
     y = 0,
     ...rest
@@ -227,7 +243,7 @@ export const BarWithTooltip = ({
                     dy="0.35em"
                     // As a style: the page's font size would win over the SVG attribute.
                     style={{ fontSize: LABEL_FONT_SIZE, fontWeight: 500 }}
-                    fill={readableOn(datum.color)}
+                    fill={isDimmed?.(datum) ? 'var(--chakra-colors-fg)' : readableOn(datum.color)}
                     pointerEvents="none"
                     aria-hidden
                 >

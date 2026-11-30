@@ -1,4 +1,4 @@
-import { Box, Field, Flex, Heading, HStack, Input, InputProps, Text, VisuallyHidden } from '@chakra-ui/react';
+import { Box, Button, Field, Flex, Heading, HStack, Input, InputProps, Text, VisuallyHidden } from '@chakra-ui/react';
 import { forwardRef, ReactNode } from 'react';
 
 interface SettingsSectionProps {
@@ -44,13 +44,27 @@ interface SettingRowProps {
     labelSuffix?: string;
     description?: ReactNode;
     error?: ReactNode;
+    /** The value in effect while the field holds an invalid entry, its unit, and a way to put it back. */
+    savedValue?: string | number;
+    savedUnit?: string;
+    onRestore?: () => void;
     disabled?: boolean;
     /** The control: a switch, or a short input with its unit. */
     children: ReactNode;
 }
 
 /** One setting: what it is on the left, its control on the right. */
-export const SettingRow = ({ label, labelSuffix, description, error, disabled, children }: SettingRowProps) => (
+export const SettingRow = ({
+    label,
+    labelSuffix,
+    description,
+    error,
+    savedValue,
+    savedUnit,
+    onRestore,
+    disabled,
+    children,
+}: SettingRowProps) => (
     <Field.Root
         invalid={!!error}
         disabled={disabled}
@@ -74,7 +88,15 @@ export const SettingRow = ({ label, labelSuffix, description, error, disabled, c
             )}
             {error && (
                 <Field.ErrorText mt={1} display="block" role="alert">
-                    {error}. Not saved: the last valid value is still in use.
+                    {error}. Not saved
+                    {savedValue !== undefined
+                        ? `: ${savedValue}${savedUnit ? ` ${savedUnit}` : ''} is still in use.`
+                        : '.'}
+                    {onRestore && (
+                        <Button variant="outline" size="xs" ml={2} color="fg" onClick={onRestore}>
+                            Restore
+                        </Button>
+                    )}
                 </Field.ErrorText>
             )}
         </Box>

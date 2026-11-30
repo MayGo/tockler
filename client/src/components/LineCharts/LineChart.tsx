@@ -1,4 +1,4 @@
-import { Box, Text } from '@chakra-ui/react';
+import { Box, Heading, Text } from '@chakra-ui/react';
 import { values } from 'lodash';
 import { DateTime } from 'luxon';
 import { ReactNode, useContext } from 'react';
@@ -12,11 +12,13 @@ import {
     VictoryBar,
     VictoryChart,
     VictoryContainer,
+    VictoryGroup,
     VictoryLine,
 } from 'victory';
 import { COLORS, convertDate, TIME_FORMAT_SHORT } from '../../constants';
 import { useChartThemeState } from '../../routes/ChartThemeProvider';
-import { CALENDAR_MODE } from '../../SummaryContext.util';
+import { CALENDAR_MODE, DAY_MONTH_FORMAT } from '../../SummaryContext.util';
+import { BRAND_COLOR } from '../../theme/theme.utils';
 import { RootContext } from '../../RootContext';
 import { SummaryContext } from '../../SummaryContext';
 import { formatDurationCompact } from '../../utils';
@@ -32,22 +34,19 @@ const SPAN_COLOR = '#8A8AA0';
 const LONG_DAY_LABEL_WIDTH = 58;
 
 const formatTime = (d: number) => convertDate(d).toFormat(TIME_FORMAT_SHORT);
-const hourOfDay = (d: number) => {
+const hourOfDay = (d: number | Date) => {
     const m = convertDate(d);
     return m.hour + m.minute / 60;
 };
 
 const getXAxisDay = (d) => convertDate(d.beginDate).startOf('day').valueOf();
 
-const tooltipFor = (d): BarTooltipContent => ({
-    title: convertDate(d.beginDate).toFormat('cccc, d MMMM'),
-    lines: [`Online ${formatDurationCompact(d.online)}`, `${formatTime(d.beginDate)} – ${formatTime(d.endDate)}`],
-});
-
 const Panel = ({ title, description, children }: { title: string; description: string; children: ReactNode }) => (
     <Box as="figure" m={0}>
         <Box as="figcaption" mb={2}>
-            <Text fontWeight="medium">{title}</Text>
+            <Heading as="h2" size="md">
+                {title}
+            </Heading>
             <Text color="fg.muted" textStyle="xs">
                 {description}
             </Text>
@@ -59,6 +58,7 @@ const Panel = ({ title, description, children }: { title: string; description: s
 );
 
 const HOUR_MS = 60 * 60 * 1000;
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** Year view: online hours for each month. */
 const YearChart = () => {
@@ -97,12 +97,15 @@ const YearChart = () => {
                     domainPadding={{ x: [barWidth, barWidth], y: [0, 8] }}
                     containerComponent={<VictoryContainer title="Online hours per month, as bars" />}
                 >
-                    <VictoryAxis dependentAxis tickCount={4} tickFormat={(hours: number) => `${Math.round(hours)} h`} />
+                    <VictoryAxis
+                        dependentAxis
+                        tickCount={4}
+                        crossAxis={false}
+                        tickFormat={(hours: number) => `${Math.round(hours)} h`}
+                    />
                     <VictoryAxis
                         tickValues={months.map((m) => m.month)}
-                        tickFormat={(month: number) =>
-                            DateTime.fromObject({ year: selectedDate.year, month }).toFormat('MMM')
-                        }
+                        tickFormat={(month: number) => MONTH_NAMES[month - 1]}
                         style={{ grid: { strokeWidth: 0 }, ticks: { size: 0 } }}
                     />
                     <VictoryBar
@@ -134,7 +137,7 @@ export const LineChart = () => {
     const { chartTheme } = useChartThemeState();
     const [ref, { width }] = useMeasure();
 
-    const { onlineTimesSummary, selectedDate, selectedMode } = useContext(SummaryContext);
+    const { onlineTimesSummary, logSummary, selectedDate, selectedMode } = useContext(SummaryContext);
     const { workSettings } = useContext(RootContext);
     const { onHoverChange, tooltip } = useBarTooltip();
 
@@ -158,6 +161,16 @@ export const LineChart = () => {
     const chartWidth = width ?? 0;
     const plotWidth = Math.max(chartWidth - padding.left - padding.right, 0);
     const barWidth = Math.min(Math.max((plotWidth / daysInMonth) * 0.6, 3), 22);
+    const tooltipFor = (d): BarTooltipContent => ({
+        title: convertDate(d.beginDate).toFormat('cccc, d MMMM'),
+        lines: [
+            `Online ${formatDurationCompact(d.online)}`,
+            `Tasks ${formatDurationCompact(tasksFor(d))}`,
+            `${formatTime(d.beginDate)} – ${formatTime(d.endDate)}`,
+        ],
+    });
+    const groupBarWidth = Math.max(barWidth / 2, 2);
+    const tasksFor = (d) => logSummary[convertDate(d.beginDate).toFormat(DAY_MONTH_FORMAT)] ?? 0;
     const domainPadding: DomainPaddingPropType = { y: 0, x: [barWidth, barWidth] };
     const xDomain: DomainTuple = [selectedDate.startOf('month').toJSDate(), selectedDate.endOf('month').toJSDate()];
     const dayAxis = (
@@ -181,14 +194,22 @@ export const LineChart = () => {
     };
 
     const onlineDomain: ForAxes<DomainTuple> = { x: xDomain, y: [0, 1] };
-    const spanDomain: ForAxes<DomainTuple> = { x: xDomain, y: [0, 24] };
+    // An hour of room either side of the earliest start and the latest end, on whole hours.
+    const spanStart = Math.max(Math.floor(Math.min(...onlineTimesValues.map((d) => hourOfDay(d.beginDate))) - 1), 0);
+    const spanEnd = Math.min(Math.ceil(Math.max(...onlineTimesValues.map((d) => hourOfDay(d.endDate))) + 1), 24);
+    const spanStep = spanEnd - spanStart > 12 ? 4 : 2;
+    const spanTicks = Array.from(
+        { length: Math.floor((spanEnd - spanStart) / spanStep) + 1 },
+        (_, index) => spanStart + index * spanStep,
+    );
+    const spanDomain: ForAxes<DomainTuple> = { x: xDomain, y: [spanStart, spanEnd] };
 
     return (
         <Box ref={ref} display="grid" gap={5}>
             {tooltip}
             <Panel
-                title="Online time per day"
-                description={`How long the computer was in use each day. The dashed line is your workday length, ${workSettings.hoursToWork} hours.`}
+                title="Online and task time per day"
+                description={`Green is time at the computer, purple is time logged to tasks. The dashed line is your workday length, ${workSettings.hoursToWork} hours.`}
             >
                 <VictoryChart
                     theme={chartTheme}
@@ -222,11 +243,20 @@ export const LineChart = () => {
                             }}
                         />
                     )}
-                    <VictoryBar
-                        {...barProps}
-                        y={(d) => d.online / maxOnline}
-                        style={{ data: { fill: COLORS.green } }}
-                    />
+                    <VictoryGroup offset={groupBarWidth + 1}>
+                        <VictoryBar
+                            {...barProps}
+                            barWidth={groupBarWidth}
+                            y={(d) => d.online / maxOnline}
+                            style={{ data: { fill: COLORS.green } }}
+                        />
+                        <VictoryBar
+                            {...barProps}
+                            barWidth={groupBarWidth}
+                            y={(d) => Math.min(tasksFor(d) / maxOnline, 1)}
+                            style={{ data: { fill: BRAND_COLOR } }}
+                        />
+                    </VictoryGroup>
                 </VictoryChart>
             </Panel>
             <Panel
@@ -245,7 +275,7 @@ export const LineChart = () => {
                 >
                     <VictoryAxis
                         orientation="left"
-                        tickValues={[0, 6, 12, 18, 24]}
+                        tickValues={spanTicks}
                         tickFormat={(hour: number) => `${String(hour).padStart(2, '0')}:00`}
                         dependentAxis
                     />

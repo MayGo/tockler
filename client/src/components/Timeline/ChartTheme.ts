@@ -31,7 +31,7 @@ export const getLabelColor = (isDark, isEnabled) => {
 // *
 const sansSerif = "Inter, -apple-system, system-ui, 'Segoe UI', Helvetica, Arial, sans-serif";
 const letterSpacing = 'normal';
-const fontSize = 11;
+const fontSize = 12;
 // *
 // * Layout
 // *

@@ -13,7 +13,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
 
     return (
         <ChakraSwitch.Root colorPalette="brand" {...rest}>
-            <ChakraSwitch.HiddenInput ref={ref} onChange={onChange} onBlur={onBlur} />
+            <ChakraSwitch.HiddenInput ref={ref} role="switch" onChange={onChange} onBlur={onBlur} />
             <ChakraSwitch.Control>
                 <ChakraSwitch.Thumb />
             </ChakraSwitch.Control>

@@ -198,7 +198,12 @@ export const VisibleRange = memo(() => {
         { type: RangeType.AM, label: 'AM', hint: '00:00 to 12:00', onClick: showAM },
         { type: RangeType.PM, label: 'PM', hint: '12:00 to 24:00', onClick: showPM },
         { type: RangeType.EVENING, label: 'Evening', hint: '17:00 to 24:00', onClick: showEvening },
-        { type: RangeType.HOUR, label: 'Hour', hint: 'One hour from the start of the visible range', onClick: showHour },
+        {
+            type: RangeType.HOUR,
+            label: 'Hour',
+            hint: 'One hour from the start of the visible range',
+            onClick: showHour,
+        },
     ];
 
     return (

@@ -27,8 +27,9 @@ export const Header = ({ children, brandLinkProps, brandLabel = 'Tockler, go to 
         gap={{ base: 2, md: 4 }}
     >
         <Link
+            as={brandLinkProps ? undefined : 'div'}
             {...brandLinkProps}
-            aria-label={brandLabel}
+            aria-label={brandLinkProps ? brandLabel : undefined}
             display="flex"
             alignItems="center"
             gap={2.5}

@@ -1,36 +1,48 @@
 import { Button } from '@chakra-ui/react';
 
 import { Tooltip } from '../ui/tooltip';
-import randomcolor from 'randomcolor';
 import { memo } from 'react';
 import { AiOutlinePlus } from 'react-icons/ai';
+import { ITrackItem } from '../../@types/ITrackItem';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
+import { newTaskColor } from '../../theme/theme.utils';
+
+const NO_ITEMS: ITrackItem[] = [];
 
 export const NewLogButton = memo(() => {
     const visibleTimerange = useStoreState((state) => state.visibleTimerange);
     const selectedTimelineItem = useStoreState((state) => state.selectedTimelineItem);
+    const logItems = useStoreState((state) => state.timeItems[TrackItemType.LogTrackItem]) ?? NO_ITEMS;
 
     const setSelectedTimelineItem = useStoreActions((actions) => actions.setSelectedTimelineItem);
 
     const createNewItem = () => {
         // The visible range, cut off at the current time when it reaches into the future.
         const now = Math.floor(Date.now() / 60_000) * 60_000;
-        const begin = visibleTimerange[0].valueOf();
+        const visibleBegin = visibleTimerange[0].valueOf();
         const visibleEnd = visibleTimerange[1].valueOf();
-        const end = begin < now && visibleEnd > now ? now : visibleEnd;
+        const end = visibleBegin < now && visibleEnd > now ? now : visibleEnd;
+        // Start after the last task already logged in that stretch, so the new one does not overlap it.
+        const lastTaskEnd = Math.max(
+            0,
+            ...logItems
+                .map((item) => item.endDate)
+                .filter((taskEnd) => taskEnd > visibleBegin && taskEnd < end - 60_000),
+        );
+        const begin = Math.max(visibleBegin, lastTaskEnd);
         setSelectedTimelineItem({
             app: '',
             title: '',
             taskName: TrackItemType.LogTrackItem,
-            color: randomcolor(),
+            color: newTaskColor(),
             beginDate: selectedTimelineItem?.beginDate || begin,
             endDate: selectedTimelineItem?.endDate || end,
         });
     };
 
     return (
-        <Tooltip content="Log a task. It starts out covering the visible range, up to the current time.">
+        <Tooltip content="Log a task. It starts out covering the time since the last task in the visible range.">
             <Button onClick={createNewItem}>
                 <AiOutlinePlus />
                 New task

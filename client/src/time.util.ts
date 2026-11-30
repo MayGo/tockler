@@ -81,7 +81,7 @@ export const formatClock = (milliseconds: number): string => {
     const seconds = totalSeconds % 60;
 
     if (hours > 0) {
-        return `${hours}h ${zeroPad(minutes, 2)}m`;
+        return minutes ? `${hours}h ${minutes}m` : `${hours}h`;
     }
     if (minutes > 0) {
         return `${minutes}m`;

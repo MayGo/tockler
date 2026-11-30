@@ -527,7 +527,9 @@ const config = defineConfig({
                 l3: { value: '{radii.lg}' },
             },
             shadows: {
-                sm: { value: { _light: '0 1px 2px 0 rgba(18, 18, 24, 0.06)', _dark: '0 1px 2px 0 rgba(0, 0, 0, 0.4)' } },
+                sm: {
+                    value: { _light: '0 1px 2px 0 rgba(18, 18, 24, 0.06)', _dark: '0 1px 2px 0 rgba(0, 0, 0, 0.4)' },
+                },
                 md: {
                     value: {
                         _light: '0 4px 8px -2px rgba(18, 18, 24, 0.1), 0 2px 4px -2px rgba(18, 18, 24, 0.06)',

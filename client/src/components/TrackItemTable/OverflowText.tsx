@@ -6,6 +6,8 @@ interface IProps extends TextProps {
     value?: string;
     /** Words to mark inside the text. Matching ignores case. */
     highlight?: string;
+    /** Lines the text may take before it is cut off. */
+    lines?: number;
 }
 
 export const OverflowText = ({ children, ...props }: TextProps) => {
@@ -37,10 +39,12 @@ const markWords = (value: string, highlight?: string): ReactNode => {
     );
 };
 
-export const OverflowTextCell = ({ value, highlight }: IProps) => {
+export const OverflowTextCell = ({ value, highlight, lines = 1 }: IProps) => {
     return (
         <Tooltip content={value} disabled={!value}>
-            <Text truncate>{markWords(value ?? '', highlight)}</Text>
+            <Text lineClamp={lines} whiteSpace={lines > 1 ? 'normal' : undefined} minW={0}>
+                {markWords(value ?? '', highlight)}
+            </Text>
         </Tooltip>
     );
 };

@@ -159,11 +159,7 @@ export const Calendar = ({
                     />
                 )}
                 {!isMonthView && (
-                    <CalendarYear
-                        year={year}
-                        dateCellRender={dateCellRender}
-                        onDateClicked={onDateClicked}
-                    />
+                    <CalendarYear year={year} dateCellRender={dateCellRender} onDateClicked={onDateClicked} />
                 )}
             </Box>
         </DatepickerProvider>

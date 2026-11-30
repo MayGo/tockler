@@ -1,17 +1,19 @@
 import { Box, Flex, Tabs, Text } from '@chakra-ui/react';
 import { useRef } from 'react';
+import { TIME_FORMAT_SHORT } from '../../constants';
 import { TrackItemType } from '../../enum/TrackItemType';
+import { useStoreState } from '../../store/easyPeasy';
 import { HEADER_HEIGHT } from '../Header/Header';
 import { TrackItemTable } from './TrackItemTable';
 
 export const TrackItemTabs = () => {
     const resetButtonsRef = useRef(null);
+    const visibleTimerange = useStoreState((state) => state.visibleTimerange);
 
     return (
         <Tabs.Root defaultValue="apps" lazyMount unmountOnExit>
             <Flex
                 alignItems="center"
-                justifyContent="space-between"
                 gap={3}
                 flexWrap="wrap"
                 px={4}
@@ -25,15 +27,15 @@ export const TrackItemTabs = () => {
                 bg="bg"
                 borderTopRadius="lg"
             >
-                <Flex alignItems="center" gap={3}>
-                    <Tabs.List borderBottomWidth={0} mb="-1px">
-                        <Tabs.Trigger value="apps">Apps</Tabs.Trigger>
-                        <Tabs.Trigger value="logs">Tasks</Tabs.Trigger>
-                    </Tabs.List>
-                    <Text textStyle="xs" color="fg.muted" whiteSpace="nowrap">
-                        Visible range
-                    </Text>
-                </Flex>
+                <Tabs.List borderBottomWidth={0} mb="-1px">
+                    <Tabs.Trigger value="apps">Apps</Tabs.Trigger>
+                    <Tabs.Trigger value="logs">Tasks</Tabs.Trigger>
+                </Tabs.List>
+                <Box flex="1" />
+                <Text textStyle="xs" color="fg.muted" whiteSpace="nowrap">
+                    Items in the visible range, {visibleTimerange[0].toFormat(TIME_FORMAT_SHORT)}–
+                    {visibleTimerange[1].toFormat(TIME_FORMAT_SHORT)}
+                </Text>
                 {/* The table renders its actions here, next to the tabs. */}
                 <Box ref={resetButtonsRef} py={1} />
             </Flex>

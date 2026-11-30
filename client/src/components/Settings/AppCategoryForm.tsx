@@ -16,6 +16,7 @@ export const AppCategoryForm = () => {
     const fetchAppSettings = useStoreActions((actions) => actions.fetchAppSettings);
     const setCategoryForApp = useStoreActions((actions) => actions.setCategoryForApp);
     const [query, setQuery] = useState('');
+    const assignedCount = appSettings.filter((app) => app.categoryId).length;
     const { visible, total } = useMemo(() => filterApps(appSettings, query, VISIBLE_APPS), [appSettings, query]);
 
     // CategoryForm, rendered next to this one, loads the categories.
@@ -54,14 +55,10 @@ export const AppCategoryForm = () => {
                             ? 'No apps match.'
                             : visible.length < total
                               ? `Showing ${visible.length} of ${total} apps. Filter to find others.`
-                              : `${total} apps recorded so far`}
+                              : `${assignedCount} of ${total} apps have a category`}
                     </Text>
                 </Box>
-                <InputGroup
-                    w="14rem"
-                    startElement={<AiOutlineSearch />}
-                    startElementProps={{ color: 'fg.muted' }}
-                >
+                <InputGroup w="14rem" startElement={<AiOutlineSearch />} startElementProps={{ color: 'fg.muted' }}>
                     <Input
                         placeholder="Filter apps"
                         aria-label="Filter apps"

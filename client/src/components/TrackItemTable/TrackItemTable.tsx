@@ -1,7 +1,9 @@
-import { Box, Button, IconButton, Text, VisuallyHidden } from '@chakra-ui/react';
+import { Box, Button, Flex, IconButton, Text, VisuallyHidden } from '@chakra-ui/react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ColumnDef } from '@tanstack/react-table';
 import { DateTime } from 'luxon';
-import { LuInfo, LuPencil } from 'react-icons/lu';
+import { LuArrowLeft, LuInfo, LuPencil } from 'react-icons/lu';
+import { FromSearchState, RestoreSearchState } from '../SearchResults/searchReturn';
 import { TIME_FORMAT } from '../../constants';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { useMemo } from 'react';
@@ -81,13 +83,29 @@ export const TrackItemTable = ({ type, resetButtonsRef }) => {
         }
     };
 
+    // Present when this page was opened from a search result.
+    const navigate = useNavigate();
+    const fromSearch = (useLocation().state as FromSearchState | null)?.fromSearch;
+    const backToSearch = () => {
+        const state: RestoreSearchState = { restoreSearch: fromSearch };
+        void navigate('/app/search', { state });
+    };
+
     const footerNote = keyword ? (
-        <Text as="span">
-            Only titles containing “{keyword}”{' '}
-            <Button size="xs" variant="ghost" color="brand.fg" onClick={() => setTitleSearch('')}>
+        <Flex alignItems="center" gap={2} flexWrap="wrap">
+            <Text as="span" minW={0}>
+                Only titles containing “{keyword}”
+            </Text>
+            <Button size="xs" variant="outline" onClick={() => setTitleSearch('')}>
                 Show all
             </Button>
-        </Text>
+            {fromSearch && (
+                <Button size="xs" variant="outline" onClick={backToSearch}>
+                    <LuArrowLeft />
+                    Back to search results
+                </Button>
+            )}
+        </Flex>
     ) : null;
 
     return (
@@ -102,7 +120,14 @@ export const TrackItemTable = ({ type, resetButtonsRef }) => {
                 footerNote={footerNote}
                 extraColumns={editColumn}
                 itemKind={type === TrackItemType.LogTrackItem ? 'task' : 'app'}
-                totalLabels={{ listed: 'Full length of the listed items', all: '' }}
+                totalLabels={{ listed: 'In visible range', all: '' }}
+                countedDuration={(item) =>
+                    Math.max(
+                        0,
+                        Math.min(item.endDate, visibleTimerange[1].toMillis()) -
+                            Math.max(item.beginDate, visibleTimerange[0].toMillis()),
+                    )
+                }
                 customTableButtons={<TrackItemTableButtons {...defaultTableButtonsProps} />}
             />
         </Box>

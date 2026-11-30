@@ -1,7 +1,9 @@
 import { DateTime } from 'luxon';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { SearchOptions } from '../components/SearchResults/SearchOptions';
 import { SearchResults } from '../components/SearchResults/SearchResults';
+import { RestoreSearchState, SearchSnapshot, SearchSnapshotContext } from '../components/SearchResults/searchReturn';
 import { TrackItemType } from '../enum/TrackItemType';
 import { exportFromItems, searchFromItems, SearchResultI } from '../services/trackItem.api';
 import { Box, Button, Flex, Input, InputGroup, Menu, Portal, Text } from '@chakra-ui/react';
@@ -24,22 +26,38 @@ export function SearchPage() {
     const resetButtonsRef = useRef<HTMLDivElement>(null) as React.RefObject<HTMLDivElement>;
     const fetchIdRef = useRef(0);
 
-    const [searchText, setSearchText] = useState('');
-    const [taskName, setTaskName] = useState(TrackItemType.AppTrackItem);
+    // Coming back from the timeline restores the search that was left.
+    const { state } = useLocation();
+    const restored = (state as RestoreSearchState | null)?.restoreSearch;
+
+    const [searchText, setSearchText] = useState(restored?.searchText ?? '');
+    const [taskName, setTaskName] = useState(restored?.taskName ?? TrackItemType.AppTrackItem);
     const [isLoading, setIsLoading] = useState(false);
     const [searchPaging, setSearchPaging] = useState<SearchPagingState>({
         pageSize: 20,
-        pageIndex: 0,
+        pageIndex: restored?.pageIndex ?? 0,
         sortByKey: 'endDate',
         sortByOrder: 'desc',
     });
 
     const [searchResult, setSearchResult] = useState<SearchResultI>({ data: [], total: 0 });
 
-    const [timerange, setTimerange] = useState<DateTime[]>([
-        DateTime.now().startOf('day').minus({ days: 7 }),
-        DateTime.now().endOf('day'),
-    ]);
+    const [timerange, setTimerange] = useState<DateTime[]>(
+        restored
+            ? [DateTime.fromMillis(restored.from), DateTime.fromMillis(restored.to)]
+            : [DateTime.now().startOf('day').minus({ days: 7 }), DateTime.now().endOf('day')],
+    );
+
+    const snapshot = useMemo<SearchSnapshot>(
+        () => ({
+            searchText,
+            taskName,
+            from: timerange[0].toMillis(),
+            to: timerange[1].toMillis(),
+            pageIndex: searchPaging.pageIndex,
+        }),
+        [searchText, taskName, timerange, searchPaging.pageIndex],
+    );
 
     const loadItems = async (searchStr: string) => {
         const fetchId = ++fetchIdRef.current;
@@ -221,27 +239,29 @@ export function SearchPage() {
                         </Text>
                         <Box ref={resetButtonsRef} css={{ '& > div': { padding: 0 } }} />
                     </Flex>
-                    <SearchResults
-                        searchResult={searchResult}
-                        fetchData={fetchData}
-                        pageIndex={searchPaging.pageIndex}
-                        resetButtonsRef={resetButtonsRef}
-                        refreshData={refreshData}
-                        searchText={searchText}
-                        emptyAction={
-                            <Button
-                                variant="outline"
-                                onClick={() =>
-                                    changeTimerange([
-                                        DateTime.now().startOf('day').minus({ years: 1 }),
-                                        DateTime.now().endOf('day'),
-                                    ])
-                                }
-                            >
-                                Search the last year
-                            </Button>
-                        }
-                    />
+                    <SearchSnapshotContext.Provider value={snapshot}>
+                        <SearchResults
+                            searchResult={searchResult}
+                            fetchData={fetchData}
+                            pageIndex={searchPaging.pageIndex}
+                            resetButtonsRef={resetButtonsRef}
+                            refreshData={refreshData}
+                            searchText={searchText}
+                            emptyAction={
+                                <Button
+                                    variant="outline"
+                                    onClick={() =>
+                                        changeTimerange([
+                                            DateTime.now().startOf('day').minus({ years: 1 }),
+                                            DateTime.now().endOf('day'),
+                                        ])
+                                    }
+                                >
+                                    Search the last year
+                                </Button>
+                            }
+                        />
+                    </SearchSnapshotContext.Provider>
                 </CardBox>
             </Flex>
         </form>

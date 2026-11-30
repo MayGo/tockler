@@ -1,7 +1,7 @@
 import { SystemStyleObject } from '@chakra-ui/react';
 
 const cellStyle: SystemStyleObject = {
-    minHeight: '6.25rem',
+    minHeight: '4.5rem',
     width: '100%',
     minWidth: 'unset',
 };

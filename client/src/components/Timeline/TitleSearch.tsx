@@ -35,7 +35,7 @@ export const TitleSearch = memo(() => {
     return (
         <InputGroup
             flex="1 1 10rem"
-            maxW="16rem"
+            maxW={{ base: 'none', lg: '16rem' }}
             startElement={<AiOutlineSearch />}
             startElementProps={{ color: 'fg.muted', fontSize: 'sm' }}
             endElement={
@@ -47,7 +47,7 @@ export const TitleSearch = memo(() => {
             }
         >
             <Input
-                placeholder="Highlight by title"
+                placeholder="Highlight in timeline by title"
                 aria-label="Highlight items by title"
                 value={value}
                 onChange={handleChange}

@@ -47,7 +47,7 @@ export const CategoryForm = () => {
         setIsCreating(true);
         try {
             await createCategory({ name, color: newCategory.color });
-            setNewCategory(EMPTY_CATEGORY);
+            setNewCategory({ name: '', color: nextColor([...categories.map((cat) => cat.color), newCategory.color]) });
         } catch (error) {
             showErrorToast('Could not add category', error);
         } finally {
@@ -164,7 +164,8 @@ export const CategoryForm = () => {
                                                     <>
                                                         <Button
                                                             size="xs"
-                                                            variant="ghost"
+                                                            h={7}
+                                                            variant="outline"
                                                             aria-label={`Edit ${cat.name}`}
                                                             onClick={() => setEditingCategory(cat)}
                                                         >
@@ -172,7 +173,8 @@ export const CategoryForm = () => {
                                                         </Button>
                                                         <ConfirmDeleteButton
                                                             size="xs"
-                                                            variant="ghost"
+                                                            h={7}
+                                                            variant="outline"
                                                             aria-label={`Delete ${cat.name}`}
                                                             title={`Delete “${cat.name}”?`}
                                                             description="Apps in this category go back to having no category. Recorded time is not affected."

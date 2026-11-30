@@ -89,6 +89,7 @@ export const SearchOptions = ({ setTimerange, timerange }) => {
                     startDate={timerange[0].toJSDate()}
                     endDate={timerange[1].toJSDate()}
                     onDatesChange={handleOnDatesChange}
+                    maxBookingDate={new Date()}
                 />
                 <Tooltip content="One day later">
                     <IconButton onClick={goForwardOneDay} variant="outline" aria-label="Next day">
@@ -101,17 +102,17 @@ export const SearchOptions = ({ setTimerange, timerange }) => {
                     Last
                 </Text>
                 <ButtonGroup attached variant="outline">
-                {ranges.map(({ value, label }) => (
-                    <Button
-                        key={value}
-                        onClick={() => selectRange(value)}
-                        variant={localRange === value ? 'subtle' : 'outline'}
-                        aria-pressed={localRange === value}
-                        zIndex={localRange === value ? 1 : undefined}
-                    >
-                        {label}
-                    </Button>
-                ))}
+                    {ranges.map(({ value, label }) => (
+                        <Button
+                            key={value}
+                            onClick={() => selectRange(value)}
+                            variant={localRange === value ? 'subtle' : 'outline'}
+                            aria-pressed={localRange === value}
+                            zIndex={localRange === value ? 1 : undefined}
+                        >
+                            {label}
+                        </Button>
+                    ))}
                 </ButtonGroup>
             </HStack>
         </Flex>

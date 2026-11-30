@@ -53,7 +53,7 @@ export const TrackItemTablePager = ({
                     Page
                 </Text>
                 <NumberInput.Root
-                    w="4.5rem"
+                    w="3.5rem"
                     size="sm"
                     min={1}
                     max={lastPage}
@@ -65,10 +65,6 @@ export const TrackItemTablePager = ({
                     value={String(pageIndex + 1)}
                 >
                     <NumberInput.Input aria-label={`Page, ${pageIndex + 1} of ${lastPage}`} />
-                    <NumberInput.Control>
-                        <NumberInput.IncrementTrigger />
-                        <NumberInput.DecrementTrigger />
-                    </NumberInput.Control>
                 </NumberInput.Root>
                 <Text color="fg.muted" whiteSpace="nowrap">
                     of {lastPage}

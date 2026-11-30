@@ -1,7 +1,7 @@
 import { Box, Flex, Text } from '@chakra-ui/react';
 import { useColorModeValue } from '../ui/color-mode';
+import { COLORS } from '../../constants';
 import { shortTime } from '../../time.util';
-
 
 export const ChartCircles = ({ width, innerWidth, onlineTimeMs, lastSessionMs, currentSession }) => {
     const mainTextColor = 'fg.muted';
@@ -65,10 +65,10 @@ export const ChartCircles = ({ width, innerWidth, onlineTimeMs, lastSessionMs, c
                 flexDirection="column"
             >
                 <Flex alignItems="center" justifyContent="center" gap={1.5} textStyle="xs" color={mainTextColor}>
-                    <Box w="8px" h="8px" borderRadius="2px" bg="#7ed321" aria-hidden />
+                    <Box w="8px" h="8px" borderRadius="2px" bg={COLORS.green} aria-hidden />
                     Online today
                 </Flex>
-                <Text fontSize="2xl" lineHeight="1.2" fontWeight="semibold" letterSpacing="-0.02em" color="fg">
+                <Text fontSize="xl" lineHeight="1.2" fontWeight="semibold" letterSpacing="-0.02em" color="fg">
                     {onlineTimeMs}
                 </Text>
                 <Flex alignItems="center" justifyContent="center" gap={1.5} textStyle="xs" color={mainTextColor} mt={1}>

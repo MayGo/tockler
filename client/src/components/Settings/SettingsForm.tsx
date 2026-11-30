@@ -1,4 +1,4 @@
-import { Box, chakra, Flex, Heading, Text, VStack } from '@chakra-ui/react';
+import { Box, chakra, Flex, Text, VStack } from '@chakra-ui/react';
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import '../../types/electron-bridge';
@@ -57,7 +57,9 @@ const useCurrentSection = () => {
                 const top = document.getElementById(id)?.getBoundingClientRect().top;
                 return top !== undefined && top <= line;
             });
-            setCurrent(reachedEnd ? SECTIONS[SECTIONS.length - 1].id : (passed[passed.length - 1]?.id ?? SECTIONS[0].id));
+            setCurrent(
+                reachedEnd ? SECTIONS[SECTIONS.length - 1].id : (passed[passed.length - 1]?.id ?? SECTIONS[0].id),
+            );
         };
         update();
         window.addEventListener('scroll', update, { passive: true });
@@ -132,14 +134,9 @@ export const SettingsForm = () => {
                     </Box>
                 </Box>
                 <VStack gap={8} alignItems="stretch" flex="1" minW={0} maxW="48rem" pb={12}>
-                    <Box px={1} mb={-3}>
-                        <Heading as="p" size="lg" aria-hidden>
-                            Settings
-                        </Heading>
-                        <Text color="fg.muted" mt={0.5}>
-                            Changes are saved as you make them.
-                        </Text>
-                    </Box>
+                    <Text color="fg.muted" px={1} mb={-4}>
+                        Changes are saved as you make them.
+                    </Text>
                     <AppForm />
                     <WorkForm />
                     <DataForm />

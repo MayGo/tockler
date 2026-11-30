@@ -75,7 +75,7 @@ export function DayBox({ day, date, onDateClicked, children, srPrefix, srSuffix,
             disabled={disabledDate}
             aria-current={isToday ? 'date' : undefined}
         >
-            <Box px={3} pt={2}>
+            <Box px={{ base: 2, lg: 3 }} pt={2}>
                 {srPrefix && <VisuallyHidden>{srPrefix} </VisuallyHidden>}
                 <Text
                     as="span"

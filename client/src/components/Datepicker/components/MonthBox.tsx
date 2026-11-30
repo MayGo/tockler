@@ -76,13 +76,9 @@ export function MonthBox({ month, date, onDateClicked, children, srPrefix, srSuf
             disabled={disabledDate}
             aria-current={isToday ? 'date' : undefined}
         >
-            <Box px={3} pt={2}>
+            <Box px={{ base: 2, lg: 3 }} pt={2}>
                 {srPrefix && <VisuallyHidden>{srPrefix} </VisuallyHidden>}
-                <Text
-                    as="span"
-                    fontWeight="semibold"
-                    color={isToday ? 'brand.fg' : undefined}
-                >
+                <Text as="span" fontWeight="semibold" color={isToday ? 'brand.fg' : undefined}>
                     {month}
                 </Text>
             </Box>

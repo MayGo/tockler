@@ -35,7 +35,7 @@ export const CardBox = ({ title, subtitle, children, extra, p = 4, divider, ...r
                 minH={divider ? 12 : undefined}
             >
                 <Flex alignItems="baseline" gap={2} minW={0}>
-                    <Heading as="h2" size="sm">
+                    <Heading as="h2" size="md">
                         {title}
                     </Heading>
                     {subtitle && (

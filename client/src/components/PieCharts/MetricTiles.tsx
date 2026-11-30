@@ -43,10 +43,10 @@ export const MetricTiles = memo(() => {
     const sleepItem: ITrackItem | undefined = maxBy(onlineItems, (c: ITrackItem) => c.endDate);
 
     const clock = (ms: number) => (ms > 0 ? <MakeUnitSmaller>{formatClock(ms)}</MakeUnitSmaller> : NO_VALUE);
-    const inView = (ms: number, total: number) => (total > 0 ? `${formatClock(ms)} in visible range` : undefined);
+    const inView = (ms: number, total: number) => (total > 0 ? `${formatClock(ms)} in view` : undefined);
 
     return (
-        <Flex as="dl" gap={{ base: 5, lg: 8 }} flexWrap="wrap" alignItems="flex-start" m={0}>
+        <Flex as="dl" columnGap={6} rowGap={1} flexWrap="wrap" alignItems="baseline" m={0}>
             <Metric title="Online" value={clock(onlineTotal)} detail={inView(onlineTotalVisible, onlineTotal)} />
             <Metric title="Tasks" value={clock(tasksTotal)} detail={inView(tasksTotalVisible, tasksTotal)} />
             {keyword && (

@@ -5,8 +5,9 @@ import { TrackItemTableFeatures } from './trackItemTableFeatures';
 import { CloseIcon, SearchIcon } from '../ui/icons';
 
 const PLACEHOLDERS: Record<string, string> = {
-    title: 'Filter titles',
-    url: 'Filter URLs',
+    Title: 'Filter window titles',
+    Description: 'Filter descriptions',
+    URL: 'Filter URLs',
 };
 
 export function TextColumnFilter({ column }: { column: Column<TrackItemTableFeatures, ITrackItem> }) {
@@ -36,7 +37,7 @@ export function TextColumnFilter({ column }: { column: Column<TrackItemTableFeat
                 value={value}
                 onChange={(e) => column.setFilterValue(e.target.value)}
                 onKeyDown={(e) => e.key === 'Escape' && column.setFilterValue(undefined)}
-                placeholder={PLACEHOLDERS[column.id] ?? 'Filter'}
+                placeholder={PLACEHOLDERS[String(column.columnDef.header)] ?? 'Filter'}
                 aria-label={`Filter ${column.id}`}
                 borderRadius="md"
                 fontWeight="normal"

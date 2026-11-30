@@ -28,6 +28,9 @@ export const formatDurationInternal = (dur: number) => {
 /** A duration for totals: seconds are dropped once there is an hour ("158h 1m", "45m 40s"). */
 export const formatDurationCompact = (dur: number) => {
     const { hours, minutes } = splitDuration(dur);
+    if (!dur) {
+        return '0m';
+    }
     if (hours === 0) {
         return formatDurationInternal(dur);
     }

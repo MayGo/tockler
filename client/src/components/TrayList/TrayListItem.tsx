@@ -29,7 +29,7 @@ export function TrayListItemPlain({
 }) {
     const { totalDuration, title, app, color } = item;
     return (
-        <HStack as="li" alignItems="center" gap={3} px={4} py={2.5} _hover={{ bg: 'bg.subtle' }}>
+        <HStack as="li" alignItems="center" gap={3} px={4} py={1.5} _hover={{ bg: 'bg.subtle' }}>
             <Box bg={color} w="10px" h="10px" flexShrink={0} borderRadius="2px" aria-hidden />
             <Box flex={1} minWidth="0">
                 <HStack gap={2} minWidth="0">

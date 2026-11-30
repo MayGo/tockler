@@ -107,7 +107,7 @@ export const AnalyserForm = () => {
                                 <AiOutlinePlus />
                                 Add pattern
                             </Button>
-                            <Button onClick={setDefaults} variant="ghost">
+                            <Button onClick={setDefaults} variant="outline">
                                 Add sample patterns
                             </Button>
                         </HStack>

@@ -3,8 +3,8 @@ import { IconButton, VisuallyHidden } from '@chakra-ui/react';
 import { Tooltip } from '../ui/tooltip';
 import { ColumnDef } from '@tanstack/react-table';
 import { DateTime } from 'luxon';
-import { memo } from 'react';
-import { LuArrowUpRight } from 'react-icons/lu';
+import { memo, useContext } from 'react';
+import { AiOutlineBars } from 'react-icons/ai';
 import { useNavigate } from 'react-router-dom';
 
 import { ITrackItem } from '../../@types/ITrackItem';
@@ -14,6 +14,7 @@ import { ItemsTable } from '../TrackItemTable/ItemsTable';
 import { defaultTableButtonsProps } from '../TrackItemTable/TrackItemTable.utils';
 import { TrackItemTableFeatures } from '../TrackItemTable/trackItemTableFeatures';
 import { SearchDeleteButtons } from './SearchDeleteButtons';
+import { FromSearchState, SearchSnapshotContext } from './searchReturn';
 
 const ActionCell = ({ cell }) => {
     const { beginDate, endDate, title } = cell.row.original;
@@ -24,6 +25,7 @@ const ActionCell = ({ cell }) => {
     const setTitleSearch = useStoreActions((state) => state.setTitleSearch);
 
     const navigate = useNavigate();
+    const searchSnapshot = useContext(SearchSnapshotContext);
 
     const goToTimelinePage = (record) => {
         const beginDateTime = DateTime.fromMillis(record.beginDate);
@@ -35,7 +37,8 @@ const ActionCell = ({ cell }) => {
         // Live view would move the range back to now, and the highlight shows which item was opened.
         setLiveView(false);
         setTitleSearch(record.title ?? '');
-        void navigate('/app/timeline');
+        const state: FromSearchState = { fromSearch: searchSnapshot ?? undefined };
+        void navigate('/app/timeline', { state });
     };
 
     return (
@@ -51,7 +54,7 @@ const ActionCell = ({ cell }) => {
                 aria-label="Show on timeline"
                 onClick={() => goToTimelinePage({ beginDate, endDate, title })}
             >
-                <LuArrowUpRight />
+                <AiOutlineBars />
             </IconButton>
         </Tooltip>
     );

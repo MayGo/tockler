@@ -6,7 +6,7 @@ import { sumAppObject, SumItem } from './PieCharts/MetricTiles.utils';
 import { filterItems } from './Timeline/timeline.utils';
 
 import { TrackItemType } from '../enum/TrackItemType';
-import { shortTime } from '../time.util';
+import { formatDurationCompact } from '../utils';
 
 export const TaskList = () => {
     const timeItems = useStoreState((state) => state.timeItems);
@@ -26,6 +26,8 @@ export const TaskList = () => {
                 color: b[0].color,
             } as SumItem);
         })
+        // Longest first, like App usage beside it.
+        .orderBy('timeDiffInMs', 'desc')
         .valueOf();
 
     if (data.length === 0) {
@@ -43,7 +45,7 @@ export const TaskList = () => {
                     <Text flex="1" minW={0} truncate color="fg.muted" title={title}>
                         {title}
                     </Text>
-                    <Text whiteSpace="nowrap">{shortTime(timeDiffInMs)}</Text>
+                    <Text whiteSpace="nowrap">{formatDurationCompact(timeDiffInMs)}</Text>
                 </Flex>
             ))}
         </Box>

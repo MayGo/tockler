@@ -1,4 +1,4 @@
-import { Box, Button, HStack, Text, VStack } from '@chakra-ui/react';
+import { Box, Button, HStack, Text, VisuallyHidden, VStack } from '@chakra-ui/react';
 import { useColorModeValue } from '../ui/color-mode';
 import { DateTime } from 'luxon';
 import { useContext, useEffect, useState } from 'react';
@@ -52,8 +52,8 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
         }
     }, [items, minBreakTime]);
 
-    const width = 204;
-    const innerWidth = 156;
+    const width = 188;
+    const innerWidth = 144;
     // The session arc sits inside the ring; its box is centred on the dial under the top label.
     const ringOffset = (width - innerWidth) / 2;
     const [startDate, firstQuarter, secondQuarter, thirdQuarter, endDate] = getQuarters(DateTime.now(), mode);
@@ -81,11 +81,19 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
     // The dial as text, for screen readers.
     const onlinePeriods = pieData
         .filter((item) => item.color && item.color !== 'transparent' && item.endDate > item.beginDate)
-        .map((item) => `${hourLabel(DateTime.fromMillis(item.beginDate))} to ${hourLabel(DateTime.fromMillis(item.endDate))}`)
+        .map(
+            (item) =>
+                `${hourLabel(DateTime.fromMillis(item.beginDate))} to ${hourLabel(DateTime.fromMillis(item.endDate))}`,
+        )
         .join(', ');
 
     return (
         <VStack position="relative" gap={`${STACK_GAP}px`}>
+            {/* The dial as a list, for screen readers. */}
+            <VisuallyHidden>
+                <h2>Online periods on the dial</h2>
+                <p>{onlinePeriods || 'No online time in this period.'}</p>
+            </VisuallyHidden>
             <QuarterLabel>{hourLabel(startDate)}</QuarterLabel>
 
             <HStack>

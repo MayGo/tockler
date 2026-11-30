@@ -19,7 +19,12 @@ const SkipLink = chakra('a', {
         color: 'white',
         fontWeight: 'medium',
         transform: 'translateY(-200%)',
-        _focusVisible: { transform: 'none', outline: '2px solid', outlineColor: 'brand.focusRing', outlineOffset: '2px' },
+        _focusVisible: {
+            transform: 'none',
+            outline: '2px solid',
+            outlineColor: 'brand.focusRing',
+            outlineOffset: '2px',
+        },
     },
 });
 

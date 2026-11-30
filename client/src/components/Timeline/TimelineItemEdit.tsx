@@ -32,6 +32,8 @@ const ReadOnlyRow = ({ label, value }: { label: string; value: string }) => (
     </>
 );
 
+const NO_ITEMS: ITrackItem[] = [];
+
 type ColorScope = 'ONLY_THIS' | 'NEW_ITEMS' | 'ALL_ITEMS';
 
 const COLOR_SCOPE_ONLY_THIS: ColorScope = 'ONLY_THIS';
@@ -40,6 +42,7 @@ export const TimelineItemEdit = memo(() => {
     const selectedTimelineItem = useStoreState((state) => state.selectedTimelineItem);
     const setSelectedTimelineItem = useStoreActions((actions) => actions.setSelectedTimelineItem);
     const fetchTimerange = useStoreActions((actions) => actions.fetchTimerange);
+    const logItems = useStoreState((state) => state.timeItems[TrackItemType.LogTrackItem]) ?? NO_ITEMS;
     const showError = (title: string, error: unknown) =>
         toaster.create({
             title,
@@ -221,6 +224,12 @@ export const TimelineItemEdit = memo(() => {
     const heading = isCreating ? 'New task' : readOnly ? `${typeLabel} item` : 'Edit task';
     const durationText = `Duration ${formatDurationInternal(Math.max(trackItem.endDate - trackItem.beginDate, 0))}`;
     const endsInFuture = trackItem.endDate > Date.now() + 60_000;
+    const overlapping = readOnly
+        ? undefined
+        : logItems.find(
+              (item) =>
+                  item.id !== trackItem.id && item.beginDate < trackItem.endDate && item.endDate > trackItem.beginDate,
+          );
 
     return (
         <Box>
@@ -296,6 +305,12 @@ export const TimelineItemEdit = memo(() => {
                                 {durationText}
                                 {endsInFuture ? '. The end time is later than now.' : ''}
                                 {'. Drag the bar’s edges in the chart to adjust the times.'}
+                            </Text>
+                        )}
+                        {!isInvalidRange && overlapping && (
+                            <Text color="fg.muted" textStyle="xs" mt={-2} role="status">
+                                Overlaps “{overlapping.app}” ({formatTime(overlapping.beginDate, TIME_FORMAT_SHORT)}–
+                                {formatTime(overlapping.endDate, TIME_FORMAT_SHORT)}). Both are kept if you save.
                             </Text>
                         )}
                         <Field.Root>

@@ -1,25 +1,25 @@
-import { Box, Text } from '@chakra-ui/react';
+import { Flex, Text } from '@chakra-ui/react';
 import { ReactNode } from 'react';
 
 interface MetricProps {
     title: string;
     value: ReactNode;
-    /** A second, quieter figure under the main one. */
+    /** A second, quieter figure after the main one. */
     detail?: ReactNode;
 }
 
 export const Metric = ({ title, value, detail }: MetricProps) => (
-    <Box minW={0}>
-        <Text as="dt" textStyle="xs" color="fg.muted" whiteSpace="nowrap">
+    <Flex alignItems="baseline" gap={1.5} minW={0} whiteSpace="nowrap">
+        <Text as="dt" color="fg.muted">
             {title}
         </Text>
-        <Text as="dd" textStyle="lg" fontWeight="semibold" letterSpacing="-0.01em" whiteSpace="nowrap">
+        <Text as="dd" m={0} textStyle="md" fontWeight="semibold" letterSpacing="-0.01em">
             {value}
         </Text>
         {detail && (
-            <Text as="dd" textStyle="xs" color="fg.muted" whiteSpace="nowrap">
+            <Text as="dd" m={0} textStyle="xs" color="fg.muted">
                 {detail}
             </Text>
         )}
-    </Box>
+    </Flex>
 );

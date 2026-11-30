@@ -1,0 +1,22 @@
+import { createContext } from 'react';
+
+/** What the Search page shows, in a form that can ride along in the router's navigation state. */
+export interface SearchSnapshot {
+    searchText: string;
+    taskName: string;
+    from: number;
+    to: number;
+    pageIndex: number;
+}
+
+/** The current search, for the row action that opens a result on the timeline and must be able to come back. */
+export const SearchSnapshotContext = createContext<SearchSnapshot | null>(null);
+
+/** Router state keys: the snapshot travels to the timeline and back under these names. */
+export interface FromSearchState {
+    fromSearch?: SearchSnapshot;
+}
+
+export interface RestoreSearchState {
+    restoreSearch?: SearchSnapshot;
+}

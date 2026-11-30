@@ -130,7 +130,7 @@ describe('SearchPage Component', () => {
             searchStr: 'test search',
             sumTotal: true,
             paging: {
-                limit: 10,
+                limit: 20,
                 offset: 0,
                 sortByKey: 'endDate',
                 sortByOrder: 'desc',
@@ -190,7 +190,7 @@ describe('SearchPage Component', () => {
             taskName: 'LogTrackItem',
             searchStr: '',
             sumTotal: true,
-            paging: { limit: 10, offset: 0, sortByKey: 'endDate', sortByOrder: 'desc' },
+            paging: { limit: 20, offset: 0, sortByKey: 'endDate', sortByOrder: 'desc' },
         });
     });
 
@@ -213,7 +213,7 @@ describe('SearchPage Component', () => {
             taskName: 'AppTrackItem',
             searchStr: '',
             sumTotal: true,
-            paging: { limit: 10, offset: 0, sortByKey: 'endDate', sortByOrder: 'desc' },
+            paging: { limit: 20, offset: 0, sortByKey: 'endDate', sortByOrder: 'desc' },
         });
     });
 
@@ -239,7 +239,7 @@ describe('SearchPage Component', () => {
             taskName: 'AppTrackItem',
             searchStr: '',
             sumTotal: true,
-            paging: { limit: 10, offset: 0, sortByKey: 'beginDate', sortByOrder: 'desc' },
+            paging: { limit: 20, offset: 0, sortByKey: 'beginDate', sortByOrder: 'desc' },
         });
     });
 });
