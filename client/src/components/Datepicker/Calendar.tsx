@@ -81,7 +81,6 @@ export const Calendar = ({
 
     const isMonthView = selectedMode === CALENDAR_MODE.MONTH;
 
-    const showsToday = selectedDate.hasSame(DateTime.now(), isMonthView ? 'month' : 'year');
     const goToToday = () => {
         const today = DateTime.now();
         setSelectedDate(today);
@@ -118,12 +117,7 @@ export const Calendar = ({
                                 <AiOutlineRight />
                             </IconButton>
                         </Tooltip>
-                        <Button
-                            variant={showsToday ? 'subtle' : 'outline'}
-                            ml={1.5}
-                            onClick={goToToday}
-                            aria-pressed={showsToday}
-                        >
+                        <Button variant="outline" ml={1.5} onClick={goToToday}>
                             {isMonthView ? 'This month' : 'This year'}
                         </Button>
                     </HStack>

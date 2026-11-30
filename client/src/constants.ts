@@ -24,4 +24,13 @@ export const convertDate = (d: Date | number | DateTime): DateTime => {
 };
 
 // The colour of time online, the same wherever it is drawn: timeline status, summary and tray.
-export const COLORS = { green: '#7ed321' };
+// Online time: a green that passes 3:1 against the light theme's surfaces.
+export const COLORS = { green: '#4C9A2A' };
+
+// The colour the app stores for online time by default. It is too pale on white, so it is drawn as the green
+// above. A colour the user picked for online time is anything else, and is drawn as picked.
+const STORED_ONLINE_DEFAULT = '#7ed321';
+
+/** The colour to draw a stored item colour in. */
+export const displayColor = (stored: string | undefined) =>
+    stored?.toLowerCase() === STORED_ONLINE_DEFAULT ? COLORS.green : (stored ?? '');

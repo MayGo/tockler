@@ -1,6 +1,7 @@
 import { Box, Button, Flex, Text } from '@chakra-ui/react';
 import { memo, useEffect, useRef } from 'react';
 import { ITrackItem } from '../../@types/ITrackItem';
+import { COLORS, displayColor } from '../../constants';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { Loader } from './Loader';
@@ -23,7 +24,7 @@ const ROWS = [
 
 // The Status row's colours.
 const STATUS_KEY = [
-    { app: 'ONLINE', label: 'Online', color: '#7ed321' },
+    { app: 'ONLINE', label: 'Online', color: COLORS.green },
     { app: 'IDLE', label: 'Idle', color: '#f5a623' },
     { app: 'OFFLINE', label: 'Offline', color: '#f31b1b' },
 ];
@@ -58,7 +59,8 @@ const useStatusKey = () => {
     const statusItems = useStoreState((state) => state.timeItems[TrackItemType.StatusTrackItem]) ?? NO_ITEMS;
     return STATUS_KEY.map((entry) => ({
         ...entry,
-        color: statusItems.find((item) => item.app === entry.app)?.color ?? entry.color,
+        // The colour the user's status items carry, drawn the same way as in the chart.
+        color: displayColor(statusItems.find((item) => item.app === entry.app)?.color) || entry.color,
     }));
 };
 
@@ -161,7 +163,7 @@ export const Timeline = memo(() => {
                             Nothing was recorded on {timerange[0].toFormat('cccc, d MMMM')}
                         </Text>
                         <Text color="fg.muted" textAlign="center" mt={-2}>
-                            Tockler was not running, or the computer was off.
+                            Tockler may not have been running, or the computer was off.
                         </Text>
                         <Button onClick={createNewTask}>Log a task for this day</Button>
                     </Flex>

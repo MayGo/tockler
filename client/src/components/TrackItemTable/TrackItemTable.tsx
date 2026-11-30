@@ -1,7 +1,7 @@
 import { Box, Button, Flex, IconButton, Text, VisuallyHidden } from '@chakra-ui/react';
 import { ColumnDef } from '@tanstack/react-table';
 import { DateTime } from 'luxon';
-import { LuPencil } from 'react-icons/lu';
+import { LuInfo, LuPencil } from 'react-icons/lu';
 import { TIME_FORMAT } from '../../constants';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { useMemo } from 'react';
@@ -44,7 +44,7 @@ const EditCell = ({ row }) => {
                 aria-label={`${isTask ? 'Edit' : 'Details of'} ${item.app}, ${item.title || 'no title'}, ${DateTime.fromMillis(item.beginDate).toFormat(TIME_FORMAT)}`}
                 onClick={() => setSelectedTimelineItem(item)}
             >
-                <LuPencil />
+                {isTask ? <LuPencil /> : <LuInfo />}
             </IconButton>
         </Tooltip>
     );
@@ -96,7 +96,7 @@ export const TrackItemTable = ({ type, resetButtonsRef }) => {
     const footerNote = keyword ? (
         <Flex alignItems="center" gap={2} flexWrap="wrap">
             <Text as="span" minW={0}>
-                Only titles containing “{keyword}”
+                Only titles containing “{keyword}”: {data.length} of {visibleItems.length} in view
             </Text>
             <Button variant="outline" onClick={() => setTitleSearch('')}>
                 Show all

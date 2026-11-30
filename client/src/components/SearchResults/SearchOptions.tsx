@@ -6,9 +6,6 @@ import { AiOutlineLeft, AiOutlineRight } from 'react-icons/ai';
 import { Logger } from '../../logger';
 import { DateRangeInput } from '../Datepicker';
 
-const getDayBefore = (d: DateTime) => d.minus({ days: 1 });
-const getDayAfter = (d: DateTime) => d.plus({ days: 1 });
-
 enum RANGE_OPTIONS {
     WEEK,
     MONTH,
@@ -45,16 +42,16 @@ export const SearchOptions = ({ setTimerange, timerange }) => {
 
     const selectRange = (range: RANGE_OPTIONS) => setTimerange(rangeEndingToday(range));
 
+    // The arrows step by the length of the range: a week moves a week, a single day a day.
+    const rangeDays = Math.max(1, Math.round(timerange[1].diff(timerange[0]).as('days')));
+    const stepLabel = rangeDays === 1 ? 'one day' : `${rangeDays} days`;
+
     const goBackOneDay = () => {
-        const beginDate = getDayBefore(timerange[0]);
-        const endDate = getDayBefore(timerange[1]);
-        setTimerange([beginDate, endDate]);
+        setTimerange([timerange[0].minus({ days: rangeDays }), timerange[1].minus({ days: rangeDays })]);
     };
 
     const goForwardOneDay = () => {
-        const beginDate = getDayAfter(timerange[0]);
-        const endDate = getDayAfter(timerange[1]);
-        setTimerange([beginDate, endDate]);
+        setTimerange([timerange[0].plus({ days: rangeDays }), timerange[1].plus({ days: rangeDays })]);
     };
 
     const handleOnDatesChange = (data: OnDatesChangeProps) => {
@@ -80,8 +77,12 @@ export const SearchOptions = ({ setTimerange, timerange }) => {
     return (
         <Flex alignItems="center" gap={2} flexWrap="wrap" role="group" aria-label="Date range">
             <HStack gap={1.5}>
-                <Tooltip content="Move the range one day earlier">
-                    <IconButton onClick={goBackOneDay} variant="outline" aria-label="Move the range one day earlier">
+                <Tooltip content={`Move the range ${stepLabel} earlier`}>
+                    <IconButton
+                        onClick={goBackOneDay}
+                        variant="outline"
+                        aria-label={`Move the range ${stepLabel} earlier`}
+                    >
                         <AiOutlineLeft />
                     </IconButton>
                 </Tooltip>
@@ -91,8 +92,12 @@ export const SearchOptions = ({ setTimerange, timerange }) => {
                     onDatesChange={handleOnDatesChange}
                     maxBookingDate={new Date()}
                 />
-                <Tooltip content="Move the range one day later">
-                    <IconButton onClick={goForwardOneDay} variant="outline" aria-label="Move the range one day later">
+                <Tooltip content={`Move the range ${stepLabel} later`}>
+                    <IconButton
+                        onClick={goForwardOneDay}
+                        variant="outline"
+                        aria-label={`Move the range ${stepLabel} later`}
+                    >
                         <AiOutlineRight />
                     </IconButton>
                 </Tooltip>

@@ -194,7 +194,7 @@ export const ItemsTable = ({
                         <OverflowTextCell value={info.getValue() as string} />
                     </Flex>
                 ),
-                size: isCompact ? 184 : 200,
+                size: isCompact ? 160 : 200,
                 minSize: 120,
                 maxSize: 200,
             },
@@ -246,7 +246,22 @@ export const ItemsTable = ({
                 // Sort by the number of milliseconds, not by the formatted text.
                 accessorFn: (record: ITrackItem) => record.endDate - record.beginDate,
                 // The formatter drops sub-second remainders, leaving very short items blank.
-                cell: ({ row }) => diffAndFormatShort(row.original.beginDate, row.original.endDate) || '<1s',
+                cell: ({ row }) => {
+                    const { beginDate, endDate } = row.original;
+                    const full = diffAndFormatShort(beginDate, endDate) || '<1s';
+                    const counted = countedDuration?.(row.original);
+                    // An item that runs past the listed range also says how much of it falls inside.
+                    return counted !== undefined && endDate - beginDate - counted >= 1000 ? (
+                        <>
+                            {full}
+                            <Text as="span" display="block" textStyle="xs" color="fg.muted">
+                                {formatDurationCompact(counted)} in view
+                            </Text>
+                        </>
+                    ) : (
+                        full
+                    );
+                },
                 enableColumnFilter: false,
                 enableSorting: !manualSortBy,
                 meta: { align: 'right' },
@@ -280,7 +295,10 @@ export const ItemsTable = ({
                                       title={`${format(beginDate, DATE_TIME_DISPLAY_FORMAT)} – ${format(endDate, TIME_FORMAT)}`}
                                   >
                                       {day}
-                                      {format(beginDate, 'HH:mm')}–{format(endDate, 'HH:mm')}
+                                      {/* Within one minute, the seconds are what tells the two ends apart. */}
+                                      {format(beginDate, 'HH:mm') === format(endDate, 'HH:mm')
+                                          ? `${format(beginDate, 'HH:mm:ss')}–${format(endDate, 'mm:ss')}`
+                                          : `${format(beginDate, 'HH:mm')}–${format(endDate, 'HH:mm')}`}
                                   </span>
                               );
                           },
@@ -290,7 +308,18 @@ export const ItemsTable = ({
                       }
                     : column,
             );
-    }, [extraColumns, dateToValue, manualSortBy, isSearchTable, isOneDay, hasUrls, highlightText, isCompact, names]);
+    }, [
+        extraColumns,
+        dateToValue,
+        manualSortBy,
+        isSearchTable,
+        isOneDay,
+        hasUrls,
+        highlightText,
+        isCompact,
+        names,
+        countedDuration,
+    ]);
 
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
     const [sorting, setSorting] = useState<SortingState>(defaultSorting);

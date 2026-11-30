@@ -38,7 +38,7 @@ const hourOfDay = (d: number | Date) => {
 
 const getXAxisDay = (d) => convertDate(d.beginDate).startOf('day').valueOf();
 
-const ONLINE_EDGE = '#4b7e14';
+const ONLINE_EDGE = '#2F6A17';
 const onlineStyle = { data: { fill: COLORS.green, stroke: ONLINE_EDGE, strokeWidth: 1 } };
 const tasksStyle = { data: { fill: BRAND_COLOR, stroke: '#5536C0', strokeWidth: 1 } };
 

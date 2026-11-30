@@ -2,6 +2,7 @@ import { DateTime } from 'luxon';
 import { containsAllWords } from '../TrackItemTable/TrackItemTable.utils';
 import { CallbackArgs, NumberOrCallback, StringOrCallback } from 'victory';
 import { ITrackItem } from '../../@types/ITrackItem';
+import { displayColor } from '../../constants';
 
 export const normalizeKeyword = (keyword: string) => keyword.trim().toLowerCase();
 
@@ -63,8 +64,10 @@ const statusFill = (datum: StatusDatum) => {
     if (isOffline(datum)) {
         return 'transparent';
     }
-    return datum?.color ?? '';
+    return displayColor(datum?.color);
 };
+
+const statusEdge = (datum: StatusDatum, fallback: string) => displayColor(datum?.color) || fallback;
 
 /** The colour moved 40% of the way to black: an edge that separates a light bar from a light background. */
 const darken = (color: string) => {
@@ -105,8 +108,8 @@ export const titleHighlightBarStyle = (keyword: string, { isDark, stroke, stroke
                 ? HIGHLIGHT_STROKE[theme]
                 : isStatusItem(args)
                   ? theme === 'dark'
-                      ? (args.datum?.color ?? stroke)
-                      : darken(args.datum?.color ?? stroke)
+                      ? statusEdge(args.datum, stroke)
+                      : darken(statusEdge(args.datum, stroke))
                   : stroke) satisfies StringOrCallback,
         strokeWidth: ((args) =>
             isMatch(args)

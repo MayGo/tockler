@@ -6,7 +6,7 @@ import { VictoryContainer, VictoryPie, VictoryStyleInterface } from 'victory';
 import { ITrackItem } from '../../@types/ITrackItem';
 import { RootContext } from '../../RootContext';
 import { useChartThemeState } from '../../routes/ChartThemeProvider';
-import { colorProp } from '../charts.utils';
+import { displayColor } from '../../constants';
 import { getOnlineTime } from '../PieCharts/MetricTiles.utils';
 import { ShortTimeInterval } from '../TrayList/ShortTimeInterval';
 import { ChartCircles } from './ChartCircles';
@@ -69,8 +69,8 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
 
     const style: VictoryStyleInterface = {
         data: {
-            fill: colorProp,
-            stroke: colorProp,
+            fill: ({ datum }) => displayColor(datum?.color),
+            stroke: ({ datum }) => displayColor(datum?.color),
             strokeWidth: 0,
             fillOpacity: 0.9,
         },

@@ -37,6 +37,8 @@ const domainPadding: DomainPaddingPropType = { y: 0, x: 10 };
 // Victory pins a brush edge that lies outside the view this close to the chart's side.
 const EDGE_HANDLE_MARGIN = CHART_PADDING.left + 12;
 
+const taskCorner = ({ datum }: CallbackArgs) => (datum?.taskName === TrackItemType.LogTrackItem ? 6 : 0);
+
 // Bars of one app this close together read as one stretch of work.
 const RUN_GAP_MS = 2000;
 
@@ -80,7 +82,7 @@ const NowLine = ({ scale, now, top = 0, bottom = 80 }: { scale?: any; now: numbe
                 x={nearRightEdge ? x - 6 : x + 6}
                 y={top + 11}
                 textAnchor={nearRightEdge ? 'end' : 'start'}
-                style={{ fontSize: 11, fontWeight: 600 }}
+                style={{ fontSize: 12, fontWeight: 600 }}
                 fill="var(--chakra-colors-brand-fg)"
             >
                 Now
@@ -280,6 +282,8 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                     y0={(d) => Math.min(d.endDate, rangeEnd.toMillis())}
                     data={timelineData.filter(inView)}
                     barWidth={laneWidth}
+                    // Tasks are rounded and recorded items square, so the lanes differ by more than colour.
+                    cornerRadius={{ top: taskCorner, bottom: taskCorner }}
                     horizontal={true}
                     dataComponent={
                         <BarWithTooltip
@@ -319,6 +323,9 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                                 fill:
                                     selectedTimelineItem?.color || (chartTheme.isDark ? BRAND_COLOR : MAIN_THEME_COLOR),
                                 stroke: chartTheme.isDark ? '#FFFFFF' : '#1B1B24',
+                                // Recorded items cannot be resized, so they get no draft over their bar.
+                                display:
+                                    selectedTimelineItem?.taskName === TrackItemType.LogTrackItem ? undefined : 'none',
                                 fillOpacity: 0.35,
                                 strokeDasharray: '5 3',
                                 cursor: 'move',

@@ -406,6 +406,8 @@ const config = defineConfig({
             fontFeatureSettings: '"cv11", "ss03"',
         },
         '::selection': { bg: { base: 'brand.200', _dark: 'brand.800' } },
+        // A bar clicked with the mouse shows its selection outline, not also a focus ring over the axis labels.
+        'svg [role="button"]:focus:not(:focus-visible)': { outline: 'none' },
         // Chart bars: a ring tight to the bar, so it does not cover the axis labels under the lanes.
         'svg [role="button"]:focus-visible': {
             outline: '2px solid',

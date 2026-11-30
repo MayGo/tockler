@@ -78,7 +78,8 @@ describe('titleSearch utils', () => {
         const style = titleHighlightBarStyle('roblox', { isDark: false, stroke: 'white', strokeWidth: 0.5 });
         const online = { datum: { taskName: 'StatusTrackItem', app: 'ONLINE', color: '#7ed321' } };
 
-        expect([style.fill(online), style.fillOpacity(online), style.strokeWidth(online)]).toEqual(['#7ed321', 1, 1]);
+        // The stored default for online time is drawn in the app's own green.
+        expect([style.fill(online), style.fillOpacity(online), style.strokeWidth(online)]).toEqual(['#4C9A2A', 1, 1]);
     });
 
     it('leaves bars unchanged without a keyword', () => {

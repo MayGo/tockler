@@ -36,7 +36,9 @@ export const AppCategoryForm = () => {
         return (
             <SettingsPanel mt={4}>
                 <Box px={4} py={3}>
-                    <Text fontWeight="medium">Category for each app</Text>
+                    <Text as="h3" fontWeight="medium">
+                        Category for each app
+                    </Text>
                     <Text color="fg.muted" textStyle="xs" mt={0.5}>
                         {total} apps have been recorded. Add a category above, then choose one for each app here.
                     </Text>
@@ -49,7 +51,9 @@ export const AppCategoryForm = () => {
         <SettingsPanel mt={4}>
             <Flex alignItems="center" justifyContent="space-between" gap={3} px={4} py={3}>
                 <Box>
-                    <Text fontWeight="medium">Category for each app</Text>
+                    <Text as="h3" fontWeight="medium">
+                        Category for each app
+                    </Text>
                     <Text color="fg.muted" textStyle="xs" mt={0.5}>
                         {total === 0
                             ? 'No apps match.'

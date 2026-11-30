@@ -234,7 +234,7 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
                         ))}
                     </Box>
                     {(hiddenCount > 0 || showAll) && rows.length > LEGEND_LIMIT && (
-                        <Button variant="ghost" mt={2} ml={-3} onClick={() => setShowAll(!showAll)}>
+                        <Button variant="ghost" color="brand.fg" mt={2} ml={-3} onClick={() => setShowAll(!showAll)}>
                             {showAll ? 'Show fewer' : `Show all ${rows.length}`}
                         </Button>
                     )}

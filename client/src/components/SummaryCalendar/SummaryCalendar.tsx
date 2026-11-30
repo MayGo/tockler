@@ -77,7 +77,7 @@ const CellContent = ({
         {!summary.online && !summary.tasks && !isFuture && <Text color="fg.subtle">–</Text>}
         {/* Online time against the workday length, so long and short days stand out without reading. */}
         {showHours && summary.online && workdayMs > 0 ? (
-            <Box h="3px" mt={1} borderRadius="full" bg="bg.muted" aria-hidden>
+            <Box h="4px" mt={1} borderRadius="full" bg="bg.muted" aria-hidden>
                 <Box
                     h="100%"
                     borderRadius="full"
@@ -182,7 +182,9 @@ export const SummaryCalendar = () => {
                 }
             />
             <Text textStyle="xs" color="fg.muted" px={4} py={2} borderTopWidth="1px" borderColor="border">
-                {isMonthMode ? 'Select a day to open it in the timeline.' : 'Select a month to see its days.'}
+                {isMonthMode
+                    ? `Select a day to open it in the timeline. The green bar is the day's online time against your ${workSettings.hoursToWork}-hour workday.`
+                    : 'Select a month to see its days.'}
             </Text>
         </>
     );
