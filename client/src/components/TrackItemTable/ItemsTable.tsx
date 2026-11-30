@@ -19,8 +19,7 @@ import { DATE_TIME_DISPLAY_FORMAT, DATE_TIME_DISPLAY_FORMAT_SHORT } from '../../
 import { IndeterminateCheckbox } from './IndeterminateCheckbox';
 import { OverflowTextCell } from './OverflowText';
 import { SelectColumnFilter } from './SelectColumnFilter';
-import { TextColumnFilter } from './TextColumnFilter';
-import { containsAllWordsFilter, pluralizeItems, TableButtonsProps } from './TrackItemTable.utils';
+import { pluralizeItems, TableButtonsProps } from './TrackItemTable.utils';
 import { trackItemTableFeatures, TrackItemTableFeatures } from './trackItemTableFeatures';
 import { TrackItemTablePager } from './TrackItemTablePager';
 
@@ -64,6 +63,8 @@ interface ItemsTableProps {
     countedDuration?: (item: ITrackItem) => number;
     /** Offered under the message when there is nothing to list at all, e.g. a wider search. */
     emptyAction?: React.ReactNode;
+    /** Opens a row's item; with it, the whole row is a click target. */
+    onRowActivate?: (item: ITrackItem) => void;
 }
 
 // Columns of times and durations use tabular figures so their digits line up down the table.
@@ -125,6 +126,7 @@ export const ItemsTable = ({
     highlightText,
     itemKind = 'app',
     emptyAction,
+    onRowActivate,
     countedDuration,
 }: ItemsTableProps) => {
     const [wrapperRef, { width: wrapperWidth }] = useMeasure();
@@ -202,8 +204,8 @@ export const ItemsTable = ({
                 cell: (info) => (
                     <OverflowTextCell value={info.getValue() as string} highlight={highlightText} lines={1} />
                 ),
-                filterFn: containsAllWordsFilter,
-                enableColumnFilter: !isSearchTable,
+                // The page's own title filter narrows the list; the table has no second one.
+                enableColumnFilter: false,
                 size: 250,
                 minSize: 100,
                 maxSize: 500,
@@ -212,8 +214,7 @@ export const ItemsTable = ({
                 header: 'URL',
                 accessorKey: 'url',
                 cell: (info) => <OverflowTextCell value={info.getValue() as string} />,
-                filterFn: containsAllWordsFilter,
-                enableColumnFilter: !isSearchTable,
+                enableColumnFilter: false,
                 size: 150,
                 minSize: 70,
                 maxSize: 400,
@@ -414,15 +415,23 @@ export const ItemsTable = ({
         fetchData,
     };
 
-    const hasFilters = table.getAllLeafColumns().some((column) => column.getCanFilter());
     const isFiltered = columnFilters.length > 0;
     const visibleRows = table.getRowModel().rows;
     const listedCount = table.getFilteredRowModel().rows.length;
 
     return (
         <>
+            {/* Filters and the actions for ticked rows sit beside the tabs, not in a row of their own. */}
             <Portal container={resetButtonsRef}>
-                {customTableButtons && React.cloneElement(customTableButtons, tableButtonsProps)}
+                <Flex alignItems="center" gap={2}>
+                    {customTableButtons && React.cloneElement(customTableButtons, tableButtonsProps)}
+                    {table.getLeafHeaders().map((header) => {
+                        const Filter = header.column.columnDef.meta?.Filter;
+                        return Filter && header.column.getCanFilter() ? (
+                            <Filter key={header.id} column={header.column} />
+                        ) : null;
+                    })}
+                </Flex>
             </Portal>
 
             {footerNote && (
@@ -478,18 +487,6 @@ export const ItemsTable = ({
                                 })}
                             </Table.Row>
                         ))}
-                        {hasFilters && (
-                            <Table.Row>
-                                {table.getLeafHeaders().map((header) => {
-                                    const Filter = header.column.columnDef.meta?.Filter ?? TextColumnFilter;
-                                    return (
-                                        <Table.Cell key={header.id} py={1.5} borderColor="border">
-                                            {header.column.getCanFilter() && <Filter column={header.column} />}
-                                        </Table.Cell>
-                                    );
-                                })}
-                            </Table.Row>
-                        )}
                     </Table.Header>
                     <Table.Body>
                         {visibleRows.length === 0 && (
@@ -520,12 +517,26 @@ export const ItemsTable = ({
                                 key={row.id}
                                 data-selected={row.getIsSelected() || undefined}
                                 _hover={{ bg: 'bg.subtle' }}
+                                cursor={onRowActivate ? 'pointer' : undefined}
+                                // A click anywhere in the row opens it; the row's own controls keep their meaning.
+                                onClick={
+                                    onRowActivate
+                                        ? (event) => {
+                                              const target = event.target as HTMLElement;
+                                              if (!target.closest('button, input, a, label')) {
+                                                  onRowActivate(row.original);
+                                              }
+                                          }
+                                        : undefined
+                                }
                                 css={{ '&[data-selected]': { background: 'var(--chakra-colors-brand-subtle)' } }}
                             >
                                 {row.getAllCells().map((cell) => (
                                     <Table.Cell
                                         key={cell.id}
                                         whiteSpace="nowrap"
+                                        // The action button is taller than a line of text; less padding keeps the row height.
+                                        py={cell.column.id === 'actions' ? 1 : undefined}
                                         textAlign={cell.column.columnDef.meta?.align}
                                         fontVariantNumeric={
                                             NUMERIC_COLUMNS.has(cell.column.id) ? 'tabular-nums' : undefined

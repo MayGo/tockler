@@ -31,10 +31,11 @@ import { useMeasure } from '@uidotdev/usehooks';
 import { BRAND_COLOR, MAIN_THEME_COLOR } from '../../theme/theme.utils';
 import { shortTime } from '../../time.util';
 
-const domainPadding: DomainPaddingPropType = { y: 35, x: 10 };
+// No padding along the time axis: the plot shows exactly the visible range, like the table and the totals.
+const domainPadding: DomainPaddingPropType = { y: 0, x: 10 };
 
 // Victory pins a brush edge that lies outside the view this close to the chart's side.
-const EDGE_HANDLE_MARGIN = CHART_PADDING.left + 48;
+const EDGE_HANDLE_MARGIN = CHART_PADDING.left + 12;
 
 const STATUS_BAR_WIDTH = 12;
 
@@ -219,15 +220,22 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                 <VictoryAxis
                     dependentAxis
                     tickCount={axisTickCount(width, showsSeconds ? 64 : 48)}
-                    tickFormat={(timestamp: number) => getDynamicTimeFormat(timestamp, visibleTimerange)}
+                    tickFormat={(timestamp: number) =>
+                        // The end of the day reads 24:00, as in the day overview, not as the next day's 00:00.
+                        timestamp > rangeStart.toMillis() &&
+                        timestamp === timerange[0].startOf('day').plus({ days: 1 }).toMillis()
+                            ? '24:00'
+                            : getDynamicTimeFormat(timestamp, visibleTimerange)
+                    }
                 />
 
                 <VictoryBar
                     style={barStyle(chartTheme.isDark, keyword, selectedTimelineItem)}
                     x={getTrackItemOrderFn}
-                    y={(d) => d.beginDate}
-                    y0={(d) => d.endDate}
-                    data={timelineData}
+                    // Bars stop at the edges of the visible range, so the plot shows the same span as the table.
+                    y={(d) => Math.max(d.beginDate, rangeStart.toMillis())}
+                    y0={(d) => Math.min(d.endDate, rangeEnd.toMillis())}
+                    data={timelineData.filter(inView)}
                     barWidth={laneWidth}
                     horizontal={true}
                     dataComponent={

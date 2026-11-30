@@ -45,7 +45,6 @@ export const TrackItemTableButtons: React.FC<Props> = (props) => {
             )}
             {hasSelected && (
                 <ConfirmDeleteButton
-                    size="xs"
                     title={`Delete ${pluralizeItems(selectedCount)}?`}
                     description="The selected items are removed from the timeline for good. This cannot be undone."
                     onConfirm={deleteSelectedItems}
@@ -55,13 +54,13 @@ export const TrackItemTableButtons: React.FC<Props> = (props) => {
             )}
 
             {hasActiveFilters && (
-                <Button variant="ghost" size="xs" onClick={() => setAllFilters()}>
+                <Button variant="ghost" onClick={() => setAllFilters()}>
                     Clear filters
                 </Button>
             )}
 
             {isDefaultSorting === false && (
-                <Button variant="ghost" size="xs" onClick={() => setSortBy(defaultSorting)}>
+                <Button variant="ghost" onClick={() => setSortBy(defaultSorting)}>
                     Reset sorting
                 </Button>
             )}

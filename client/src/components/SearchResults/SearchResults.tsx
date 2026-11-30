@@ -53,6 +53,7 @@ const ActionCell = ({ cell }) => {
                 size="xs"
                 h={7}
                 minW={7}
+                color="fg"
                 aria-label="Show on timeline"
                 onClick={() => goToTimelinePage({ beginDate, endDate, title })}
             >

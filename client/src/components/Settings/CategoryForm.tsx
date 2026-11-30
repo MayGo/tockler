@@ -149,21 +149,16 @@ export const CategoryForm = () => {
                                                 {isEditing ? (
                                                     <>
                                                         <Button
-                                                            size="xs"
                                                             variant="ghost"
                                                             onClick={() => setEditingCategory(null)}
                                                         >
                                                             Cancel
                                                         </Button>
-                                                        <Button size="xs" onClick={handleUpdate}>
-                                                            Save
-                                                        </Button>
+                                                        <Button onClick={handleUpdate}>Save</Button>
                                                     </>
                                                 ) : (
                                                     <>
                                                         <Button
-                                                            size="xs"
-                                                            h={7}
                                                             variant="outline"
                                                             aria-label={`Edit ${cat.name}`}
                                                             onClick={() => setEditingCategory(cat)}
@@ -171,8 +166,6 @@ export const CategoryForm = () => {
                                                             Edit
                                                         </Button>
                                                         <ConfirmDeleteButton
-                                                            size="xs"
-                                                            h={7}
                                                             variant="outline"
                                                             aria-label={`Delete ${cat.name}`}
                                                             title={`Delete “${cat.name}”?`}

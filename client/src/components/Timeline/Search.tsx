@@ -31,6 +31,8 @@ const LiveDot = ({ isLive }: { isLive: boolean }) => (
         bg={isLive ? 'green.500' : 'transparent'}
         borderWidth={isLive ? 0 : '1.5px'}
         borderColor="fg.subtle"
+        // In a narrow window the label alone carries the state.
+        display={{ base: 'none', lg: 'block' }}
         css={{ '--pulse-color': 'var(--chakra-colors-green-400)' }}
         animation={isLive ? `${pulse} 2s infinite` : undefined}
         aria-hidden
@@ -128,8 +130,6 @@ export const Search = memo(() => {
         loadTimerange([beginDate, endDate]);
     };
 
-    const isYesterday = DateTime.now().minus({ days: 1 }).hasSame(timerange[1], 'day');
-
     return (
         <HStack gap={2} flexWrap="wrap" role="group" aria-label="Date">
             <HStack gap={1.5}>
@@ -151,19 +151,12 @@ export const Search = memo(() => {
                 </Tooltip>
             </HStack>
             <HStack gap={1.5}>
-                <Button
-                    onClick={selectYesterday}
-                    variant={isYesterday ? 'subtle' : 'outline'}
-                    aria-pressed={isYesterday}
-                >
+                {/* In a narrow window the arrow beside the dates does the same. */}
+                <Button onClick={selectYesterday} variant="outline" display={{ base: 'none', lg: 'inline-flex' }}>
                     Yesterday
                 </Button>
                 <Tooltip content="Go to today" positioning={{ placement: 'top' }}>
-                    <Button
-                        onClick={selectToday}
-                        variant={showLiveViewButton ? 'subtle' : 'outline'}
-                        aria-pressed={showLiveViewButton}
-                    >
+                    <Button onClick={selectToday} variant="outline">
                         Today
                     </Button>
                 </Tooltip>
@@ -177,9 +170,10 @@ export const Search = memo(() => {
                             : 'Off: the chart stays where it is. Recording continues. Click to follow the current time.'
                     }
                 >
-                    <Button onClick={toggleLiveView} variant={liveView ? 'subtle' : 'outline'} aria-pressed={liveView}>
+                    {/* The label names the state, so it is not also exposed as a pressed button. */}
+                    <Button onClick={toggleLiveView} variant={liveView ? 'subtle' : 'outline'}>
                         <LiveDot isLive={liveView} />
-                        Follow now
+                        {liveView ? 'Following now' : 'Follow now'}
                     </Button>
                 </Tooltip>
             )}

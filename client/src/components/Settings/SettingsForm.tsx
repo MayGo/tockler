@@ -122,7 +122,7 @@ export const SettingsForm = () => {
             >
                 {links}
             </Flex>
-            <Flex p={4} gap={8} alignItems="flex-start" maxW="66rem">
+            <Flex p={4} gap={8} alignItems="flex-start" maxW="66rem" mx="auto">
                 <Box
                     as="nav"
                     aria-label="Settings sections"

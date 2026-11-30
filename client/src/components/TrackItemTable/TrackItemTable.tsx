@@ -34,6 +34,9 @@ const EditCell = ({ row }) => {
             <IconButton
                 variant="ghost"
                 size="xs"
+                h={7}
+                minW={7}
+                color="fg"
                 aria-label={`${isTask ? 'Edit' : 'Details of'} ${item.app}, ${item.title || 'no title'}, ${DateTime.fromMillis(item.beginDate).toFormat(TIME_FORMAT)}`}
                 onClick={() => setSelectedTimelineItem(item)}
             >
@@ -63,6 +66,7 @@ export const TrackItemTable = ({ type, resetButtonsRef }) => {
     const setLiveView = useStoreActions((actions) => actions.setLiveView);
     const liveView = useStoreState((state) => state.liveView);
     const setTitleSearch = useStoreActions((actions) => actions.setTitleSearch);
+    const setSelectedTimelineItem = useStoreActions((actions) => actions.setSelectedTimelineItem);
     const { keyword } = useTitleSearchMatches();
 
     const visibleItems = useMemo(() => filterItems(items, visibleTimerange), [items, visibleTimerange]);
@@ -90,7 +94,7 @@ export const TrackItemTable = ({ type, resetButtonsRef }) => {
             <Text as="span" minW={0}>
                 Only titles containing “{keyword}”
             </Text>
-            <Button size="xs" variant="outline" onClick={() => setTitleSearch('')}>
+            <Button variant="outline" onClick={() => setTitleSearch('')}>
                 Show all
             </Button>
         </Flex>
@@ -106,6 +110,9 @@ export const TrackItemTable = ({ type, resetButtonsRef }) => {
                 sumTotal={totalDuration}
                 manualSortBy={false}
                 footerNote={footerNote}
+                emptyTitle={keyword ? `No titles contain “${keyword}”` : undefined}
+                emptyHint={keyword ? 'Change the text or show all items.' : undefined}
+                onRowActivate={setSelectedTimelineItem}
                 extraColumns={editColumn}
                 itemKind={type === TrackItemType.LogTrackItem ? 'task' : 'app'}
                 totalLabels={{ listed: 'Time inside the visible range', all: '' }}

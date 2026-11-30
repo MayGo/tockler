@@ -1,5 +1,4 @@
 import { Box, Button, Flex, Text } from '@chakra-ui/react';
-import { DateTime } from 'luxon';
 import { memo, useEffect, useRef } from 'react';
 import { ITrackItem } from '../../@types/ITrackItem';
 import { TrackItemType } from '../../enum/TrackItemType';
@@ -9,7 +8,6 @@ import { MainTimelineChart } from './MainTimelineChart';
 import { useCreateNewTask } from './NewLogButton';
 import { SmallTimelineChart } from './SmallTimelineChart';
 import { TimelineItemEdit } from './TimelineItemEdit';
-import { getTodayTimerange } from './timeline.utils';
 import { IDLE_PATTERN_ID } from './titleSearch.utils';
 
 // Both charts start after this gutter, so their time axes line up and the row labels have a place.
@@ -94,14 +92,6 @@ export const Timeline = memo(() => {
     const isLoading = useStoreState((state) => state.isLoading);
     const timerange = useStoreState((state) => state.timerange);
 
-    const loadTimerange = useStoreActions((actions) => actions.loadTimerange);
-    const setLiveView = useStoreActions((actions) => actions.setLiveView);
-    const isToday = timerange[0].hasSame(DateTime.now(), 'day');
-    const goToToday = () => {
-        loadTimerange(getTodayTimerange());
-        setLiveView(true);
-    };
-
     const isEmptyDay = useIsEmptyDay();
     const statusKey = useStatusKey();
     const createNewTask = useCreateNewTask();
@@ -170,16 +160,7 @@ export const Timeline = memo(() => {
                         <Text fontWeight="medium" textAlign="center">
                             Nothing was recorded on {timerange[0].toFormat('cccc, d MMMM')}
                         </Text>
-                        <Flex gap={2}>
-                            <Button variant="outline" onClick={createNewTask}>
-                                Log a task for this day
-                            </Button>
-                            {!isToday && (
-                                <Button variant="outline" onClick={goToToday}>
-                                    Go to today
-                                </Button>
-                            )}
-                        </Flex>
+                        <Button onClick={createNewTask}>Log a task for this day</Button>
                     </Flex>
                 )}
             </ChartWell>

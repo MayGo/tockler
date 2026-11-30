@@ -128,7 +128,9 @@ const YearChart = () => {
                     height={CHART_HEIGHT}
                     padding={padding}
                     domainPadding={{ x: [barWidth, barWidth], y: [0, 8] }}
-                    containerComponent={<VictoryContainer title="Online hours per month, as bars" />}
+                    containerComponent={
+                        <VictoryContainer title="Online and task hours per month, as bars. The month tiles above give the figures." />
+                    }
                 >
                     <VictoryAxis
                         dependentAxis
@@ -260,7 +262,9 @@ export const LineChart = () => {
                     theme={chartTheme}
                     scale={scale}
                     domain={onlineDomain}
-                    containerComponent={<VictoryContainer title="Online time per day, as bars" />}
+                    containerComponent={
+                        <VictoryContainer title="Online and task time per day, as bars. The calendar above gives the figures for each day." />
+                    }
                     width={chartWidth}
                     height={CHART_HEIGHT}
                     padding={padding}
@@ -312,7 +316,9 @@ export const LineChart = () => {
                     theme={chartTheme}
                     scale={scale}
                     domain={spanDomain}
-                    containerComponent={<VictoryContainer title="First and last time online per day, as bars" />}
+                    containerComponent={
+                        <VictoryContainer title="First and last time online per day, as bars. The calendar above gives the times for each day." />
+                    }
                     width={chartWidth}
                     height={CHART_HEIGHT}
                     padding={padding}

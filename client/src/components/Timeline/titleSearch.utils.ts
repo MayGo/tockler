@@ -1,12 +1,13 @@
 import { DateTime } from 'luxon';
+import { containsAllWords } from '../TrackItemTable/TrackItemTable.utils';
 import { CallbackArgs, NumberOrCallback, StringOrCallback } from 'victory';
 import { ITrackItem } from '../../@types/ITrackItem';
 
 export const normalizeKeyword = (keyword: string) => keyword.trim().toLowerCase();
 
-/** `keyword` must already be normalized with `normalizeKeyword`. */
+/** Every word of `keyword` must be in the title, in any order. `keyword` must already be normalized. */
 export const matchesTitleKeyword = (item: Pick<ITrackItem, 'title'>, keyword: string) =>
-    keyword.length > 0 && (item.title ?? '').toLowerCase().includes(keyword);
+    keyword.length > 0 && containsAllWords(item.title ?? '', keyword);
 
 /**
  * Total time covered by `items` inside `range`, in ms.
@@ -45,7 +46,6 @@ export const getMergedDurationMs = (items: ITrackItem[], range: DateTime[]) => {
 };
 
 const HIGHLIGHT_STROKE = { light: '#d97706', dark: '#fbbf24' };
-const DIMMED_FILL = { light: '#cbd5e0', dark: '#4a5568' };
 
 /** Id of the SVG pattern that draws idle time as stripes. The timeline defines it once for the page. */
 export const IDLE_PATTERN_ID = 'tockler-idle-stripes';
@@ -86,28 +86,34 @@ interface BarStyleBase {
 }
 
 /**
- * Victory bar `data` style for the timeline while a title search is active: non-matching bars turn grey,
- * matching bars keep their colour and get a thick outline, which also keeps very short items visible.
+ * Victory bar `data` style for the timeline while a title filter is active: bars that do not match fade but keep
+ * their colour, matching bars get a thick outline, which also keeps very short items visible. The Status lane has
+ * no titles and is left as it is.
  */
 export const titleHighlightBarStyle = (keyword: string, { isDark, stroke, strokeWidth }: BarStyleBase) => {
     const theme = isDark ? 'dark' : 'light';
-    const isMatch = ({ datum }: CallbackArgs) => !keyword || matchesTitleKeyword(datum ?? {}, keyword);
+    const isStatusItem = ({ datum }: CallbackArgs) => datum?.taskName === 'StatusTrackItem';
+    const isMatch = (args: CallbackArgs) =>
+        !!keyword && !isStatusItem(args) && matchesTitleKeyword(args.datum ?? {}, keyword);
+    const isFaded = (args: CallbackArgs) => !!keyword && !isStatusItem(args) && !isMatch(args);
 
     return {
-        fill: ((args) => (isMatch(args) ? statusFill(args.datum) : DIMMED_FILL[theme])) satisfies StringOrCallback,
-        fillOpacity: ((args) => (isMatch(args) || !keyword ? 1 : 0.6)) satisfies NumberOrCallback,
+        fill: ((args) => statusFill(args.datum)) satisfies StringOrCallback,
+        fillOpacity: ((args) => (isFaded(args) ? 0.3 : 1)) satisfies NumberOrCallback,
         stroke: ((args) =>
-            keyword && isMatch(args)
+            isMatch(args)
                 ? HIGHLIGHT_STROKE[theme]
-                : args.datum?.taskName === 'StatusTrackItem'
-                  ? darken(args.datum?.color ?? stroke)
+                : isStatusItem(args)
+                  ? theme === 'dark'
+                      ? (args.datum?.color ?? stroke)
+                      : darken(args.datum?.color ?? stroke)
                   : stroke) satisfies StringOrCallback,
         strokeWidth: ((args) =>
-            keyword && isMatch(args)
+            isMatch(args)
                 ? 2
                 : isOffline(args.datum)
                   ? 1.5
-                  : args.datum?.taskName === 'StatusTrackItem'
+                  : isStatusItem(args)
                     ? 1
                     : strokeWidth) satisfies NumberOrCallback,
     };

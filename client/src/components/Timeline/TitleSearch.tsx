@@ -34,7 +34,7 @@ export const TitleSearch = memo(() => {
 
     return (
         <InputGroup
-            flex="1 1 10rem"
+            flex="1 1 7rem"
             maxW={{ base: 'none', lg: '16rem' }}
             startElement={<AiOutlineSearch />}
             startElementProps={{ color: 'fg.muted', fontSize: 'sm' }}
@@ -47,8 +47,8 @@ export const TitleSearch = memo(() => {
             }
         >
             <Input
-                placeholder="Highlight titles in chart"
-                aria-label="Highlight items by title"
+                placeholder="Filter titles"
+                aria-label="Filter by title"
                 value={value}
                 onChange={handleChange}
                 onKeyDown={(event) => event.key === 'Escape' && clear()}

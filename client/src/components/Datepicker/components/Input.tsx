@@ -104,7 +104,7 @@ export const Input = forwardRef((props: BaseProps, inputRef: Ref<any>) => {
                     <IconComponent {...getStateStyle(styleProps.inputComponentIcon, isActive)} />
                 ) : undefined
             }
-            width="8.5rem"
+            width={{ base: '8.125rem', lg: '8.5rem' }}
             endElementProps={{
                 color: 'fg.muted',
                 fontSize: 'sm',

@@ -45,11 +45,11 @@ export function TimelinePage() {
     };
 
     return (
-        <VStack p={4} gap={4} position="relative" alignItems="stretch">
+        <VStack p={4} gap={3} position="relative" alignItems="stretch">
             <CardBox>
                 {fromSearch && (
                     <Flex alignItems="center" gap={3} mb={3} flexWrap="wrap">
-                        <Button variant="outline" size="xs" onClick={backToSearch}>
+                        <Button variant="outline" onClick={backToSearch}>
                             <LuArrowLeft />
                             Back to search results
                         </Button>
@@ -60,9 +60,10 @@ export function TimelinePage() {
                 )}
                 <Flex gap={2} flexWrap="wrap" alignItems="center" justifyContent="space-between">
                     <Search />
-                    <Flex gap={2} flex="1 1 16rem" justifyContent="flex-end">
+                    <Flex gap={2} flex="1 1 8.5rem" justifyContent="flex-end">
+                        {/* An empty day offers its one action in the chart area. */}
                         {!isEmptyDay && <TitleSearch />}
-                        <NewLogButton />
+                        {!isEmptyDay && <NewLogButton />}
                     </Flex>
                 </Flex>
                 <Box mt={3}>
@@ -79,11 +80,17 @@ export function TimelinePage() {
                             justifyContent="space-between"
                         >
                             <VisibleRange />
-                            <StatusKey />
+                            {/* The key sits wherever a row has room for it: here in a narrow window, below otherwise. */}
+                            <Box display={{ base: 'block', lg: 'none' }}>
+                                <StatusKey />
+                            </Box>
                         </Flex>
-                        <Box mt={3}>
+                        <Flex mt={3} columnGap={4} rowGap={2} alignItems="baseline" justifyContent="space-between">
                             <MetricTiles />
-                        </Box>
+                            <Box display={{ base: 'none', lg: 'block' }}>
+                                <StatusKey />
+                            </Box>
+                        </Flex>
                     </>
                 )}
             </CardBox>

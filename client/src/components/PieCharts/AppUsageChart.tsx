@@ -67,7 +67,7 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
         viewMode === 'category' && rows.length > 0 && rows.every((row) => row.name === UNCATEGORIZED.name);
 
     const viewToggle = (
-        <ButtonGroup attached variant="outline" size="xs" role="group" aria-label="Group usage by">
+        <ButtonGroup attached variant="outline" role="group" aria-label="Group usage by">
             <Button
                 onClick={() => setViewMode('app')}
                 variant={viewMode === 'app' ? 'subtle' : 'outline'}
@@ -90,11 +90,7 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
     const categoryPrompt = (
         <Flex alignItems="center" gap={2} flexWrap="wrap">
             <Text color="fg.muted">No app has a category yet.</Text>
-            <Button
-                variant="outline"
-                size="xs"
-                onClick={() => navigate('/app/settings', { state: { section: 'categories' } })}
-            >
+            <Button variant="outline" onClick={() => navigate('/app/settings', { state: { section: 'categories' } })}>
                 Set up categories
             </Button>
         </Flex>
@@ -218,7 +214,7 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
                         ))}
                     </Box>
                     {(hiddenCount > 0 || showAll) && rows.length > LEGEND_LIMIT && (
-                        <Button variant="ghost" size="xs" mt={2} ml={-2} onClick={() => setShowAll(!showAll)}>
+                        <Button variant="ghost" mt={2} ml={-3} onClick={() => setShowAll(!showAll)}>
                             {showAll ? 'Show fewer' : `Show all ${rows.length}`}
                         </Button>
                     )}

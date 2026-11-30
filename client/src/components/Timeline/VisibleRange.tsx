@@ -1,5 +1,6 @@
-import { Button, ButtonGroup, Flex, HStack, IconButton, Input, Text } from '@chakra-ui/react';
+import { Box, Button, ButtonGroup, Flex, HStack, IconButton, Input, Text } from '@chakra-ui/react';
 import { RxZoomIn, RxZoomOut } from 'react-icons/rx';
+import { NativeSelect } from '../ui/native-select';
 import { Tooltip } from '../ui/tooltip';
 import { DateTime } from 'luxon';
 import { memo, useEffect, useMemo, useState } from 'react';
@@ -232,7 +233,23 @@ export const VisibleRange = memo(() => {
                     onChange={handleTimeChange('end')}
                 />
             </HStack>
-            <ButtonGroup attached variant="outline">
+            {/* In a narrow window the presets are one select, so the row and the status key share a line. */}
+            <Box display={{ base: 'block', lg: 'none' }}>
+                <NativeSelect
+                    w="6.75rem"
+                    aria-label="Range preset"
+                    value={activeRange && activeRange !== RangeType.CUSTOM ? activeRange : ''}
+                    onChange={(event) => presets.find(({ type }) => type === event.target.value)?.onClick()}
+                >
+                    <option value="">Custom</option>
+                    {presets.map(({ type, label }) => (
+                        <option key={type} value={type}>
+                            {label}
+                        </option>
+                    ))}
+                </NativeSelect>
+            </Box>
+            <ButtonGroup attached variant="outline" display={{ base: 'none', lg: 'inline-flex' }}>
                 {presets.map(({ type, label, hint, onClick }) => (
                     <Tooltip key={type} content={hint}>
                         <Button

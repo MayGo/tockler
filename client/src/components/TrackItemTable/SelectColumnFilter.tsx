@@ -17,9 +17,7 @@ export function SelectColumnFilter({ column }: { column: Column<TrackItemTableFe
 
     return (
         <NativeSelect
-            size="xs"
-            h={7}
-            borderRadius="md"
+            w="11rem"
             fontWeight="normal"
             aria-label={`Filter ${column.id}`}
             value={typeof filterValue === 'string' ? filterValue : ''}

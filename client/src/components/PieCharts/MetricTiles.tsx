@@ -9,7 +9,6 @@ import { TIME_FORMAT_SHORT } from '../../constants';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { useStoreState } from '../../store/easyPeasy';
 import { formatClock } from '../../time.util';
-import { MakeUnitSmaller } from '../MakeUnitSmaller';
 import { Metric } from '../Metric';
 import { useTitleSearchMatches } from '../Timeline/useTitleSearchMatches';
 import { getMergedDurationMs } from '../Timeline/titleSearch.utils';
@@ -42,11 +41,11 @@ export const MetricTiles = memo(() => {
     const wakeItem: ITrackItem | undefined = minBy(onlineItems, (c: ITrackItem) => c.beginDate);
     const sleepItem: ITrackItem | undefined = maxBy(onlineItems, (c: ITrackItem) => c.endDate);
 
-    const clock = (ms: number) => (ms > 0 ? <MakeUnitSmaller>{formatClock(ms)}</MakeUnitSmaller> : NO_VALUE);
+    const clock = (ms: number) => (ms > 0 ? formatClock(ms) : NO_VALUE);
     const inView = (ms: number, total: number) => (total > 0 ? `${formatClock(ms)} in view` : undefined);
 
     return (
-        <Flex columnGap={6} rowGap={1} flexWrap="wrap" alignItems="baseline">
+        <Flex columnGap={5} rowGap={1} flexWrap="wrap" alignItems="baseline">
             <Text textStyle="xs" fontWeight="medium" color="fg.muted" whiteSpace="nowrap" id="day-totals-label">
                 Whole day
             </Text>
@@ -61,7 +60,7 @@ export const MetricTiles = memo(() => {
                     />
                 )}
                 <Metric
-                    title="First to last online"
+                    title="Online hours"
                     value={
                         wakeItem && sleepItem
                             ? `${DateTime.fromMillis(wakeItem.beginDate).toFormat(TIME_FORMAT_SHORT)}–${DateTime.fromMillis(sleepItem.endDate).toFormat(TIME_FORMAT_SHORT)}`

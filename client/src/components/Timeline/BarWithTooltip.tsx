@@ -230,11 +230,13 @@ export const BarWithTooltip = ({
     const text = getBarLabel?.(datum);
     if (text && rest.scale?.y) {
         // These charts are horizontal: Victory's `y` scale runs along the time axis and `y` is the lane's centre.
-        const left = Math.max(rest.scale.y(datum.beginDate), 0);
-        const right = rest.scale.y(datum.endDate);
+        const [plotLeft, plotRight] = rest.scale.y.range();
+        const left = Math.max(rest.scale.y(datum.beginDate), plotLeft);
+        const right = Math.min(rest.scale.y(datum.endDate), plotRight);
         const available = right - left - LABEL_PADDING * 2;
         const characters = Math.floor(available / CHARACTER_WIDTH);
-        if (characters >= 4) {
+        // A label is the whole name or at least six characters of it; a two-letter stub says nothing.
+        if (characters >= Math.min(text.length, 6)) {
             const shown = text.length > characters ? `${text.slice(0, characters - 1)}…` : text;
             label = (
                 <text

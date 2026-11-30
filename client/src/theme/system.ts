@@ -334,7 +334,8 @@ const table = defineSlotRecipe({
             borderColor: 'border',
             whiteSpace: 'nowrap',
         },
-        cell: { borderColor: 'border' },
+        // Tabular figures are set per column: across a whole table they also widen the hyphens in titles.
+        cell: { borderColor: 'border', fontVariantNumeric: 'normal' },
         row: { bg: 'transparent' },
     },
     variants: {
@@ -349,8 +350,8 @@ const table = defineSlotRecipe({
             },
             md: {
                 root: { textStyle: 'sm' },
-                columnHeader: { px: '4', py: '2', textStyle: 'xs', ...alignWithHeader },
-                cell: { px: '4', py: '2.5', lineHeight: '1.25rem', ...alignWithHeader },
+                columnHeader: { px: '4', py: '1.5', textStyle: 'xs', ...alignWithHeader },
+                cell: { px: '4', py: '2', lineHeight: '1.25rem', ...alignWithHeader },
             },
         },
     },
@@ -405,6 +406,12 @@ const config = defineConfig({
             fontFeatureSettings: '"cv11", "ss03"',
         },
         '::selection': { bg: { base: 'brand.200', _dark: 'brand.800' } },
+        // Chart bars: a ring tight to the bar, so it does not cover the axis labels under the lanes.
+        'svg [role="button"]:focus-visible': {
+            outline: '2px solid',
+            outlineColor: 'brand.focusRing',
+            outlineOffset: '0px',
+        },
         '*, *::before, *::after': {
             _motionReduce: {
                 animationDuration: '0.01ms !important',

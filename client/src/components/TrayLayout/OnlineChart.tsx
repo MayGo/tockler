@@ -1,4 +1,4 @@
-import { Box, Button, HStack, Text, VisuallyHidden, VStack } from '@chakra-ui/react';
+import { Box, Button, ButtonGroup, HStack, Text, VisuallyHidden, VStack } from '@chakra-ui/react';
 import { useColorModeValue } from '../ui/color-mode';
 import { DateTime } from 'luxon';
 import { useContext, useEffect, useState } from 'react';
@@ -52,8 +52,8 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
         }
     }, [items, minBreakTime]);
 
-    const width = 188;
-    const innerWidth = 144;
+    const width = 164;
+    const innerWidth = 126;
     // The session arc sits inside the ring; its box is centred on the dial under the top label.
     const ringOffset = (width - innerWidth) / 2;
     const [startDate, firstQuarter, secondQuarter, thirdQuarter, endDate] = getQuarters(DateTime.now(), mode);
@@ -77,6 +77,17 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
     };
 
     const sessionLine = MAX_TIMER - currentSession;
+
+    // Where "now" falls on the dial, as a tick across the ring. The dial runs clockwise from the top.
+    const nowFraction = (Date.now() - startDate.toMillis()) / (endDate.toMillis() - startDate.toMillis());
+    const nowAngle = nowFraction * 2 * Math.PI;
+    const centre = width / 2;
+    const nowPoint = (radius: number) => ({
+        x: centre + radius * Math.sin(nowAngle),
+        y: centre - radius * Math.cos(nowAngle),
+    });
+    const nowInner = nowPoint(innerWidth / 2 - 1);
+    const nowOuter = nowPoint(width / 2 - 1);
 
     // The dial as text, for screen readers.
     const onlinePeriods = pieData
@@ -127,6 +138,37 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
                         y={(datum) => datum.diff}
                         data={pieData}
                     />
+                    {nowFraction >= 0 && nowFraction <= 1 && (
+                        <Box
+                            position="absolute"
+                            top={0}
+                            mt={`${QUARTER_LABEL_HEIGHT + STACK_GAP}px`}
+                            left="50%"
+                            ml={`${-centre}px`}
+                            zIndex={11}
+                            pointerEvents="none"
+                        >
+                            <svg width={width} height={width} aria-hidden>
+                                <line
+                                    x1={nowInner.x}
+                                    y1={nowInner.y}
+                                    x2={nowOuter.x}
+                                    y2={nowOuter.y}
+                                    stroke="var(--chakra-colors-bg)"
+                                    strokeWidth={5}
+                                />
+                                <line
+                                    x1={nowInner.x}
+                                    y1={nowInner.y}
+                                    x2={nowOuter.x}
+                                    y2={nowOuter.y}
+                                    stroke="var(--chakra-colors-fg)"
+                                    strokeWidth={2}
+                                    strokeLinecap="round"
+                                />
+                            </svg>
+                        </Box>
+                    )}
                     <Box
                         position="absolute"
                         top={0}
@@ -167,18 +209,28 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
             </HStack>
 
             <QuarterLabel>{hourLabel(secondQuarter)}</QuarterLabel>
-            <Button
-                position="absolute"
-                alignSelf="flex-end"
+            <ButtonGroup
+                attached
                 variant="outline"
                 size="xs"
-                aria-label={
-                    CLOCK_MODE.HOURS_12 === mode ? '12h dial. Switch to 24 hours.' : '24h dial. Switch to 12 hours.'
-                }
-                onClick={() => setMode(mode === CLOCK_MODE.HOURS_24 ? CLOCK_MODE.HOURS_12 : CLOCK_MODE.HOURS_24)}
+                position="absolute"
+                alignSelf="flex-end"
+                role="group"
+                aria-label="Hours on the dial"
             >
-                {CLOCK_MODE.HOURS_12 === mode ? '12h' : '24h'}
-            </Button>
+                {[CLOCK_MODE.HOURS_12, CLOCK_MODE.HOURS_24].map((option) => (
+                    <Button
+                        key={option}
+                        variant={mode === option ? 'subtle' : 'outline'}
+                        aria-pressed={mode === option}
+                        zIndex={mode === option ? 1 : undefined}
+                        px={2}
+                        onClick={() => setMode(option)}
+                    >
+                        {option === CLOCK_MODE.HOURS_12 ? '12h' : '24h'}
+                    </Button>
+                ))}
+            </ButtonGroup>
         </VStack>
     );
 };
