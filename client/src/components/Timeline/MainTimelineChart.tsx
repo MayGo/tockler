@@ -18,7 +18,7 @@ import { useDebouncedCallback } from 'use-debounce';
 import { ITrackItem } from '../../@types/ITrackItem';
 import { useChartThemeState } from '../../routes/ChartThemeProvider';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
-import { rangeToDate } from '../../timeline.util';
+import { rangeToDomain } from '../../timeline.util';
 import { formatDurationInternal, ITEM_TYPES } from '../../utils';
 import { BrushHandle } from './BrushHandle';
 import { axisTickCount, BAR_WIDTH, CHART_PADDING, CHART_SCALE } from './timeline.constants';
@@ -36,6 +36,9 @@ const domainPadding: DomainPaddingPropType = { y: 0, x: 10 };
 
 // Victory pins a brush edge that lies outside the view this close to the chart's side.
 const EDGE_HANDLE_MARGIN = CHART_PADDING.left + 12;
+
+// Bars of one app this close together read as one stretch of work.
+const RUN_GAP_MS = 2000;
 
 const STATUS_BAR_WIDTH = 12;
 
@@ -67,10 +70,21 @@ const NowLine = ({ scale, now, top = 0, bottom = 80 }: { scale?: any; now: numbe
     if (typeof x !== 'number' || Number.isNaN(x)) {
         return null;
     }
+    const plotRight = Math.max(...(scale.y.range() as number[]));
+    const nearRightEdge = plotRight - x < 40;
     return (
         <g pointerEvents="none" aria-hidden>
             <line x1={x} x2={x} y1={top} y2={bottom} stroke="var(--chakra-colors-brand-solid)" strokeWidth={1.5} />
             <circle cx={x} cy={top} r={3} fill="var(--chakra-colors-brand-solid)" />
+            <text
+                x={nearRightEdge ? x - 6 : x + 6}
+                y={top + 11}
+                textAnchor={nearRightEdge ? 'end' : 'start'}
+                style={{ fontSize: 11, fontWeight: 600 }}
+                fill="var(--chakra-colors-brand-fg)"
+            >
+                Now
+            </text>
         </g>
     );
 };
@@ -179,6 +193,35 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
         .map((items) => items.filter(inView).sort((a, b) => a.beginDate - b.beginDate)[0])
         .find(Boolean);
 
+    // Neighbouring bars of the same app share one label across the whole run. The bar drawn last carries it,
+    // so no later bar paints over the text.
+    const spanKey = (item: ITrackItem) => `${item.taskName}:${item.id}`;
+    const drawOrder = new Map(timelineData.map((item, index) => [spanKey(item), index]));
+    const labelSpans = new Map<string, [number, number] | null>();
+    let run: ITrackItem[] = [];
+    const closeRun = () => {
+        if (run.length > 1) {
+            const carrier = run.reduce((last, item) =>
+                (drawOrder.get(spanKey(item)) ?? 0) > (drawOrder.get(spanKey(last)) ?? 0) ? item : last,
+            );
+            for (const item of run) {
+                labelSpans.set(
+                    spanKey(item),
+                    item === carrier ? [run[0].beginDate, run[run.length - 1].endDate] : null,
+                );
+            }
+        }
+        run = [];
+    };
+    for (const item of appItems.filter(inView).sort((a, b) => a.beginDate - b.beginDate)) {
+        const previous = run[run.length - 1];
+        if (previous && (previous.app !== item.app || item.beginDate - previous.endDate > RUN_GAP_MS)) {
+            closeRun();
+        }
+        run.push(item);
+    }
+    closeRun();
+
     const nowMs = Date.now();
     const showsNow = nowMs > rangeStart.toMillis() && nowMs < rangeEnd.toMillis();
 
@@ -213,7 +256,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                     />
                 }
                 domain={{
-                    y: rangeToDate(visibleTimerange || timerange),
+                    y: rangeToDomain(visibleTimerange || timerange),
                     x: [1, 3],
                 }}
             >
@@ -222,8 +265,8 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                     tickCount={axisTickCount(width, showsSeconds ? 64 : 48)}
                     tickFormat={(timestamp: number) =>
                         // The end of the day reads 24:00, as in the day overview, not as the next day's 00:00.
-                        timestamp > rangeStart.toMillis() &&
-                        timestamp === timerange[0].startOf('day').plus({ days: 1 }).toMillis()
+                        Number(timestamp) > rangeStart.toMillis() &&
+                        Number(timestamp) === timerange[0].startOf('day').plus({ days: 1 }).toMillis()
                             ? '24:00'
                             : getDynamicTimeFormat(timestamp, visibleTimerange)
                     }
@@ -242,6 +285,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                         <BarWithTooltip
                             getTooltipLabel={getTooltipLabel}
                             getBarLabel={getBarLabel}
+                            getLabelSpan={(d) => labelSpans.get(spanKey(d))}
                             getAriaLabel={getAriaLabel}
                             isDimmed={(d) => !!keyword && !matchesTitleKeyword(d, keyword)}
                             // Victory hands the bars copies of the items, so compare by identity fields.

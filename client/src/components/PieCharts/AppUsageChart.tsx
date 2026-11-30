@@ -9,6 +9,8 @@ import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { formatDurationInternal } from '../../utils';
 import { CardBox } from '../CardBox';
 import { Tooltip } from '../ui/tooltip';
+import { matchesTitleKeyword } from '../Timeline/titleSearch.utils';
+import { useTitleSearchMatches } from '../Timeline/useTitleSearchMatches';
 import { getUsageBars, UNCATEGORIZED } from './AppUsageChart.utils';
 
 type ViewMode = 'app' | 'category';
@@ -29,7 +31,13 @@ interface AppUsageChartProps {
 
 export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageChartProps) => {
     const visibleTimerange = useStoreState((state) => state.visibleTimerange);
-    const appItems = useStoreState((state) => state.timeItems[TrackItemType.AppTrackItem]) || EMPTY_ARRAY;
+    const allAppItems = useStoreState((state) => state.timeItems[TrackItemType.AppTrackItem]) || EMPTY_ARRAY;
+    // A title filter narrows this card like the chart and the table, so the whole page shows one selection.
+    const { keyword } = useTitleSearchMatches();
+    const appItems = useMemo(
+        () => (keyword ? allAppItems.filter((item) => matchesTitleKeyword(item, keyword)) : allAppItems),
+        [allAppItems, keyword],
+    );
     const appSettings = useStoreState((state) => state.appSettings);
     const fetchAppSettings = useStoreActions((actions) => actions.fetchAppSettings);
     const navigate = useNavigate();
@@ -135,18 +143,16 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
                         <Box flex="1 1 8rem" minW="6rem">
                             {usageBar}
                         </Box>
-                        <Flex
-                            as="ul"
-                            listStyleType="none"
-                            columnGap={3}
-                            flexWrap="wrap"
-                            h="1.25rem"
-                            overflow="hidden"
-                            minW={0}
-                            flex="0 1 auto"
-                        >
-                            {rows.slice(0, 3).map((row) => (
-                                <Flex as="li" key={row.name} alignItems="center" gap={1.5} flexShrink={0} h="1.25rem">
+                        <Flex as="ul" listStyleType="none" columnGap={3} flexShrink={0}>
+                            {rows.slice(0, 3).map((row, index) => (
+                                <Flex
+                                    as="li"
+                                    key={row.name}
+                                    alignItems="center"
+                                    gap={1.5}
+                                    // A narrow window has room for the biggest share only.
+                                    display={index === 0 ? 'flex' : { base: 'none', lg: 'flex' }}
+                                >
                                     <Box
                                         w="10px"
                                         h="10px"
@@ -162,6 +168,16 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
                                 </Flex>
                             ))}
                         </Flex>
+                        {rows.length > 1 && (
+                            <Text color="fg.muted" whiteSpace="nowrap" display={{ base: 'block', lg: 'none' }}>
+                                +{rows.length - 1} more
+                            </Text>
+                        )}
+                        {rows.length > 3 && (
+                            <Text color="fg.muted" whiteSpace="nowrap" display={{ base: 'none', lg: 'block' }}>
+                                +{rows.length - 3} more
+                            </Text>
+                        )}
                     </>
                 )}
             </Flex>
@@ -171,7 +187,7 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
     return (
         <CardBox
             title="App usage"
-            subtitle="Visible range"
+            subtitle={keyword ? 'Visible range, matching titles' : 'Visible range'}
             extra={
                 <Flex alignItems="center" gap={2}>
                     {viewToggle}
@@ -184,7 +200,11 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
                 categoryPrompt
             ) : rows.length === 0 ? (
                 <Text color="fg.muted">
-                    {appItems.length === 0 ? 'Nothing was recorded on this day.' : 'No app usage in the visible range.'}
+                    {keyword
+                        ? 'No app usage matches the title filter.'
+                        : allAppItems.length === 0
+                          ? 'Nothing was recorded on this day.'
+                          : 'No app usage in the visible range.'}
                 </Text>
             ) : (
                 <>

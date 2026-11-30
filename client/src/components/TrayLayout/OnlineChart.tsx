@@ -105,7 +105,12 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
                 <h2>Online periods on the dial</h2>
                 <p>{onlinePeriods || 'No online time in this period.'}</p>
             </VisuallyHidden>
-            <QuarterLabel>{hourLabel(startDate)}</QuarterLabel>
+            {/* A 12-hour dial starts and ends at the top, so the top names both hours. */}
+            <QuarterLabel>
+                {mode === CLOCK_MODE.HOURS_12
+                    ? `${hourLabel(startDate)} · ${hourLabel(endDate)}`
+                    : hourLabel(startDate)}
+            </QuarterLabel>
 
             <HStack>
                 <QuarterLabel>{hourLabel(thirdQuarter)}</QuarterLabel>

@@ -78,11 +78,12 @@ export function DayBox({
     return (
         <DayWrapper
             variant={variant}
-            onClick={() => onDateClicked(DateTime.fromJSDate(date))}
+            onClick={isFuture ? undefined : () => onDateClicked(DateTime.fromJSDate(date))}
             onKeyDown={onKeyDown}
             onMouseEnter={onMouseEnter}
             tabIndex={tabIndex}
-            title="Open this day in the timeline"
+            title={isFuture ? undefined : 'Open this day in the timeline'}
+            aria-disabled={isFuture || undefined}
             disabled={disabledDate}
             aria-current={isToday ? 'date' : undefined}
             data-future={isFuture || undefined}

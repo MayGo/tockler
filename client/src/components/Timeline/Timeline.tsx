@@ -160,6 +160,9 @@ export const Timeline = memo(() => {
                         <Text fontWeight="medium" textAlign="center">
                             Nothing was recorded on {timerange[0].toFormat('cccc, d MMMM')}
                         </Text>
+                        <Text color="fg.muted" textAlign="center" mt={-2}>
+                            Tockler was not running, or the computer was off.
+                        </Text>
                         <Button onClick={createNewTask}>Log a task for this day</Button>
                     </Flex>
                 )}

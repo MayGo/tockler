@@ -250,7 +250,8 @@ export const TimelineItemEdit = memo(() => {
     const showSeconds = hasSeconds(trackItem.beginDate) || hasSeconds(trackItem.endDate);
     const timeFormat = showSeconds ? TIME_FORMAT : TIME_FORMAT_SHORT;
     const timeProps = { type: 'time', step: showSeconds ? 1 : 60 } as const;
-    const timeWidth = showSeconds ? '8rem' : '6.5rem';
+    // One width with and without seconds, so the fields sit in the same place in both forms.
+    const timeWidth = '8rem';
 
     const colourField = (
         <Field.Root w="auto">
@@ -316,8 +317,11 @@ export const TimelineItemEdit = memo(() => {
             ) : (
                 <>
                     <Flex gap={3} flexWrap="wrap" alignItems="flex-start">
-                        <Field.Root flex="1 1 11rem">
-                            <Field.Label>Task</Field.Label>
+                        <Field.Root flex="1 1 11rem" required>
+                            <Field.Label>
+                                Task
+                                <Field.RequiredIndicator />
+                            </Field.Label>
                             <Input
                                 ref={firstFieldRef}
                                 value={trackItem.app}

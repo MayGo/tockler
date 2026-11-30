@@ -27,8 +27,6 @@ import { dateToDayLabel, formatToHours, onlineAxisTicks } from './LineChart.util
 const scale: { x: 'time'; y: 'linear' } = { x: 'time', y: 'linear' };
 const padding = { left: 44, top: 12, bottom: 28, right: 8 };
 const CHART_HEIGHT = 190;
-// A neutral bar: purple means tasks on this page and green means online time.
-const SPAN_COLOR = '#8A8AA0';
 // The room a label such as "24 Fri" needs.
 const LONG_DAY_LABEL_WIDTH = 58;
 
@@ -42,7 +40,7 @@ const getXAxisDay = (d) => convertDate(d.beginDate).startOf('day').valueOf();
 
 const ONLINE_EDGE = '#4b7e14';
 const onlineStyle = { data: { fill: COLORS.green, stroke: ONLINE_EDGE, strokeWidth: 1 } };
-const tasksStyle = { data: { fill: BRAND_COLOR } };
+const tasksStyle = { data: { fill: BRAND_COLOR, stroke: '#5536C0', strokeWidth: 1 } };
 
 const SeriesKey = () => (
     <Flex as="ul" listStyleType="none" gap={4} textStyle="xs" color="fg.muted" aria-label="Key">
@@ -167,7 +165,12 @@ const YearChart = () => {
                             y={(d) => d.tasks / HOUR_MS}
                             barWidth={barWidth / 2}
                             cornerRadius={{ top: 2 }}
-                            style={tasksStyle}
+                            style={{
+                                data: {
+                                    ...tasksStyle.data,
+                                    strokeWidth: ({ datum }) => (datum.tasks > 0 ? 1 : 0),
+                                },
+                            }}
                             dataComponent={
                                 <BarWithTooltip onHoverChange={onHoverChange} getTooltipLabel={monthTooltip} />
                             }
@@ -336,7 +339,7 @@ export const LineChart = () => {
                         cornerRadius={2}
                         y0={(d) => hourOfDay(d.beginDate)}
                         y={(d) => Math.max(hourOfDay(d.endDate), hourOfDay(d.beginDate) + 0.15)}
-                        style={{ data: { fill: SPAN_COLOR } }}
+                        style={{ data: { fill: COLORS.green, fillOpacity: 0.55, stroke: ONLINE_EDGE, strokeWidth: 1 } }}
                     />
                 </VictoryChart>
             </Panel>

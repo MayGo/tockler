@@ -17,7 +17,7 @@ import { Logger } from '../../logger';
 import { useChartThemeState } from '../../routes/ChartThemeProvider';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { TIMERANGE_MODE_TODAY } from '../../store/mainStore';
-import { rangeToDate } from '../../timeline.util';
+import { rangeToDate, rangeToDomain } from '../../timeline.util';
 
 import { useMeasure } from '@uidotdev/usehooks';
 import { ITrackItem } from '../../@types/ITrackItem';
@@ -31,7 +31,8 @@ import { matchesLast, titleHighlightBarStyle } from './titleSearch.utils';
 import { useSetVisibleRange } from './useSetVisibleRange';
 import { useTitleSearchMatches } from './useTitleSearchMatches';
 
-const BRUSH_DOMAIN_PADDING = 35;
+// None: the overview's plot starts and ends where the chart above it does.
+const BRUSH_DOMAIN_PADDING = 0;
 const domainPaddingBrush: DomainPaddingPropType = { y: BRUSH_DOMAIN_PADDING, x: 5 };
 
 // Invisible until focused: the pointer keeps using the brush underneath.
@@ -136,7 +137,7 @@ export const SmallTimelineChart = memo(() => {
     const isSingleDay = timerange[1].diff(timerange[0]).as('hours') <= 24;
 
     const domain: ForAxes<DomainTuple> = {
-        y: [timerange[0].toMillis(), timerange[1].toMillis()],
+        y: rangeToDomain(timerange),
         x: xDomain,
     };
 

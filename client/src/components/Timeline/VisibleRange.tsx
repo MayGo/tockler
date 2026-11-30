@@ -264,7 +264,7 @@ export const VisibleRange = memo(() => {
                     </Tooltip>
                 ))}
             </ButtonGroup>
-            <ButtonGroup attached variant="outline">
+            <ButtonGroup attached variant="outline" css={{ '& svg': { width: '1rem', height: '1rem' } }}>
                 <Tooltip content="Zoom out">
                     <IconButton aria-label="Zoom out" onClick={zoomOut} disabled={!canZoomOut}>
                         <RxZoomOut />

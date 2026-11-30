@@ -194,7 +194,7 @@ export const ItemsTable = ({
                         <OverflowTextCell value={info.getValue() as string} />
                     </Flex>
                 ),
-                size: isCompact ? 164 : 200,
+                size: isCompact ? 184 : 200,
                 minSize: 120,
                 maxSize: 200,
             },
@@ -298,7 +298,7 @@ export const ItemsTable = ({
     const [pagination, setPagination] = useState<PaginationState>({
         pageIndex: controlledPageIndex || 0,
         // Search lists long result sets; a day on the timeline is shorter.
-        pageSize: isSearchTable ? 20 : 10,
+        pageSize: 20,
     });
 
     // Use the state of the pagination when it is controlled from outside

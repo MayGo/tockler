@@ -5,6 +5,7 @@ import { formatDurationCompact } from '../utils';
 import { CardBox } from './CardBox';
 import { AppUsageChart } from './PieCharts/AppUsageChart';
 import { TaskList, useTaskTotals } from './TaskList';
+import { useTitleSearchMatches } from './Timeline/useTitleSearchMatches';
 import { Tooltip } from './ui/tooltip';
 
 const STORAGE_KEY = 'tockler_day_summary';
@@ -27,6 +28,7 @@ export const DaySummary = () => {
     const [choice, setChoice] = useState<boolean | null>(readChoice);
     const expanded = choice ?? !isShortWindow;
     const taskTotals = useTaskTotals();
+    const { keyword } = useTitleSearchMatches();
 
     const toggle = () => {
         const next = !expanded;
@@ -83,7 +85,12 @@ export const DaySummary = () => {
     return (
         <Grid templateColumns={{ base: 'minmax(0, 1fr)', lg: 'minmax(0, 2fr) minmax(0, 1fr)' }} gap={4}>
             <AppUsageChart />
-            <CardBox title="Tasks" subtitle="Visible range" extra={toggleButton} h="100%">
+            <CardBox
+                title="Tasks"
+                subtitle={keyword ? 'Visible range, matching titles' : 'Visible range'}
+                extra={toggleButton}
+                h="100%"
+            >
                 <TaskList />
             </CardBox>
         </Grid>

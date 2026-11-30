@@ -1,4 +1,4 @@
-import { Box, Button } from '@chakra-ui/react';
+import { Button } from '@chakra-ui/react';
 
 import { Tooltip } from '../ui/tooltip';
 import { memo } from 'react';
@@ -50,11 +50,9 @@ export const NewLogButton = memo(() => {
 
     return (
         <Tooltip content="Log a task. It starts out covering the time since the last task in the visible range.">
-            <Button onClick={createNewItem} aria-label="New task" px={{ base: 2, lg: 3 }}>
+            <Button onClick={createNewItem}>
                 <AiOutlinePlus />
-                <Box as="span" display={{ base: 'none', lg: 'inline' }}>
-                    New task
-                </Box>
+                New task
             </Button>
         </Tooltip>
     );

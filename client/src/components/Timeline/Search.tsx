@@ -1,9 +1,9 @@
 import { Box, Button, HStack, IconButton } from '@chakra-ui/react';
 
+import { Switch } from '../ui/switch';
 import { toaster } from '../ui/toaster';
 import { Tooltip } from '../ui/tooltip';
 import { OnDatesChangeProps } from '@datepicker-react/hooks';
-import { keyframes } from '@emotion/react';
 import { DateTime } from 'luxon';
 import { memo, useEffect, useRef } from 'react';
 import { AiOutlineLeft, AiOutlineRight } from 'react-icons/ai';
@@ -16,28 +16,6 @@ import { getTodayTimerange } from './timeline.utils';
 
 const getDayBefore = (d: DateTime) => d.minus({ days: 1 });
 const getDayAfter = (d: DateTime) => d.plus({ days: 1 });
-
-const pulse = keyframes`
-  0% { box-shadow: 0 0 0 0 var(--pulse-color); }
-  70% { box-shadow: 0 0 0 5px transparent; }
-  100% { box-shadow: 0 0 0 0 transparent; }
-`;
-
-const LiveDot = ({ isLive }: { isLive: boolean }) => (
-    <Box
-        w="8px"
-        h="8px"
-        borderRadius="full"
-        bg={isLive ? 'green.500' : 'transparent'}
-        borderWidth={isLive ? 0 : '1.5px'}
-        borderColor="fg.subtle"
-        // In a narrow window the label alone carries the state.
-        display={{ base: 'none', lg: 'block' }}
-        css={{ '--pulse-color': 'var(--chakra-colors-green-400)' }}
-        animation={isLive ? `${pulse} 2s infinite` : undefined}
-        aria-hidden
-    />
-);
 
 export const Search = memo(() => {
     const timerange = useStoreState((state) => state.timerange);
@@ -170,11 +148,11 @@ export const Search = memo(() => {
                             : 'Off: the chart stays where it is. Recording continues. Click to follow the current time.'
                     }
                 >
-                    {/* The label names the state, so it is not also exposed as a pressed button. */}
-                    <Button onClick={toggleLiveView} variant={liveView ? 'subtle' : 'outline'}>
-                        <LiveDot isLive={liveView} />
-                        {liveView ? 'Following now' : 'Follow now'}
-                    </Button>
+                    <Box>
+                        <Switch checked={liveView} onChange={toggleLiveView}>
+                            Follow now
+                        </Switch>
+                    </Box>
                 </Tooltip>
             )}
         </HStack>

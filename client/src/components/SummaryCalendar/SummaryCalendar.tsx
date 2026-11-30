@@ -1,6 +1,7 @@
 import { Box, Flex, Text, VStack } from '@chakra-ui/react';
 import { DateTime } from 'luxon';
 import { useContext, useEffect } from 'react';
+import { RootContext } from '../../RootContext';
 import { useNavigate } from 'react-router-dom';
 import { SummaryContext } from '../../SummaryContext';
 import { CALENDAR_MODE, DAY_MONTH_FORMAT } from '../../SummaryContext.util';
@@ -46,7 +47,7 @@ const PeriodTotal = ({ color, label, value }: { color: string; label: string; va
         <Text as="dt" color="fg.muted">
             {label}
         </Text>
-        <Text as="dd" m={0} fontWeight="medium" whiteSpace="nowrap">
+        <Text as="dd" m={0} textStyle="md" fontWeight="semibold" whiteSpace="nowrap">
             {value > 0 ? formatDurationCompact(value) : '–'}
         </Text>
     </Flex>
@@ -56,10 +57,12 @@ const CellContent = ({
     summary,
     showHours,
     isFuture,
+    workdayMs,
 }: {
     summary: CellSummary;
     showHours: boolean;
     isFuture: boolean;
+    workdayMs: number;
 }) => (
     <VStack align="stretch" px={{ base: 2, lg: 3 }} pt={1} pb={2} gap={0.5} textStyle="xs">
         {showHours && summary.firstOnline && (
@@ -72,6 +75,17 @@ const CellContent = ({
         ) : null}
         {summary.tasks ? <Row color="brand.400" label="Tasks" value={formatDurationCompact(summary.tasks)} /> : null}
         {!summary.online && !summary.tasks && !isFuture && <Text color="fg.subtle">–</Text>}
+        {/* Online time against the workday length, so long and short days stand out without reading. */}
+        {showHours && summary.online && workdayMs > 0 ? (
+            <Box h="3px" mt={1} borderRadius="full" bg="bg.muted" aria-hidden>
+                <Box
+                    h="100%"
+                    borderRadius="full"
+                    bg={COLORS.green}
+                    w={`${Math.min(summary.online / workdayMs, 1) * 100}%`}
+                />
+            </Box>
+        ) : null}
     </VStack>
 );
 
@@ -91,10 +105,18 @@ export const SummaryCalendar = () => {
     } = useContext(SummaryContext);
 
     const navigate = useNavigate();
+    const { workSettings } = useContext(RootContext);
 
     const onDateClicked = (date: DateTime) => {
         if (!date) {
             Logger.error('No date');
+            return;
+        }
+
+        // A month opens its days here; a day opens in the timeline.
+        if (selectedMode !== CALENDAR_MODE.MONTH) {
+            setSelectedDate(date);
+            setSelectedMode(CALENDAR_MODE.MONTH);
             return;
         }
 
@@ -129,6 +151,7 @@ export const SummaryCalendar = () => {
                 summary={getSummary(keyFor(value))}
                 showHours={isMonthMode}
                 isFuture={value > DateTime.now()}
+                workdayMs={Number(workSettings.hoursToWork) * 60 * 60 * 1000}
             />
         );
     };
@@ -159,7 +182,7 @@ export const SummaryCalendar = () => {
                 }
             />
             <Text textStyle="xs" color="fg.muted" px={4} py={2} borderTopWidth="1px" borderColor="border">
-                Select a {isMonthMode ? 'day' : 'month'} to open it in the timeline.
+                {isMonthMode ? 'Select a day to open it in the timeline.' : 'Select a month to see its days.'}
             </Text>
         </>
     );

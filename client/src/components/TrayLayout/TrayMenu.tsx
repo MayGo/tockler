@@ -1,6 +1,5 @@
-import { Box, Button, Dialog, HStack, IconButton, Portal } from '@chakra-ui/react';
+import { Box, Button, Dialog, HStack, Portal } from '@chakra-ui/react';
 
-import { Tooltip } from '../ui/tooltip';
 import { memo, useRef, useState } from 'react';
 import { AiOutlineArrowsAlt, AiOutlinePoweroff } from 'react-icons/ai';
 import { ElectronEventEmitter } from '../../services/ElectronEventEmitter';
@@ -27,11 +26,10 @@ export const TrayMenuPlain = () => {
                     Open Tockler
                 </Button>
                 <Box w="1px" h={5} bg="border" mx={1} aria-hidden />
-                <Tooltip content="Quit Tockler">
-                    <IconButton onClick={() => setIsQuitOpen(true)} variant="ghost" aria-label="Quit Tockler">
-                        <AiOutlinePoweroff />
-                    </IconButton>
-                </Tooltip>
+                <Button onClick={() => setIsQuitOpen(true)} variant="ghost" size="xs" h={7} aria-label="Quit Tockler">
+                    <AiOutlinePoweroff />
+                    Quit
+                </Button>
                 <Dialog.Root
                     open={isQuitOpen}
                     role="alertdialog"

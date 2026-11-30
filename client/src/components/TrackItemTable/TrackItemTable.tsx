@@ -1,7 +1,7 @@
 import { Box, Button, Flex, IconButton, Text, VisuallyHidden } from '@chakra-ui/react';
 import { ColumnDef } from '@tanstack/react-table';
 import { DateTime } from 'luxon';
-import { LuInfo, LuPencil } from 'react-icons/lu';
+import { LuPencil } from 'react-icons/lu';
 import { TIME_FORMAT } from '../../constants';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { useMemo } from 'react';
@@ -24,23 +24,27 @@ const EMPTY_ARRAY: ITrackItem[] = [];
 const totalDurationMs = (items: ITrackItem[]) =>
     items.reduce((total, item) => total + (item.endDate - item.beginDate), 0);
 
+// Row action glyphs are 16px: large enough to read as a control at the end of a row.
+const ROW_ACTION_ICON = { '& svg': { width: '1rem', height: '1rem' } };
+
 const EditCell = ({ row }) => {
     const setSelectedTimelineItem = useStoreActions((actions) => actions.setSelectedTimelineItem);
     const item: ITrackItem = row.original;
     const isTask = item.taskName === TrackItemType.LogTrackItem;
 
     return (
-        <Tooltip content={isTask ? 'Edit' : 'Details and colour'}>
+        <Tooltip content={isTask ? 'Edit task' : 'Details and colour'}>
             <IconButton
                 variant="ghost"
                 size="xs"
                 h={7}
                 minW={7}
                 color="fg"
+                css={ROW_ACTION_ICON}
                 aria-label={`${isTask ? 'Edit' : 'Details of'} ${item.app}, ${item.title || 'no title'}, ${DateTime.fromMillis(item.beginDate).toFormat(TIME_FORMAT)}`}
                 onClick={() => setSelectedTimelineItem(item)}
             >
-                {isTask ? <LuPencil /> : <LuInfo />}
+                <LuPencil />
             </IconButton>
         </Tooltip>
     );

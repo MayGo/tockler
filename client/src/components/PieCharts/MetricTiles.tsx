@@ -54,9 +54,13 @@ export const MetricTiles = memo(() => {
                 <Metric title="Tasks" value={clock(tasksTotal)} detail={inView(tasksTotalVisible, tasksTotal)} />
                 {keyword && (
                     <Metric
-                        title={`Matching (${matchedItems.length})`}
-                        value={clock(matchedTotal)}
-                        detail={inView(matchedTotalVisible, matchedTotal)}
+                        title="Matching titles"
+                        value={matchedItems.length > 0 ? clock(matchedTotal) : 'None'}
+                        detail={
+                            matchedItems.length > 0
+                                ? `${matchedItems.length} ${matchedItems.length === 1 ? 'item' : 'items'}, ${formatClock(matchedTotalVisible)} in view`
+                                : undefined
+                        }
                     />
                 )}
                 <Metric

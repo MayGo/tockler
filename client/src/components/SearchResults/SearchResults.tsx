@@ -54,7 +54,9 @@ const ActionCell = ({ cell }) => {
                 h={7}
                 minW={7}
                 color="fg"
-                aria-label="Show on timeline"
+                css={{ '& svg': { width: '1rem', height: '1rem' } }}
+                // The title sets one row's button apart from the next for screen readers.
+                aria-label={`Show on timeline: ${title || 'no title'}`}
                 onClick={() => goToTimelinePage({ beginDate, endDate, title })}
             >
                 <LuArrowUpRight />

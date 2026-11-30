@@ -4,6 +4,8 @@ import { Box, Flex, Text } from '@chakra-ui/react';
 import { useStoreState } from '../store/easyPeasy';
 import { sumAppObject, SumItem } from './PieCharts/MetricTiles.utils';
 import { filterItems } from './Timeline/timeline.utils';
+import { matchesTitleKeyword } from './Timeline/titleSearch.utils';
+import { useTitleSearchMatches } from './Timeline/useTitleSearchMatches';
 
 import { TrackItemType } from '../enum/TrackItemType';
 import { formatDurationCompact } from '../utils';
@@ -13,7 +15,11 @@ export const useTaskTotals = () => {
     const timeItems = useStoreState((state) => state.timeItems);
     const timerange = useStoreState((state) => state.visibleTimerange);
 
-    const logItems = filterItems(timeItems[TrackItemType.LogTrackItem] || [], timerange);
+    const { keyword } = useTitleSearchMatches();
+
+    const logItems = filterItems(timeItems[TrackItemType.LogTrackItem] || [], timerange).filter(
+        (item) => !keyword || matchesTitleKeyword(item, keyword),
+    );
 
     return (
         _(logItems)
@@ -34,9 +40,16 @@ export const useTaskTotals = () => {
 
 export const TaskList = () => {
     const data = useTaskTotals();
+    const { keyword } = useTitleSearchMatches();
 
     if (data.length === 0) {
-        return <Text color="fg.muted">No tasks in the visible range. Use “New task” to log time against one.</Text>;
+        return (
+            <Text color="fg.muted">
+                {keyword
+                    ? 'No task matches the title filter.'
+                    : 'No tasks in the visible range. Use “New task” to log time against one.'}
+            </Text>
+        );
     }
 
     return (

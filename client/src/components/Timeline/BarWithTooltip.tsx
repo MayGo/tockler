@@ -107,6 +107,8 @@ const LABEL_FONT_SIZE = 12;
 const LABEL_PADDING = 6;
 // Inter at 11px averages about this many pixels per character.
 const CHARACTER_WIDTH = 6.9;
+const LONG_NAME = 16;
+const LONG_NAME_SHOWN = 12;
 
 interface PropsI {
     datum?: any;
@@ -116,6 +118,11 @@ interface PropsI {
     onHoverChange: (hovered: HoveredBar | null) => void;
     /** Text drawn inside the bar when it fits. */
     getBarLabel?: (datum: any) => string | undefined;
+    /**
+     * The stretch of time the label may use: several neighbouring bars of one app share one label. `null` means
+     * another bar of the run draws it; without an answer the label uses the bar's own extent.
+     */
+    getLabelSpan?: (datum: any) => [number, number] | null | undefined;
     /** Read by screen readers when the bar has keyboard focus. Bars without it are not focusable. */
     getAriaLabel?: (datum: any) => string;
     /** Bars greyed out by a search; their labels take the page's text colour. */
@@ -171,6 +178,7 @@ export const BarWithTooltip = ({
     getTooltipLabel,
     onHoverChange,
     getBarLabel,
+    getLabelSpan,
     getAriaLabel,
     isTabStop: isTabStopFn,
     isDimmed,
@@ -228,15 +236,18 @@ export const BarWithTooltip = ({
 
     let label: ReactNode = null;
     const text = getBarLabel?.(datum);
-    if (text && rest.scale?.y) {
+    const span = getLabelSpan?.(datum);
+    if (text && rest.scale?.y && span !== null) {
+        const [spanBegin, spanEnd] = span ?? [datum.beginDate, datum.endDate];
         // These charts are horizontal: Victory's `y` scale runs along the time axis and `y` is the lane's centre.
         const [plotLeft, plotRight] = rest.scale.y.range();
-        const left = Math.max(rest.scale.y(datum.beginDate), plotLeft);
-        const right = Math.min(rest.scale.y(datum.endDate), plotRight);
+        const left = Math.max(rest.scale.y(spanBegin), plotLeft);
+        const right = Math.min(rest.scale.y(spanEnd), plotRight);
         const available = right - left - LABEL_PADDING * 2;
         const characters = Math.floor(available / CHARACTER_WIDTH);
-        // A label is the whole name or at least six characters of it; a two-letter stub says nothing.
-        if (characters >= Math.min(text.length, 6)) {
+        // The whole name, or nothing: a stub such as "Goo…" says less than the colour does. Only a long name
+        // with room for most of it is cut short.
+        if (text.length <= characters || (text.length > LONG_NAME && characters >= LONG_NAME_SHOWN)) {
             const shown = text.length > characters ? `${text.slice(0, characters - 1)}…` : text;
             label = (
                 <text

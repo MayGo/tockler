@@ -17,6 +17,15 @@ export interface SimplifiedTimeItemsPayload {
 
 export const checkIfOneDay = (visibleTimerange: DateTime[]) => visibleTimerange[0].hasSame(visibleTimerange[1], 'day');
 
+/**
+ * A range that runs to the last millisecond of a day, as a chart domain that reaches midnight, so the axis can
+ * show its 24:00 tick.
+ */
+export const rangeToDomain = (range: DateTime[]): [number, number] => {
+    const end = range[1].toMillis();
+    return [range[0].toMillis(), end % 1000 === 999 ? end + 1 : end];
+};
+
 export const rangeToDate = (range: DateTime[]): [number, number] => {
     return [range[0].toMillis(), range[1].toMillis()];
 };

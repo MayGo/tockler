@@ -60,7 +60,13 @@ export function TimelinePage() {
                 )}
                 <Flex gap={2} flexWrap="wrap" alignItems="center" justifyContent="space-between">
                     <Search />
-                    <Flex gap={2} flex="1 1 8.5rem" justifyContent="flex-end">
+                    <Flex
+                        gap={2}
+                        flex="1 1 8.5rem"
+                        justifyContent="flex-end"
+                        // The opened filter of a narrow window gets the full width, with New task beside it.
+                        css={{ '&:has([data-filter-open])': { flexBasis: '100%' } }}
+                    >
                         {/* An empty day offers its one action in the chart area. */}
                         {!isEmptyDay && <TitleSearch />}
                         {!isEmptyDay && <NewLogButton />}
