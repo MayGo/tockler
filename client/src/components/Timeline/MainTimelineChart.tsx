@@ -128,6 +128,8 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
     const { keyword } = useTitleSearchMatches();
 
     const selectedTimelineItem = useStoreState((state) => state.selectedTimelineItem);
+    // Read with the other store values: hooks must run before the early return for a chart with no data.
+    const focusedItemId = useStoreState((state) => state.focusedItemId);
     const setSelectedTimelineItem = useStoreActions((actions) => actions.setSelectedTimelineItem);
 
     const handleSelectionChanged = (item, clientX?: number) => {
@@ -200,7 +202,6 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
         return <div>No data</div>;
     }
 
-    const focusedItemId = useStoreState((state) => state.focusedItemId);
     const isOpenedItem = (item: ITrackItem) =>
         focusedItemId != null && item.id === focusedItemId && item.taskName === TrackItemType.AppTrackItem;
     const matched = matchesLast([...statusItems, ...logItems, ...appItems], keyword);
