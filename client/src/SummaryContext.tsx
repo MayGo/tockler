@@ -35,7 +35,7 @@ export const SummaryContext = createContext<SummaryContextType>({
 
 export const SummaryProvider = ({ children }: { children: React.ReactNode }) => {
     const [isLoading, setIsLoading] = useState(false);
-    const [selectedDate, setSelectedDate] = useState(DateTime.now());
+    const [selectedDate, setSelectedDate] = useState<DateTime>(DateTime.now());
     const [selectedMode, setSelectedMode] = useState<CALENDAR_MODE>(CALENDAR_MODE.MONTH);
 
     const [logSummary, setLogSummary] = useState<ISummary>({});

@@ -18,7 +18,6 @@ import * as yup from 'yup';
 import { RootContext } from '../../RootContext';
 import { notifyUser } from '../../services/settings.api';
 import { CardBox } from '../CardBox';
-import { WorkSettingsI } from './WorkForm.util';
 
 const schema = yup
     .object({
@@ -66,9 +65,14 @@ export const WorkForm = () => {
     const {
         watch,
         reset,
-        formState: { errors, isDirty, isValid },
+        formState: { errors, isDirty, isValid, isValidating },
         register,
-    } = useForm<WorkSettingsI>({ mode: 'onChange', defaultValues: workSettings, resolver: yupResolver(schema) });
+    } = useForm<yup.InferType<typeof schema>>({
+        mode: 'onChange',
+        // The form edits only the schema's fields; the other settings ride along as default values.
+        defaultValues: workSettings,
+        resolver: yupResolver(schema),
+    });
 
     // Settings load asynchronously, so this form may have mounted with the defaults. Show the saved values once
     // they arrive; otherwise editing one field would save the defaults for all the others.
@@ -88,6 +92,10 @@ export const WorkForm = () => {
     );
 
     useEffect(() => {
+        // While the resolver runs, `isValid` still describes the previous values, and reset() would cancel the run.
+        if (isValidating) {
+            return;
+        }
         if (isDirty && isValid) {
             const formValues = watchAllFields;
             debouncedUpdate(formValues);
@@ -95,7 +103,7 @@ export const WorkForm = () => {
         } else if (isDirty) {
             debouncedUpdate.cancel();
         }
-    }, [watchAllFields, isDirty, isValid, debouncedUpdate, reset]);
+    }, [watchAllFields, isDirty, isValid, isValidating, debouncedUpdate, reset]);
 
     const smallNotificationsEnabled = watch('smallNotificationsEnabled');
     const minBreakTime = watch('minBreakTime');

@@ -36,7 +36,7 @@ export function SearchPage() {
 
     const [searchResult, setSearchResult] = useState<SearchResultI>({ data: [], total: 0 });
 
-    const [timerange, setTimerange] = useState([
+    const [timerange, setTimerange] = useState<DateTime[]>([
         DateTime.now().startOf('day').minus({ days: 10 }),
         DateTime.now().endOf('day'),
     ]);

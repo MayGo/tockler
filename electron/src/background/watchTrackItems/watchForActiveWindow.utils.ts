@@ -1,11 +1,11 @@
-import activeWin from 'active-win';
+import { activeWindow as getWindowsActiveWindow, type Result } from 'get-windows';
 import { logManager } from '../../utils/log-manager';
 
 const logger = logManager.getLogger('checkActiveWindow');
 
 export const ACTIVE_WINDOW_CHECK_INTERVAL = 3;
 
-const errorWindowItem: activeWin.Result = {
+const errorWindowItem: Result = {
     platform: 'macos',
     title: 'Active Window undefined',
     owner: {
@@ -33,7 +33,7 @@ export interface NormalizedActiveWindow {
 const DEFAULT_TITLE = 'NO_TITLE';
 const DEFAULT_APP = 'NATIVE';
 
-export function normalizeActiveWindow(activeWindow: activeWin.Result) {
+export function normalizeActiveWindow(activeWindow: Result) {
     let item: NormalizedActiveWindow = {
         app: DEFAULT_APP,
         title: DEFAULT_TITLE,
@@ -56,7 +56,7 @@ export function normalizeActiveWindow(activeWindow: activeWin.Result) {
 
 async function getActiveWindow() {
     try {
-        let activeWindow = await activeWin();
+        let activeWindow = await getWindowsActiveWindow();
         if (!activeWindow) {
             logger.debug('No active window found');
             activeWindow = errorWindowItem;

@@ -32,7 +32,7 @@ class ResizeObserverMock {
 }
 
 // Add ResizeObserver to the global object
-global.ResizeObserver = ResizeObserverMock;
+globalThis.ResizeObserver = ResizeObserverMock;
 
 // Mock Canvas context
 // Instead of modifying the prototype directly, use a vi.spyOn approach to avoid TypeScript errors

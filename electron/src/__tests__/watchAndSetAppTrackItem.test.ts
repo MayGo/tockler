@@ -14,6 +14,9 @@ import { visualizeTrackItems } from './visualize.testUtils';
 vi.mock('electron');
 vi.mock('electron-is-dev');
 vi.mock('../utils/log-manager');
+vi.mock('../background/watchTrackItems/watchForActiveWindow', () => ({
+    startActiveWindowWatcher: vi.fn().mockReturnValue(vi.fn()),
+}));
 
 // Setup in-memory database
 let client: Client;
@@ -156,11 +159,6 @@ describe('watchAndSetLogTrackItem', () => {
 
         // Spy on appEmitter's removeAllListeners method
         const removeAllListenersSpy = vi.spyOn(appEmitter, 'removeAllListeners');
-
-        // Create a mock for the removeActiveWindowWatcher function
-        vi.mock('../background/watchTrackItems/watchForActiveWindow', () => ({
-            startActiveWindowWatcher: vi.fn().mockReturnValue(vi.fn()),
-        }));
 
         // Set up the initial state
         await addActiveWindowWatch();

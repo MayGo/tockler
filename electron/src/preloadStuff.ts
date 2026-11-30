@@ -1,20 +1,28 @@
-'use strict';
-
-const { contextBridge, ipcRenderer, shell } = require('electron');
-const Store = require('electron-store');
-
-const Sentry = require('@sentry/electron');
+import * as Sentry from '@sentry/electron/renderer';
+import { contextBridge, ipcRenderer, shell } from 'electron';
+import Store from 'electron-store';
 
 const config = new Store();
+
+// Anything else (file:, smb:, custom app schemes) could run local programs when handed to the OS.
+const EXTERNAL_URL_PROTOCOLS = new Set(['http:', 'https:', 'mailto:']);
+
+const isSafeExternalUrl = (url: string) => {
+    try {
+        return EXTERNAL_URL_PROTOCOLS.has(new URL(url).protocol);
+    } catch {
+        return false;
+    }
+};
 
 if (process.env.NODE_ENV === 'production') {
     Sentry.init({
         dsn: process.env.SENTRY_DSN,
         environment: process.env.NODE_ENV,
         release: process.env.npm_package_version,
-        beforeSend(event: unknown) {
+        beforeSend(event) {
             // Check if it is an exception, if so, show the report dialog
-            if (event && typeof event === 'object' && 'exception' in event) {
+            if ('exception' in event) {
                 Sentry.showReportDialog();
             }
             return event;
@@ -43,7 +51,7 @@ contextBridge.exposeInMainWorld('electronBridge', {
     openUrlInExternalWindow: (url: string) => {
         console.info('URL', url);
 
-        if (url.startsWith('file://') || url.startsWith('http://127.0.0.1:3000')) {
+        if (url.startsWith('http://127.0.0.1:3000') || !isSafeExternalUrl(url)) {
             return;
         }
 

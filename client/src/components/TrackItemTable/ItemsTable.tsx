@@ -8,18 +8,12 @@ import {
     ColumnDef,
     ColumnFiltersState,
     flexRender,
-    getCoreRowModel,
-    getFacetedMinMaxValues,
-    getFacetedRowModel,
-    getFacetedUniqueValues,
-    getFilteredRowModel,
-    getPaginationRowModel,
-    getSortedRowModel,
     PaginationState,
     RowData,
     SortingState,
+    TableFeatures,
     Updater,
-    useReactTable,
+    useTable,
 } from '@tanstack/react-table';
 
 import { Portal } from '@chakra-ui/react';
@@ -29,6 +23,7 @@ import { OverflowTextCell } from './OverflowText';
 import { SelectColumnFilter } from './SelectColumnFilter';
 import { TextColumnFilter } from './TextColumnFilter';
 import { containsAllWordsFilter, TableButtonsProps } from './TrackItemTable.utils';
+import { trackItemTableFeatures, TrackItemTableFeatures } from './trackItemTableFeatures';
 import { TrackItemTablePager } from './TrackItemTablePager';
 
 import { differenceInMilliseconds, format } from 'date-fns';
@@ -36,8 +31,8 @@ import { ITrackItem } from '../../@types/ITrackItem';
 import { TIME_FORMAT } from '../../constants';
 
 declare module '@tanstack/react-table' {
-    interface ColumnMeta<TData extends RowData, TValue> {
-        Filter?: React.ComponentType<{ column: Column<TData, TValue> }>;
+    interface ColumnMeta<TFeatures extends TableFeatures, TData extends RowData, TValue> {
+        Filter?: React.ComponentType<{ column: Column<TFeatures, TData, TValue> }>;
     }
 }
 
@@ -49,7 +44,7 @@ interface ItemsTableProps {
     pageCount?: number;
     pageIndex?: number;
     fetchData?: (options: { pageIndex: number; pageSize: number; sortBy: SortingState }) => void;
-    extraColumns?: ColumnDef<ITrackItem>[];
+    extraColumns?: ColumnDef<TrackItemTableFeatures, ITrackItem>[];
     sumTotal: number;
     manualSortBy: boolean;
     customTableButtons?: React.ReactElement<TableButtonsProps>;
@@ -83,14 +78,15 @@ export const ItemsTable = ({
         [isOneDay],
     );
 
-    const columns = useMemo<ColumnDef<ITrackItem>[]>(
+    const columns = useMemo<ColumnDef<TrackItemTableFeatures, ITrackItem>[]>(
         () => [
             {
                 id: 'selection',
                 header: ({ table }) => (
                     <IndeterminateCheckbox
                         checked={table.getIsAllRowsSelected()}
-                        indeterminate={table.getIsSomeRowsSelected()}
+                        // v9 reports "some" as true even when every row is selected.
+                        indeterminate={table.getIsSomeRowsSelected() && !table.getIsAllRowsSelected()}
                         onChange={(e) => table.toggleAllRowsSelected(e.target.checked)}
                     />
                 ),
@@ -209,7 +205,8 @@ export const ItemsTable = ({
     );
 
     // Configure the table
-    const table = useReactTable({
+    const table = useTable({
+        features: trackItemTableFeatures,
         data,
         columns,
         state: {
@@ -227,13 +224,6 @@ export const ItemsTable = ({
         onPaginationChange: setPagination,
         // Live view replaces `data` every few seconds; keep the page the user is on.
         autoResetPageIndex: false,
-        getCoreRowModel: getCoreRowModel(),
-        getFilteredRowModel: getFilteredRowModel(),
-        getSortedRowModel: getSortedRowModel(),
-        getPaginationRowModel: getPaginationRowModel(),
-        getFacetedRowModel: getFacetedRowModel(), //if you need a list of values for a column (other faceted row models depend on this one)
-        getFacetedMinMaxValues: getFacetedMinMaxValues(), //if you need min/max values
-        getFacetedUniqueValues: getFacetedUniqueValues(), //if you need a list o
         manualPagination: isSearchTable,
         manualSorting: manualSortBy,
         manualFiltering: isSearchTable,
@@ -377,7 +367,7 @@ export const ItemsTable = ({
                     )}
                     {visibleRows.map((row) => (
                         <Tr key={row.id}>
-                            {row.getVisibleCells().map((cell) => (
+                            {row.getAllCells().map((cell) => (
                                 <Td key={cell.id} isNumeric={false}>
                                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                                 </Td>

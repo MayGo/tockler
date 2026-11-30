@@ -1,5 +1,6 @@
 import { FilterFn, Row, SortingState } from '@tanstack/react-table';
 import { ITrackItem } from '../../@types/ITrackItem';
+import { TrackItemTableFeatures } from './trackItemTableFeatures';
 
 /** Case-insensitive; every whitespace-separated word of `query` must appear somewhere in `value`, in any order. */
 export const containsAllWords = (value: unknown, query: string) => {
@@ -8,13 +9,13 @@ export const containsAllWords = (value: unknown, query: string) => {
     return words.every((word) => text.includes(word));
 };
 
-export const containsAllWordsFilter: FilterFn<ITrackItem> = (row, columnId, filterValue: string) =>
+export const containsAllWordsFilter: FilterFn<TrackItemTableFeatures, ITrackItem> = (row, columnId, filterValue: string) =>
     containsAllWords(row.getValue(columnId), filterValue);
 
 containsAllWordsFilter.autoRemove = (value: unknown) => typeof value !== 'string' || !value.trim();
 
 export interface TableButtonsProps {
-    selectedFlatRows: Row<ITrackItem>[];
+    selectedFlatRows: Row<TrackItemTableFeatures, ITrackItem>[];
     selectedRowIds: Record<string, boolean>;
     setAllFilters: () => void;
     setSortBy: (sortBy: SortingState) => void;

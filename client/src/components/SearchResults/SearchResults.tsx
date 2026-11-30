@@ -10,6 +10,7 @@ import { SearchResultI } from '../../services/trackItem.api';
 import { useStoreActions } from '../../store/easyPeasy';
 import { ItemsTable } from '../TrackItemTable/ItemsTable';
 import { defaultTableButtonsProps } from '../TrackItemTable/TrackItemTable.utils';
+import { TrackItemTableFeatures } from '../TrackItemTable/trackItemTableFeatures';
 import { SearchDeleteButtons } from './SearchDeleteButtons';
 
 const ActionCell = ({ cell }) => {
@@ -42,7 +43,7 @@ const ActionCell = ({ cell }) => {
     );
 };
 
-const extraColumns: ColumnDef<ITrackItem>[] = [
+const extraColumns: ColumnDef<TrackItemTableFeatures, ITrackItem>[] = [
     {
         id: 'actions',
         header: '',

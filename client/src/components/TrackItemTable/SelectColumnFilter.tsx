@@ -2,8 +2,9 @@ import { Select } from '@chakra-ui/react';
 import { Column } from '@tanstack/react-table';
 import { useMemo } from 'react';
 import { ITrackItem } from '../../@types/ITrackItem';
+import { TrackItemTableFeatures } from './trackItemTableFeatures';
 
-export function SelectColumnFilter({ column }: { column: Column<ITrackItem> }) {
+export function SelectColumnFilter({ column }: { column: Column<TrackItemTableFeatures, ITrackItem> }) {
     const uniqueValues = column.getFacetedUniqueValues();
     const options = useMemo(
         () =>

@@ -2,13 +2,14 @@ import { CloseIcon, SearchIcon } from '@chakra-ui/icons';
 import { IconButton, Input, InputGroup, InputLeftElement, InputRightElement } from '@chakra-ui/react';
 import { Column } from '@tanstack/react-table';
 import { ITrackItem } from '../../@types/ITrackItem';
+import { TrackItemTableFeatures } from './trackItemTableFeatures';
 
 const PLACEHOLDERS: Record<string, string> = {
     title: 'Filter titles',
     url: 'Filter URLs',
 };
 
-export function TextColumnFilter({ column }: { column: Column<ITrackItem> }) {
+export function TextColumnFilter({ column }: { column: Column<TrackItemTableFeatures, ITrackItem> }) {
     const filterValue = column.getFilterValue();
     const value = typeof filterValue === 'string' ? filterValue : '';
 

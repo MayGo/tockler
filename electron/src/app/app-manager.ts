@@ -73,7 +73,6 @@ export default class AppManager {
         logger.debug('Setting openAtLogin to:', openAtLogin);
         app.setLoginItemSettings({
             openAtLogin: openAtLogin,
-            openAsHidden: true,
             args: ['--process-start-args', `"--hidden"`],
         });
     }
