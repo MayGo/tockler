@@ -150,8 +150,15 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
                                     key={row.name}
                                     alignItems="center"
                                     gap={1.5}
-                                    // A narrow window has room for the biggest share only.
-                                    display={index === 0 ? 'flex' : { base: 'none', lg: 'flex' }}
+                                    // One share in a narrow window, two at the default size, three when wide: the
+                                    // strip must never run into the task total beside it.
+                                    display={
+                                        index === 0
+                                            ? 'flex'
+                                            : index === 1
+                                              ? { base: 'none', lg: 'flex' }
+                                              : { base: 'none', xl: 'flex' }
+                                    }
                                 >
                                     <Box
                                         w="10px"
@@ -173,8 +180,17 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
                                 +{rows.length - 1} more
                             </Text>
                         )}
+                        {rows.length > 2 && (
+                            <Text
+                                color="fg.muted"
+                                whiteSpace="nowrap"
+                                display={{ base: 'none', lg: 'block', xl: 'none' }}
+                            >
+                                +{rows.length - 2} more
+                            </Text>
+                        )}
                         {rows.length > 3 && (
-                            <Text color="fg.muted" whiteSpace="nowrap" display={{ base: 'none', lg: 'block' }}>
+                            <Text color="fg.muted" whiteSpace="nowrap" display={{ base: 'none', xl: 'block' }}>
                                 +{rows.length - 3} more
                             </Text>
                         )}

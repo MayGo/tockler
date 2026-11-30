@@ -73,7 +73,16 @@ export const DaySummary = () => {
             >
                 <Flex alignItems="center" gap={5}>
                     <AppUsageChart compact />
-                    <Flex alignItems="baseline" gap={1.5} whiteSpace="nowrap" flexShrink={0}>
+                    {/* A rule and its padding keep the two summaries apart at any width. */}
+                    <Flex
+                        alignItems="baseline"
+                        gap={1.5}
+                        whiteSpace="nowrap"
+                        flexShrink={0}
+                        pl={5}
+                        borderLeftWidth="1px"
+                        borderColor="border"
+                    >
                         <Text fontWeight="semibold">Tasks</Text>
                         <Text fontVariantNumeric="tabular-nums">{formatDurationCompact(tasksMs)}</Text>
                         <Text color="fg.muted" textStyle="xs">
