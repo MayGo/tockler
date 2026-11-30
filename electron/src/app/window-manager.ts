@@ -7,6 +7,7 @@ import { dbClient } from '../drizzle/dbClient';
 import { config, getTrayIcon } from '../utils/config';
 import { logManager } from '../utils/log-manager';
 import MenuBuilder from './menu-builder';
+import { reloadWhenRendererDies } from './renderer-recovery';
 
 const logger = logManager.getLogger('WindowManager');
 
@@ -170,6 +171,8 @@ export default class WindowManager {
         this.mainWindow.webContents.on('did-fail-load', (_event, errorCode, errorDescription) => {
             logger.error('Failed to load:', errorCode, errorDescription);
         });
+
+        reloadWhenRendererDies({ windowName: 'Main window', webContents: this.mainWindow.webContents });
 
         // Updated console-message handler for Electron 35
         // Using any type to avoid TypeScript errors with the event object
@@ -471,6 +474,9 @@ export default class WindowManager {
             // https://github.com/maxogden/menubar/issues/306
             logger.debug('Hiding dock, as a fix.');
             this.menubar.app?.dock?.hide();
+
+            // The tray window is created lazily on first click, so it does not exist yet in 'ready'.
+            reloadWhenRendererDies({ windowName: 'Tray window', webContents: this.menubar.window.webContents });
         });
 
         this.menubar.on('after-show', () => {
@@ -521,6 +527,11 @@ export default class WindowManager {
         });
         this.notificationWindow.loadURL(pageUrl + '#/notificationApp').catch((err) => {
             logger.error('Could not load url in notification window:', err);
+        });
+
+        reloadWhenRendererDies({
+            windowName: 'Notification window',
+            webContents: this.notificationWindow.webContents,
         });
 
         // Updated console-message handler for Electron 35
