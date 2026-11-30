@@ -1,8 +1,10 @@
-import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon } from '@chakra-ui/icons';
-import { IconButton, IconButtonProps, Tooltip } from '@chakra-ui/react';
+import { IconButton, IconButtonProps } from '@chakra-ui/react';
+
+import { Tooltip } from '../../ui/tooltip';
 
 import { useStyleProps } from '../context/StylesContext';
 import { ActionButtonStyles } from '../types';
+import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, ChevronUpIcon } from '../../ui/icons';
 
 export interface ActionButtonProps extends Omit<IconButtonProps, 'aria-label'> {
     direction?: 'up' | 'right' | 'down' | 'left';
@@ -29,13 +31,10 @@ export const ActionButton = ({ direction, tooltipLabel, ...props }: ActionButton
     }
 
     return (
-        <Tooltip label={tooltipLabel}>
-            <IconButton
-                aria-label={`Arrow ${direction}`}
-                icon={<IconComponent />}
-                {...props}
-                {...styleProps.actionButton}
-            />
+        <Tooltip content={tooltipLabel}>
+            <IconButton aria-label={`Arrow ${direction}`} {...props} {...styleProps.actionButton}>
+                <IconComponent />
+            </IconButton>
         </Tooltip>
     );
 };

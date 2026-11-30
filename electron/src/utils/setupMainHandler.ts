@@ -7,12 +7,18 @@ const isPromise = (obj: any) => {
 };
 
 export const setupMainHandler = (electronModule: any, availableActions: any, enableLogs = false) => {
-    enableLogs && logger.info('setupMainHandler Logs enabled !');
+    if (enableLogs) {
+        logger.info('setupMainHandler Logs enabled !');
+    }
 
     Object.keys(availableActions).forEach((actionName) => {
-        enableLogs && logger.info(`Creating IPC handle for name = ${actionName}`);
+        if (enableLogs) {
+            logger.info(`Creating IPC handle for name = ${actionName}`);
+        }
         electronModule.ipcMain.handle(actionName, async (_event: any, ...args: any[]) => {
-            enableLogs && logger.info(`Got new request with name = ${actionName}`, args);
+            if (enableLogs) {
+                logger.info(`Got new request with name = ${actionName}`, args);
+            }
             try {
                 const result = availableActions[actionName](...args);
                 if (isPromise(result)) {

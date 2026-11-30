@@ -1,4 +1,4 @@
-import { FormControl, FormLabel, Switch, Text } from '@chakra-ui/react';
+import { Text, Field } from '@chakra-ui/react';
 import { ChangeEvent, useEffect, useState } from 'react';
 
 import {
@@ -19,6 +19,7 @@ import {
 import { Logger } from '../../logger';
 import '../../types/electron-bridge';
 import { CardBox } from '../CardBox';
+import { Switch } from '../ui/switch';
 
 export const AppForm = () => {
     const isNativeThemeEnabled = getNativeThemeChange();
@@ -57,64 +58,64 @@ export const AppForm = () => {
 
     return (
         <CardBox title="App settings" divider w="50%">
-            <FormControl display="flex" alignItems="center" py={2}>
-                <FormLabel htmlFor="os-theme" mb="0" flex="1">
+            <Field.Root flexDirection="row" alignItems="center" py={2}>
+                <Field.Label mb="0" flex="1">
                     Use OS theme?
-                </FormLabel>
+                </Field.Label>
                 <Switch
                     id="os-theme"
                     defaultChecked={isNativeThemeEnabled}
                     onChange={onChangeNativeThemeChange}
                     size="lg"
                 />
-            </FormControl>
-            <FormControl display="flex" alignItems="center" py={2}>
-                <FormLabel htmlFor="run-login" mb="0" flex="1">
+            </Field.Root>
+            <Field.Root flexDirection="row" alignItems="center" py={2}>
+                <Field.Label mb="0" flex="1">
                     Run at login?
-                </FormLabel>
+                </Field.Label>
                 <Switch id="run-login" defaultChecked={openAtLogin} onChange={onChangeOpenAtLogin} size="lg" />
-            </FormControl>
-            <FormControl display="flex" alignItems="center" py={2}>
-                <FormLabel htmlFor="auto-update" mb="0" flex="1">
+            </Field.Root>
+            <Field.Root flexDirection="row" alignItems="center" py={2}>
+                <Field.Label mb="0" flex="1">
                     Auto update?
-                </FormLabel>
+                </Field.Label>
                 <Switch id="auto-update" defaultChecked={isAutoUpdateEnabled} onChange={onChangeAutoUpdate} size="lg" />
-            </FormControl>
+            </Field.Root>
 
-            <FormControl display="flex" alignItems="center" py={2}>
-                <FormLabel htmlFor="enable-purple-tray" mb="0" flex="1">
+            <Field.Root flexDirection="row" alignItems="center" py={2}>
+                <Field.Label mb="0" flex="1">
                     Use purple tray icon?
-                </FormLabel>
+                </Field.Label>
                 <Switch
                     id="enable-purple-tray"
                     defaultChecked={usePurpleTrayIcon}
                     onChange={onChangeUsePurpleTrayIcon}
                     size="lg"
                 />
-            </FormControl>
+            </Field.Root>
 
-            <FormControl display="flex" alignItems="center" py={2}>
-                <FormLabel htmlFor="enable-logging" mb="0" flex="1">
+            <Field.Root flexDirection="row" alignItems="center" py={2}>
+                <Field.Label mb="0" flex="1">
                     Enable logging? (Applies after restart)
-                </FormLabel>
+                </Field.Label>
                 <Switch id="enable-logging" defaultChecked={isLoggingEnabled} onChange={onChangeLogging} size="lg" />
-            </FormControl>
+            </Field.Root>
             <Text fontSize="xs" color="gray.500" pt={1}>
                 Log path: {logPath ?? '…'}
             </Text>
             {window.electronBridge.platform === 'darwin' && (
                 <>
-                    <FormControl display="flex" alignItems="center" py={2}>
-                        <FormLabel htmlFor="macAutoHideMenuBarEnabled" mb="0" flex="1">
+                    <Field.Root flexDirection="row" alignItems="center" py={2}>
+                        <Field.Label mb="0" flex="1">
                             Enable tray positioning for auto-hide menu bar
-                        </FormLabel>
+                        </Field.Label>
                         <Switch
                             id="macAutoHideMenuBarEnabled"
                             defaultChecked={macAutoHideMenuBarEnabled}
                             onChange={onChangeMacAutoHideMenuBarEnabled}
                             size="lg"
                         />
-                    </FormControl>
+                    </Field.Root>
                     <Text fontSize="xs" color="gray.500" pt={1}>
                         Enable this if you use "Automatically hide and show the menu bar" in macOS settings
                     </Text>

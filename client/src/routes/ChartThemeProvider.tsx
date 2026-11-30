@@ -1,9 +1,8 @@
 import { useState, createContext, useContext, useEffect } from 'react';
+import { useColorMode } from '../components/ui/color-mode';
 import { Logger } from '../logger';
 import { getChartTheme } from '../components/Timeline/ChartTheme';
 import { THEMES } from '../store/theme.util';
-import { useColorMode } from '@chakra-ui/react';
-
 export const ChartThemeContext = createContext({ chartTheme: getChartTheme(false) });
 
 export const ChartThemeProvider = ({ children }) => {

@@ -1,6 +1,8 @@
-import * as Sentry from '@sentry/electron/renderer';
+// Exposes the channel the page's Sentry SDK uses to hand events to the main process.
+import '@sentry/electron/preload';
 import { contextBridge, ipcRenderer, shell } from 'electron';
 import Store from 'electron-store';
+import { SENTRY_ENABLED_ARGUMENT } from './utils/sentry.shared';
 
 const config = new Store();
 
@@ -15,20 +17,9 @@ const isSafeExternalUrl = (url: string) => {
     }
 };
 
-if (process.env.NODE_ENV === 'production') {
-    Sentry.init({
-        dsn: process.env.SENTRY_DSN,
-        environment: process.env.NODE_ENV,
-        release: process.env.npm_package_version,
-        beforeSend(event) {
-            // Check if it is an exception, if so, show the report dialog
-            if ('exception' in event) {
-                Sentry.showReportDialog();
-            }
-            return event;
-        },
-    });
-}
+// The main process decides whether Sentry runs. When it does, the page starts its own SDK and needs
+// the DSN to address the crash report dialog. A DSN is a public client key, not a secret.
+const sentryDsn = process.argv.includes(SENTRY_ENABLED_ARGUMENT) ? process.env.SENTRY_DSN || null : null;
 
 // Used type definitions
 interface Listeners {
@@ -46,6 +37,7 @@ contextBridge.exposeInMainWorld('electronBridge', {
     },
     platform: process.platform,
     isMas: process.mas === true,
+    sentryDsn,
     appVersion: () => ipcRenderer.invoke('get-app-version'),
 
     openUrlInExternalWindow: (url: string) => {
@@ -56,7 +48,7 @@ contextBridge.exposeInMainWorld('electronBridge', {
         }
 
         // open url in a browser and prevent default
-        shell.openExternal(url);
+        void shell.openExternal(url);
     },
 
     invokeIpc: async (actionName: string, payload: unknown) => {
@@ -80,11 +72,3 @@ contextBridge.exposeInMainWorld('electronBridge', {
         delete listeners[key];
     },
 });
-
-declare global {
-    interface Window {
-        Sentry: typeof Sentry;
-    }
-}
-
-window.Sentry = Sentry;

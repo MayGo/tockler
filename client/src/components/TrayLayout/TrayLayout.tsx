@@ -1,4 +1,5 @@
-import { Box, Flex, useColorModeValue } from '@chakra-ui/react';
+import { Box, Flex } from '@chakra-ui/react';
+import { useColorModeValue } from '../ui/color-mode';
 import { TrayMenu } from './TrayMenu';
 
 interface TrayLayoutProps {

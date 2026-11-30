@@ -32,7 +32,7 @@ export const TaskList = () => {
         <>
             {data.map(({ app, title, color, timeDiffInMs }) => {
                 return (
-                    <HStack alignItems="center" pb={2} minWidth="0" spacing={4} key={`${app}_${title}`}>
+                    <HStack alignItems="center" pb={2} minWidth="0" gap={4} key={`${app}_${title}`}>
                         <Box bg={color} w="8px" h="8px" minWidth="8px" borderRadius="full" />
 
                         <Text fontWeight="bold" fontSize="md">

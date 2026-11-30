@@ -2,6 +2,7 @@ import { Box, Text } from '@chakra-ui/react';
 import { isEndDate, isStartDate, useDay } from '@datepicker-react/hooks';
 import { DateTime } from 'luxon';
 import { useDatepickerContext } from '../context/DatepickerContext';
+import { CalendarDayVariant } from '../CalendarStyle';
 import { DayWrapper } from './DayWrapper';
 
 interface DayProps {
@@ -11,13 +12,11 @@ interface DayProps {
     onDateClicked: (date: DateTime) => void;
 }
 
-function getVariant({ isSelected, isWithinHoverRange, isFirst, isLast }) {
+function getVariant({ isSelected, isWithinHoverRange, isFirst, isLast }): CalendarDayVariant {
     if (!isSelected && !isWithinHoverRange) return 'normal';
     if (isSelected) return 'selected';
     if (isWithinHoverRange) return 'rangeHover';
     if (isFirst || isLast) return 'firstOrLast';
-    if (isFirst) return 'first';
-    if (isLast) return 'last';
 
     return 'normal';
 }

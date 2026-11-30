@@ -1,12 +1,5 @@
-import {
-    Box,
-    Popover,
-    PopoverArrow,
-    PopoverBody,
-    PopoverContent,
-    PopoverTrigger,
-    useColorModeValue,
-} from '@chakra-ui/react';
+import { Box, Popover } from '@chakra-ui/react';
+import { useColorModeValue } from '../ui/color-mode';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { useStoreState } from '../../store/easyPeasy';
 import { BlackBox } from '../BlackBox';
@@ -43,8 +36,8 @@ export const Timeline = memo(() => {
                     <MainTimelineChart onBarClick={handleBarClick} />
                 </BlackBox>
                 <Box position="relative" h={0}>
-                    <Popover isOpen={!!selectedTimelineItem}>
-                        <PopoverTrigger>
+                    <Popover.Root open={!!selectedTimelineItem}>
+                        <Popover.Trigger asChild>
                             <Box
                                 ref={popoverTriggerRef}
                                 position="absolute"
@@ -53,19 +46,21 @@ export const Timeline = memo(() => {
                                 w="1px"
                                 h="1px"
                             />
-                        </PopoverTrigger>
-                        <PopoverContent
-                            p={4}
-                            w="fit-content"
-                            boxShadow="2xl"
-                            bg={useColorModeValue('gray.200', 'gray.700')}
-                        >
-                            <PopoverArrow bg={useColorModeValue('gray.200', 'gray.700')} />
-                            <PopoverBody p={0}>
-                                <TimelineItemEdit />
-                            </PopoverBody>
-                        </PopoverContent>
-                    </Popover>
+                        </Popover.Trigger>
+                        <Popover.Positioner>
+                            <Popover.Content
+                                p={4}
+                                w="fit-content"
+                                boxShadow="2xl"
+                                bg={useColorModeValue('gray.200', 'gray.700')}
+                            >
+                                <Popover.Arrow bg={useColorModeValue('gray.200', 'gray.700')} />
+                                <Popover.Body p={0}>
+                                    <TimelineItemEdit />
+                                </Popover.Body>
+                            </Popover.Content>
+                        </Popover.Positioner>
+                    </Popover.Root>
                 </Box>
             </Box>
             <Box pb={4}>

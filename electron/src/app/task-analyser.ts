@@ -12,7 +12,7 @@ export class TaskAnalyser {
     isEnabled: boolean = false;
 
     constructor() {
-        this.initSettings();
+        void this.initSettings();
         this.setupEventListeners();
     }
 
@@ -37,7 +37,7 @@ export class TaskAnalyser {
                     title: activeWindow.title,
                     url: activeWindow.url,
                 };
-                this.analyseAndNotify(item);
+                void this.analyseAndNotify(item);
             }
         });
     }

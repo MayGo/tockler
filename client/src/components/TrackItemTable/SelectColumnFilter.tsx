@@ -1,8 +1,8 @@
-import { Select } from '@chakra-ui/react';
 import { Column } from '@tanstack/react-table';
 import { useMemo } from 'react';
 import { ITrackItem } from '../../@types/ITrackItem';
 import { TrackItemTableFeatures } from './trackItemTableFeatures';
+import { NativeSelect } from '../ui/native-select';
 
 export function SelectColumnFilter({ column }: { column: Column<TrackItemTableFeatures, ITrackItem> }) {
     const uniqueValues = column.getFacetedUniqueValues();
@@ -16,7 +16,7 @@ export function SelectColumnFilter({ column }: { column: Column<TrackItemTableFe
     const filterValue = column.getFilterValue();
 
     return (
-        <Select
+        <NativeSelect
             size="sm"
             borderRadius="md"
             fontSize="sm"
@@ -30,6 +30,6 @@ export function SelectColumnFilter({ column }: { column: Column<TrackItemTableFe
                     {value} ({count})
                 </option>
             ))}
-        </Select>
+        </NativeSelect>
     );
 }

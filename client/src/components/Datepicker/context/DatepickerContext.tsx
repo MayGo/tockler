@@ -27,14 +27,12 @@ export interface DatepickerContextBaseProps {
     endDate: InputDate;
     phrases: DatepickerPhrases;
     focusedInput: FocusedInput;
-    onDayRender?(date: Date, state: OnDayRenderType): ReactNode;
+    onDayRender?: (date: Date, state: OnDayRenderType) => ReactNode;
     children?: ReactNode;
 }
 
 export interface DatepickerContextProps
-    extends DatepickerContextBaseProps,
-        DatepickerFormatProps,
-        UseDatepickerReturnType {}
+    extends DatepickerContextBaseProps, DatepickerFormatProps, UseDatepickerReturnType {}
 
 export interface DatepickerProviderProps extends Partial<DatepickerContextProps> {}
 

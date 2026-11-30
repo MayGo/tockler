@@ -1,28 +1,23 @@
-import { CalendarIcon } from '@chakra-ui/icons';
-import {
-    Icon,
-    Input as ChakraInput,
-    InputGroup,
-    InputRightElement,
-    InputProps as ChakraInputProps,
-} from '@chakra-ui/react';
+import { Input as ChakraInput, InputGroup, InputProps as ChakraInputProps } from '@chakra-ui/react';
 import { parseDate } from '@datepicker-react/hooks';
 import { ChangeEvent, FocusEvent, forwardRef, Ref, useEffect, useRef, useState } from 'react';
 import { useStyleProps } from '../context/StylesContext';
 import { InputComponentStyles, InputDate } from '../types';
 import { defaultDisplayFormat } from '../utils/formatters';
 import { getStateStyle } from '../utils/getStateStyle';
+import { ElementType } from 'react';
+import { CalendarIcon } from '../../ui/icons';
 
 export interface InputProps {
     allowEditableInputs?: boolean;
     dateFormat?: string;
     disableAccessibility?: boolean;
-    iconComponent?: typeof CalendarIcon;
+    iconComponent?: ElementType;
     id?: string;
     isActive?: boolean;
     name?: string;
-    onChange?(date: InputDate): void;
-    onClick?(): void;
+    onChange?: (date: InputDate) => void;
+    onClick?: () => void;
     placeholder?: string;
     showCalendarIcon?: boolean;
     value?: string;
@@ -34,7 +29,7 @@ export const Input = forwardRef((props: BaseProps, inputRef: Ref<any>) => {
     const {
         dateFormat = defaultDisplayFormat,
         disableAccessibility,
-        iconComponent = CalendarIcon,
+        iconComponent: IconComponent = CalendarIcon,
         id,
         isActive = false,
         name,
@@ -102,20 +97,26 @@ export const Input = forwardRef((props: BaseProps, inputRef: Ref<any>) => {
     }
 
     return (
-        <InputGroup {...getStateStyle(styleProps.inputComponentInputGroup, isActive)} htmlFor={id}>
-            {showCalendarIcon && (
-                <InputRightElement
-                    {...getStateStyle(styleProps.inputComponentInputAddon, isActive)}
-                    children={<Icon as={iconComponent} {...getStateStyle(styleProps.inputComponentIcon, isActive)} />}
-                />
-            )}
+        <InputGroup
+            {...getStateStyle(styleProps.inputComponentInputGroup, isActive)}
+            endElement={
+                showCalendarIcon ? (
+                    <IconComponent {...getStateStyle(styleProps.inputComponentIcon, isActive)} />
+                ) : undefined
+            }
+            endElementProps={{
+                color: 'inherit',
+                fontSize: 'md',
+                ...getStateStyle(styleProps.inputComponentInputAddon, isActive),
+            }}
+        >
             <ChakraInput
                 {...inputProps}
                 {...getStateStyle(styleProps.inputComponentInput, isActive)}
                 ref={inputRef}
                 id={id}
                 name={name}
-                isReadOnly={!allowEditableInputs}
+                readOnly={!allowEditableInputs}
                 value={searchString}
                 placeholder={placeholder}
                 tabIndex={disableAccessibility ? -1 : 0}

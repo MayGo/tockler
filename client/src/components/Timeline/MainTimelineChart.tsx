@@ -12,7 +12,9 @@ import { TrackItemType } from '../../enum/TrackItemType';
 import { Logger } from '../../logger';
 import { BarWithTooltip } from './BarWithTooltip';
 
-import { Box, IconButton, Tooltip } from '@chakra-ui/react';
+import { Box, IconButton } from '@chakra-ui/react';
+
+import { Tooltip } from '../ui/tooltip';
 import { RxZoomIn, RxZoomOut } from 'react-icons/rx';
 import { useDebouncedCallback } from 'use-debounce';
 import { ITrackItem } from '../../@types/ITrackItem';
@@ -175,25 +177,25 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                 backgroundColor={chartTheme.isDark ? 'gray.800' : 'white'}
                 borderRadius={5}
             >
-                <Tooltip label="Zoom In" placement="top">
-                    <IconButton
-                        aria-label="Zoom In"
-                        icon={<RxZoomIn />}
-                        onClick={zoomIn}
-                        size="sm"
-                        colorScheme="gray"
-                        variant="ghost"
-                    />
+                <Tooltip
+                    content="Zoom In"
+                    positioning={{
+                        placement: 'top',
+                    }}
+                >
+                    <IconButton aria-label="Zoom In" onClick={zoomIn} size="sm" colorPalette="gray" variant="ghost">
+                        <RxZoomIn />
+                    </IconButton>
                 </Tooltip>
-                <Tooltip label="Zoom Out" placement="top">
-                    <IconButton
-                        aria-label="Zoom Out"
-                        icon={<RxZoomOut />}
-                        onClick={zoomOut}
-                        size="sm"
-                        colorScheme="gray"
-                        variant="ghost"
-                    />
+                <Tooltip
+                    content="Zoom Out"
+                    positioning={{
+                        placement: 'top',
+                    }}
+                >
+                    <IconButton aria-label="Zoom Out" onClick={zoomOut} size="sm" colorPalette="gray" variant="ghost">
+                        <RxZoomOut />
+                    </IconButton>
                 </Tooltip>
             </Box>
             <VictoryChart

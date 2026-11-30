@@ -37,7 +37,7 @@ async function startInterval() {
             // Recheck the setting on each interval in case it changed
             const currentSettings = await dbClient.fetchWorkSettings();
             if (!currentSettings.smallNotificationsEnabled || !isMonitoringEnabled || currentState !== State.Online) {
-                watchForBreakNotificationCleanup();
+                stopMonitoring();
                 return;
             }
 
@@ -59,7 +59,7 @@ async function startInterval() {
                 (timeSinceLastNotification >= reNotifyIntervalMs || lastNotificationTime === 0)
             ) {
                 logger.debug('Sending notification');
-                sendToNotificationWindow('notifyUser', currentSession);
+                void sendToNotificationWindow('notifyUser', currentSession);
                 lastNotificationTime = now;
             }
         } catch (error) {
@@ -68,7 +68,7 @@ async function startInterval() {
     }, CHECK_INTERVAL_MS);
 }
 
-export function watchForBreakNotificationCleanup() {
+function stopMonitoring() {
     logger.debug('Stopping session monitoring');
     isMonitoringEnabled = false;
     if (notificationInterval) {
@@ -76,6 +76,11 @@ export function watchForBreakNotificationCleanup() {
         notificationInterval = null;
     }
     lastNotificationTime = 0;
+}
+
+export function watchForBreakNotificationCleanup() {
+    stopMonitoring();
+    appEmitter.removeAllListeners('smallNotificationsEnabled-changed');
 }
 
 export async function watchForBreakNotification() {
@@ -88,7 +93,7 @@ export async function watchForBreakNotification() {
         if (state === State.Online) {
             await startInterval();
         } else {
-            watchForBreakNotificationCleanup();
+            stopMonitoring();
         }
     });
 
@@ -96,7 +101,7 @@ export async function watchForBreakNotification() {
         if (smallNotificationsEnabled && !isMonitoringEnabled) {
             await startInterval();
         } else if (!smallNotificationsEnabled && isMonitoringEnabled) {
-            watchForBreakNotificationCleanup();
+            stopMonitoring();
         }
     });
 

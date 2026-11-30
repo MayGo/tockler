@@ -128,6 +128,9 @@ const saveOngoingTrackItem = async () => {
 
 export async function watchAndSetLogTrackItemCleanup() {
     appEmitter.removeAllListeners('state-changed');
+    appEmitter.removeAllListeners('start-new-log-item2');
+    ipcMain.removeAllListeners('start-new-log-item');
+    ipcMain.removeAllListeners('end-running-log-item');
     await saveOngoingTrackItem();
     currentLogItem = null;
 }

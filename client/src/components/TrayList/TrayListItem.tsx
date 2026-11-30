@@ -67,9 +67,15 @@ export function TrayListItemPlain({
                     </Flex>
                 </Box>
 
-                {isRunning && <IconButton aria-label="Stop" icon={<FaStop />} onClick={() => stopRunningLogItem()} />}
+                {isRunning && (
+                    <IconButton aria-label="Stop" onClick={() => stopRunningLogItem()}>
+                        <FaStop />
+                    </IconButton>
+                )}
                 {!isRunning && (
-                    <IconButton aria-label="Start again" icon={<FaPlay />} onClick={() => startNewLogItemFromOld(item)} />
+                    <IconButton aria-label="Start again" onClick={() => startNewLogItemFromOld(item)}>
+                        <FaPlay />
+                    </IconButton>
                 )}
             </HStack>
         </Box>

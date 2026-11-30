@@ -1,4 +1,5 @@
-import { Box, Text, useColorModeValue } from '@chakra-ui/react';
+import { Box, Text } from '@chakra-ui/react';
+import { useColorModeValue } from '../components/ui/color-mode';
 import { useState } from 'react';
 import { useStoreActions, useStoreState } from '../store/easyPeasy';
 

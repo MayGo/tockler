@@ -1,6 +1,7 @@
-import { Box, Flex, SimpleGrid, useStyles } from '@chakra-ui/react';
+import { Box, Flex, SimpleGrid } from '@chakra-ui/react';
 import { CalendarDay as DatepickerCalendarDay, useMonth } from '@datepicker-react/hooks';
 import { DateTime } from 'luxon';
+import { calendarStyles } from './CalendarStyle';
 
 import { DayBox } from './components/DayBox';
 import { useDatepickerContext } from './context/DatepickerContext';
@@ -13,7 +14,6 @@ export interface MonthProps {
 }
 
 export const CalendarMonth = ({ year, month, dateCellRender, onDateClicked }: MonthProps) => {
-    const styles = useStyles();
     const { dayLabelFormat, monthLabelFormat, weekdayLabelFormat, firstDayOfWeek } = useDatepickerContext();
 
     const { days, weekdayLabels } = useMonth({
@@ -29,12 +29,12 @@ export const CalendarMonth = ({ year, month, dateCellRender, onDateClicked }: Mo
         <Box w="100%">
             <SimpleGrid columns={7}>
                 {weekdayLabels.map((weekdayLabel: string) => (
-                    <Flex key={weekdayLabel} __css={styles.weekdayLabel}>
+                    <Flex key={weekdayLabel} css={calendarStyles.weekdayLabel}>
                         {weekdayLabel}
                     </Flex>
                 ))}
             </SimpleGrid>
-            <Box __css={styles.grid}>
+            <Box css={calendarStyles.grid}>
                 <SimpleGrid rowGap="1px" columnGap="1px" columns={7}>
                     {days.map((day: DatepickerCalendarDay, index: number) =>
                         typeof day === 'object' ? (
@@ -47,12 +47,12 @@ export const CalendarMonth = ({ year, month, dateCellRender, onDateClicked }: Mo
                                 {dateCellRender(DateTime.fromJSDate(day.date))}
                             </DayBox>
                         ) : (
-                            <Box key={index} __css={styles.emptyDay} />
+                            <Box key={index} css={calendarStyles.emptyDay} />
                         ),
                     )}
                     {/* useMonth pads only the start of the month; fill the rest of the last week the same way. */}
                     {Array.from({ length: (7 - (days.length % 7)) % 7 }, (_, i) => (
-                        <Box key={`trailing-${i}`} __css={styles.emptyDay} />
+                        <Box key={`trailing-${i}`} css={calendarStyles.emptyDay} />
                     ))}
                 </SimpleGrid>
             </Box>

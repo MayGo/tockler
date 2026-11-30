@@ -2,7 +2,6 @@
 import { vi } from 'vitest';
 
 // Now import the rest of the dependencies
-import { ChakraProvider } from '@chakra-ui/react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { StoreProvider } from 'easy-peasy';
 import { DateTime, Settings } from 'luxon';
@@ -10,6 +9,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mainStore } from '../store/mainStore';
 import { SearchPage } from './SearchPage';
+import { Provider } from '../components/ui/provider';
 
 const searchFromItems = vi.fn();
 const exportFromItems = vi.fn();
@@ -72,13 +72,13 @@ function getTimestamp(dateString: string) {
 
 const renderSearchPage = () => {
     return render(
-        <ChakraProvider>
+        <Provider>
             <MemoryRouter>
                 <StoreProvider store={mainStore}>
                     <SearchPage />
                 </StoreProvider>
             </MemoryRouter>
-        </ChakraProvider>,
+        </Provider>,
     );
 };
 
@@ -146,7 +146,7 @@ describe('SearchPage Component', () => {
         fireEvent.click(exportButton);
 
         // Click CSV export option
-        const csvExportOption = screen.getByText('Export to CSV');
+        const csvExportOption = await screen.findByText('Export to CSV');
         fireEvent.click(csvExportOption);
 
         // Verify that exportFromItems was called with CSV format
@@ -160,7 +160,7 @@ describe('SearchPage Component', () => {
         fireEvent.click(exportButton);
 
         // Click JSON export option
-        const jsonExportOption = screen.getByText('Export to JSON');
+        const jsonExportOption = await screen.findByText('Export to JSON');
         fireEvent.click(jsonExportOption);
 
         // Verify that exportFromItems was called with JSON format

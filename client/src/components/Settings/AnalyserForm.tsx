@@ -1,4 +1,6 @@
-import { Box, Button, Flex, FormControl, FormLabel, HStack, Switch, Text, Tooltip } from '@chakra-ui/react';
+import { Box, Button, Flex, HStack, Text, Field } from '@chakra-ui/react';
+
+import { Tooltip } from '../ui/tooltip';
 import { useEffect, useState } from 'react';
 import { AiOutlineInfoCircle } from 'react-icons/ai';
 import { ITrackItem } from '../../@types/ITrackItem';
@@ -13,6 +15,7 @@ import { useStoreState } from '../../store/easyPeasy';
 import { CardBox } from '../CardBox';
 import { AnalyserItem } from './AnalyserForm.util';
 import { AnalyserFormItem } from './AnalyserFormItem';
+import { Switch } from '../ui/switch';
 
 const defaultAnalyserSettings: AnalyserItem[] = [
     { findRe: '\\w+-\\d+.*JIRA', takeTitle: '', takeGroup: '\\w+-\\d+', enabled: true },
@@ -38,7 +41,7 @@ export const AnalyserForm = () => {
             setIsAnalyserEnabled(enabled);
         }
 
-        fetchSettings();
+        void fetchSettings();
     }, []);
 
     const removeItem = (index: number) => () => {
@@ -78,7 +81,12 @@ export const AnalyserForm = () => {
                             Add sample values
                         </Button>
 
-                        <Tooltip placement="left" label="Notify if title equals these analyser items.">
+                        <Tooltip
+                            content="Notify if title equals these analyser items."
+                            positioning={{
+                                placement: 'left',
+                            }}
+                        >
                             <span>
                                 <AiOutlineInfoCircle style={{ fontSize: 20, color: 'primary' }} />
                             </span>
@@ -88,13 +96,11 @@ export const AnalyserForm = () => {
             }
         >
             <Flex alignItems="center" pb={3}>
-                <FormControl display="flex" alignItems="center">
-                    <FormLabel htmlFor="analyser-enabled" mb="0">
-                        Enable task analyser
-                    </FormLabel>
+                <Field.Root flexDirection="row" alignItems="center">
+                    <Field.Label mb="0">Enable task analyser</Field.Label>
                     <Switch
                         id="analyser-enabled"
-                        isChecked={isAnalyserEnabled}
+                        checked={isAnalyserEnabled}
                         onChange={handleAnalyserToggle}
                         size="lg"
                         pr={4}
@@ -109,7 +115,7 @@ export const AnalyserForm = () => {
                             Enable to automatically suggest tasks based on your window activity
                         </Text>
                     )}
-                </FormControl>
+                </Field.Root>
             </Flex>
 
             {isAnalyserEnabled && (

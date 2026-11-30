@@ -5,7 +5,8 @@ import { menubar } from 'menubar';
 import * as path from 'path';
 import { dbClient } from '../drizzle/dbClient';
 import { config, getTrayIcon } from '../utils/config';
-import { logManager } from '../utils/log-manager';
+import { isSentryEnabled, logManager } from '../utils/log-manager';
+import { SENTRY_ENABLED_ARGUMENT } from '../utils/sentry.shared';
 import MenuBuilder from './menu-builder';
 
 const logger = logManager.getLogger('WindowManager');
@@ -16,7 +17,7 @@ const devUrl = `http://127.0.0.1:3000`;
 // const devUrl = `file://${path.join(__dirname, '..', '..', 'client', 'dist', 'index.html')}`;
 const prodUrl = `file://${path.join(__dirname, 'index.html')}`;
 
-const pageUrl = config.isDev ? devUrl : prodUrl;
+export const pageUrl = config.isDev ? devUrl : prodUrl;
 
 // Define window bounds interface
 interface WindowBounds {
@@ -94,6 +95,7 @@ const commonWebPreferences: WebPreferences = {
     backgroundThrottling: false,
     nodeIntegration: false,
     v8CacheOptions: 'code',
+    additionalArguments: isSentryEnabled ? [SENTRY_ENABLED_ARGUMENT] : [],
 };
 
 export default class WindowManager {
@@ -205,7 +207,7 @@ export default class WindowManager {
 
         if (app.dock && showOnLoad) {
             logger.debug('Show dock window.');
-            app.dock.show();
+            void app.dock.show();
         }
 
         if (!this.mainWindow) {
@@ -312,8 +314,14 @@ export default class WindowManager {
 
         // Also save on other events that might change window state
         // Reduce throttle time but increase minimum time between updates
-        this.mainWindow.on('resize', throttle(WindowManager.storeWindowSize, 1000));
-        this.mainWindow.on('move', throttle(WindowManager.storeWindowSize, 1000));
+        this.mainWindow.on(
+            'resize',
+            throttle(() => WindowManager.storeWindowSize(), 1000),
+        );
+        this.mainWindow.on(
+            'move',
+            throttle(() => WindowManager.storeWindowSize(), 1000),
+        );
 
         this.mainWindow.on('hide', () => {
             logger.debug('MainWindow hide');
@@ -474,7 +482,7 @@ export default class WindowManager {
         });
 
         this.menubar.on('after-show', () => {
-            WindowManager.positionTrayWindow();
+            void WindowManager.positionTrayWindow();
             if (config.isDev) {
                 logger.debug('Open menubar dev tools');
                 this.menubar.window.openDevTools({ mode: 'bottom' });

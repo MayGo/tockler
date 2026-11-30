@@ -1,4 +1,4 @@
-import { Box, Button, Flex, HStack, Spacer, StylesProvider, useMultiStyleConfig } from '@chakra-ui/react';
+import { Box, Button, Flex, HStack, Spacer } from '@chakra-ui/react';
 import { useDatepicker } from '@datepicker-react/hooks';
 import { DateTime } from 'luxon';
 
@@ -46,8 +46,6 @@ export const Calendar = ({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [focusedDate]);
 
-    const styles = useMultiStyleConfig('Calendar', {});
-
     const year = selectedDate.year;
     const month = selectedDate.month - 1; // Luxon months are 1-12, but we need 0-11 for the selects
 
@@ -88,7 +86,7 @@ export const Calendar = ({
         >
             <Box w="full">
                 <Flex justifyContent="space-between" p={4}>
-                    <HStack spacing={3}>
+                    <HStack gap={3}>
                         <Box>
                             <Button onClick={goToPrevious} variant="outline" aria-label="Previous">
                                 <AiOutlineLeft />
@@ -103,7 +101,7 @@ export const Calendar = ({
                         </Box>
                     </HStack>
                     <Spacer />
-                    <HStack spacing={3}>
+                    <HStack gap={3}>
                         <Button
                             variant={isMonthView ? 'outline' : 'ghost'}
                             onClick={() => setSelectedMode(CALENDAR_MODE.MONTH)}
@@ -118,19 +116,17 @@ export const Calendar = ({
                         </Button>
                     </HStack>
                 </Flex>
-                <StylesProvider value={styles}>
-                    {isMonthView && (
-                        <CalendarMonth
-                            year={year}
-                            month={month}
-                            dateCellRender={dateCellRender}
-                            onDateClicked={onDateClicked}
-                        />
-                    )}
-                    {!isMonthView && (
-                        <CalendarYear year={year} dateCellRender={dateCellRender} onDateClicked={onDateClicked} />
-                    )}
-                </StylesProvider>
+                {isMonthView && (
+                    <CalendarMonth
+                        year={year}
+                        month={month}
+                        dateCellRender={dateCellRender}
+                        onDateClicked={onDateClicked}
+                    />
+                )}
+                {!isMonthView && (
+                    <CalendarYear year={year} dateCellRender={dateCellRender} onDateClicked={onDateClicked} />
+                )}
             </Box>
         </DatepickerProvider>
     );

@@ -1,4 +1,5 @@
-import { Box, Flex, Text, useColorModeValue } from '@chakra-ui/react';
+import { Box, Flex, Text } from '@chakra-ui/react';
+import { useColorModeValue } from '../ui/color-mode';
 import { shortTime } from '../../time.util';
 
 const NO_VALUE = '-';

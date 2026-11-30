@@ -1,23 +1,13 @@
-import {
-    Box,
-    Button,
-    Divider,
-    FormControl,
-    FormErrorMessage,
-    FormHelperText,
-    FormLabel,
-    Input,
-    Switch,
-    Text,
-} from '@chakra-ui/react';
+import { Box, Button, Input, Text, Separator, Field } from '@chakra-ui/react';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useContext, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { useDebouncedCallback } from 'use-debounce';
 import * as yup from 'yup';
 import { RootContext } from '../../RootContext';
 import { notifyUser } from '../../services/settings.api';
 import { CardBox } from '../CardBox';
+import { Switch } from '../ui/switch';
 
 const schema = yup
     .object({
@@ -67,6 +57,7 @@ export const WorkForm = () => {
         reset,
         formState: { errors, isDirty, isValid, isValidating },
         register,
+        control,
     } = useForm<yup.InferType<typeof schema>>({
         mode: 'onChange',
         // The form edits only the schema's fields; the other settings ride along as default values.
@@ -110,75 +101,87 @@ export const WorkForm = () => {
 
     return (
         <CardBox title="Work settings" divider w="50%">
-            <FormControl isInvalid={!!errors.hoursToWork} pb={4}>
-                <FormLabel htmlFor="hoursToWork">Workday length</FormLabel>
+            <Field.Root invalid={!!errors.hoursToWork} pb={4}>
+                <Field.Label>Workday length</Field.Label>
                 <Input placeholder="Hour to work" {...register('hoursToWork')} />
-                <FormErrorMessage>{errors.hoursToWork && errors.hoursToWork.message}</FormErrorMessage>
-            </FormControl>
+                <Field.ErrorText>{errors.hoursToWork && errors.hoursToWork.message}</Field.ErrorText>
+            </Field.Root>
             <Box>
-                <Divider />
+                <Separator />
             </Box>
 
             <Box pt={4} pb={2}>
-                <Text fontSize="lg" as="b">
-                    Break notify settings
+                <Text fontSize="lg" asChild>
+                    <b>Break notify settings</b>
                 </Text>
             </Box>
             <Box pt={2} pb={4}>
-                <Text fontSize="sm" as="i">
-                    Used to show one session progress in tray graphic and to notify about a break. The idea of this
-                    notification is for you not to lose focus, but to remind you to take a break if you are in between
-                    some work.
+                <Text fontSize="sm" asChild>
+                    <i>
+                        Used to show one session progress in tray graphic and to notify about a break. The idea of this
+                        notification is for you not to lose focus, but to remind you to take a break if you are in
+                        between some work.
+                    </i>
                 </Text>
             </Box>
-            <FormControl isInvalid={!!errors.sessionLength} pb={4}>
-                <FormLabel htmlFor="sessionLength">Session length in minutes</FormLabel>
+            <Field.Root invalid={!!errors.sessionLength} pb={4}>
+                <Field.Label>Session length in minutes</Field.Label>
                 <Input placeholder="Session length" {...register('sessionLength')} />
-                <FormErrorMessage>{errors.sessionLength && errors.sessionLength.message}</FormErrorMessage>
+                <Field.ErrorText>{errors.sessionLength && errors.sessionLength.message}</Field.ErrorText>
                 {smallNotificationsEnabled && (
-                    <FormHelperText>
+                    <Field.HelperText>
                         You are notified if online time exceeds this. Ignoring idle times less than {minBreakTime}{' '}
                         minutes
-                    </FormHelperText>
+                    </Field.HelperText>
                 )}
-            </FormControl>
+            </Field.Root>
             <Box pb={4}>
-                <FormControl display="flex" alignItems="center">
-                    <FormLabel htmlFor="active" mb="0">
-                        Reminder notifications enabled
-                    </FormLabel>
-                    <Switch id="enabled" {...register('smallNotificationsEnabled')} size="lg" />
-                </FormControl>
+                <Field.Root flexDirection="row" alignItems="center">
+                    <Field.Label mb="0">Reminder notifications enabled</Field.Label>
+                    {/* The switch draws its state from props, not from the hidden input, so it must be controlled. */}
+                    <Controller
+                        name="smallNotificationsEnabled"
+                        control={control}
+                        render={({ field: { onChange, onBlur, value, ref } }) => (
+                            <Switch
+                                id="enabled"
+                                checked={!!value}
+                                onChange={(e) => onChange(e.target.checked)}
+                                onBlur={onBlur}
+                                ref={ref}
+                                size="lg"
+                            />
+                        )}
+                    />
+                </Field.Root>
             </Box>
-            <FormControl isInvalid={!!errors.reNotifyInterval} pb={4}>
-                <FormLabel htmlFor="reNotifyInterval">Re-Notify interval minutes</FormLabel>
+            <Field.Root invalid={!!errors.reNotifyInterval} pb={4}>
+                <Field.Label>Re-Notify interval minutes</Field.Label>
                 <Input
                     placeholder="Re-Notify interval"
                     {...register('reNotifyInterval')}
                     disabled={!smallNotificationsEnabled}
                 />
-                <FormErrorMessage>{errors.reNotifyInterval && errors.reNotifyInterval.message}</FormErrorMessage>
-            </FormControl>
-            <FormControl isInvalid={!!errors.notificationDuration} pb={4}>
-                <FormLabel htmlFor="notificationDuration">Notification duration in seconds</FormLabel>
+                <Field.ErrorText>{errors.reNotifyInterval && errors.reNotifyInterval.message}</Field.ErrorText>
+            </Field.Root>
+            <Field.Root invalid={!!errors.notificationDuration} pb={4}>
+                <Field.Label>Notification duration in seconds</Field.Label>
                 <Input
                     placeholder="Notification duration"
                     {...register('notificationDuration')}
                     disabled={!smallNotificationsEnabled}
                 />
-                <FormErrorMessage>
-                    {errors.notificationDuration && errors.notificationDuration.message}
-                </FormErrorMessage>
-            </FormControl>
-            <FormControl isInvalid={!!errors.minBreakTime}>
-                <FormLabel htmlFor="minBreakTime">Min break time in minutes</FormLabel>
+                <Field.ErrorText>{errors.notificationDuration && errors.notificationDuration.message}</Field.ErrorText>
+            </Field.Root>
+            <Field.Root invalid={!!errors.minBreakTime}>
+                <Field.Label>Min break time in minutes</Field.Label>
                 <Input
                     placeholder="Min break time"
                     {...register('minBreakTime')}
                     disabled={!smallNotificationsEnabled}
                 />
-                <FormErrorMessage>{errors.minBreakTime && errors.minBreakTime.message}</FormErrorMessage>
-            </FormControl>
+                <Field.ErrorText>{errors.minBreakTime && errors.minBreakTime.message}</Field.ErrorText>
+            </Field.Root>
             <Box pt={5}>
                 <Button variant="outline" onClick={() => notifyUser(1999999)}>
                     Show me the minimal notification

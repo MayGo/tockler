@@ -22,7 +22,9 @@ Object.defineProperty(window, 'matchMedia', {
 
 // Mock scrollTo for menu elements
 // This fixes the "menuRef.current?.scrollTo is not a function" error with React 19 + Chakra UI
-HTMLElement.prototype.scrollTo = HTMLElement.prototype.scrollTo || vi.fn();
+if (!('scrollTo' in HTMLElement.prototype)) {
+    Object.defineProperty(HTMLElement.prototype, 'scrollTo', { value: vi.fn(), writable: true });
+}
 
 // Mock ResizeObserver which is not available in jsdom
 class ResizeObserverMock {
@@ -44,7 +46,7 @@ vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function 
             fillRect: vi.fn(),
             clearRect: vi.fn(),
             getImageData: vi.fn(() => ({
-                data: new Array(4),
+                data: [0, 0, 0, 0],
             })),
             putImageData: vi.fn(),
             createImageData: vi.fn(() => []),

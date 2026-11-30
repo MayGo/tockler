@@ -12,6 +12,8 @@ interface IProps {
 }
 
 export class PieLabel extends PureComponent<IProps> {
+    // Victory reads this static to wire the tooltip's events; it is data, not a method call.
+    // oxlint-disable-next-line typescript/unbound-method
     public static defaultEvents = VictoryTooltip.defaultEvents;
 
     public render() {

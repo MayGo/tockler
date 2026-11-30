@@ -90,7 +90,8 @@ export function getThemeFromStorage() {
 
 export function saveThemeToStorage(colorMode) {
     Logger.info('Save theme to config:', colorMode);
-    return ElectronEventEmitter.emit('saveThemeAndNotify', colorMode);
+    // The main process reads `payload.theme`; a bare string left the theme unsaved.
+    return ElectronEventEmitter.emit('saveThemeAndNotify', { theme: colorMode });
 }
 
 export async function updateByName(name, jsonData) {
@@ -132,11 +133,11 @@ export async function fetchDataSettings() {
 }
 
 export function saveWorkSettings(data) {
-    updateByName('WORK_SETTINGS', data);
+    void updateByName('WORK_SETTINGS', data);
 }
 
 export function saveDataSettings(data) {
-    updateByName('DATA_SETTINGS', data);
+    void updateByName('DATA_SETTINGS', data);
     return ElectronEventEmitter.emit('updateByNameDataSettings', {
         name: 'DATA_SETTINGS',
         jsonData: JSON.stringify(data),
@@ -144,7 +145,7 @@ export function saveDataSettings(data) {
 }
 
 export function saveAnalyserSettings(data) {
-    updateByName('ANALYSER_SETTINGS', data);
+    void updateByName('ANALYSER_SETTINGS', data);
 }
 
 export async function getTaskAnalyserEnabled() {

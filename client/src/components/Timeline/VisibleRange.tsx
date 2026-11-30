@@ -1,4 +1,5 @@
-import { Box, Button, Flex, HStack, Input, Text, useColorModeValue } from '@chakra-ui/react';
+import { Box, Button, Flex, HStack, Input, Text } from '@chakra-ui/react';
+import { useColorModeValue } from '../ui/color-mode';
 import { memo, useEffect, useMemo, useState } from 'react';
 import { TIME_FORMAT_SHORT } from '../../constants';
 import { useStoreState } from '../../store/easyPeasy';
@@ -164,13 +165,13 @@ export const VisibleRange = memo(() => {
     return (
         <Flex direction="column" gap={3}>
             <Flex alignItems="center" justifyContent="end">
-                <HStack spacing={3}>
+                <HStack gap={3}>
                     <Box maxWidth="120px">
                         <Input
                             type="time"
                             aria-label="Visible range start"
                             value={startTime}
-                            isInvalid={isInvertedRange}
+                            aria-invalid={isInvertedRange || undefined}
                             onChange={handleTimeChange('start')}
                         />
                     </Box>
@@ -180,7 +181,7 @@ export const VisibleRange = memo(() => {
                             type="time"
                             aria-label="Visible range end"
                             value={endTime}
-                            isInvalid={isInvertedRange}
+                            aria-invalid={isInvertedRange || undefined}
                             onChange={handleTimeChange('end')}
                         />
                     </Box>
@@ -195,7 +196,7 @@ export const VisibleRange = memo(() => {
                     <Button
                         onClick={showDay}
                         variant={activeRange === RangeType.ALL_DAY ? 'solid' : 'outline'}
-                        colorScheme={activeRange === RangeType.ALL_DAY ? 'green' : undefined}
+                        colorPalette={activeRange === RangeType.ALL_DAY ? 'green' : undefined}
                     >
                         All Day
                     </Button>
@@ -203,7 +204,7 @@ export const VisibleRange = memo(() => {
                     <Button
                         onClick={showAM}
                         variant={activeRange === RangeType.AM ? 'solid' : 'outline'}
-                        colorScheme={activeRange === RangeType.AM ? 'green' : undefined}
+                        colorPalette={activeRange === RangeType.AM ? 'green' : undefined}
                     >
                         AM
                     </Button>
@@ -211,7 +212,7 @@ export const VisibleRange = memo(() => {
                     <Button
                         onClick={showPM}
                         variant={activeRange === RangeType.PM ? 'solid' : 'outline'}
-                        colorScheme={activeRange === RangeType.PM ? 'green' : undefined}
+                        colorPalette={activeRange === RangeType.PM ? 'green' : undefined}
                     >
                         PM
                     </Button>
@@ -219,14 +220,14 @@ export const VisibleRange = memo(() => {
                     <Button
                         onClick={showEvening}
                         variant={activeRange === RangeType.EVENING ? 'solid' : 'outline'}
-                        colorScheme={activeRange === RangeType.EVENING ? 'green' : undefined}
+                        colorPalette={activeRange === RangeType.EVENING ? 'green' : undefined}
                     >
                         Evening
                     </Button>
                     <Button
                         onClick={showHour}
                         variant={activeRange === RangeType.HOUR ? 'solid' : 'outline'}
-                        colorScheme={activeRange === RangeType.HOUR ? 'green' : undefined}
+                        colorPalette={activeRange === RangeType.HOUR ? 'green' : undefined}
                     >
                         Hour
                     </Button>

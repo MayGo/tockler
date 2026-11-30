@@ -7,7 +7,7 @@ import { SummaryProvider } from '../SummaryContext';
 export function SummaryPage() {
     return (
         <SummaryProvider>
-            <VStack p={4} spacing={4}>
+            <VStack p={4} gap={4}>
                 <CardBox p={0} position="relative" overflow="hidden">
                     <SummaryCalendar />
                 </CardBox>

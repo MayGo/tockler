@@ -23,7 +23,7 @@ export const SearchDeleteButtons: React.FC<Props> = (props) => {
 
     const deleteSelectedItems = () => {
         console.log('selectedFlatRows...', selectedFlatRows);
-        deleteTimelineItems(selectedFlatRows.map(({ original }) => original.id)).then(() => {
+        void deleteTimelineItems(selectedFlatRows.map(({ original }) => original.id)).then(() => {
             refreshData();
         });
     };

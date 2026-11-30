@@ -1,5 +1,5 @@
-import { useColorMode } from '@chakra-ui/react';
 import { StoreProvider } from 'easy-peasy';
+import { useColorMode } from './components/ui/color-mode';
 import { Settings } from 'luxon';
 import { useCallback, useEffect } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';

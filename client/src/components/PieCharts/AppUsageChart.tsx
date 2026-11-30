@@ -78,11 +78,11 @@ export const AppUsageChart = memo(() => {
 
     return (
         <div ref={ref}>
-            <ButtonGroup size="sm" isAttached variant="outline" mb={4}>
-                <Button onClick={() => setViewMode('app')} isActive={viewMode === 'app'}>
+            <ButtonGroup size="sm" attached variant="outline" mb={4}>
+                <Button onClick={() => setViewMode('app')} data-active={viewMode === 'app' || undefined}>
                     By App
                 </Button>
-                <Button onClick={() => setViewMode('category')} isActive={viewMode === 'category'}>
+                <Button onClick={() => setViewMode('category')} data-active={viewMode === 'category' || undefined}>
                     By Category
                 </Button>
             </ButtonGroup>

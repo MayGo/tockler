@@ -669,7 +669,7 @@ describe('OnlineChart isBetweenHours', () => {
         ).toBeTruthy();
     });
 
-    it('isBetweenHours returns correctly false if date is out of range ', () => {
+    it('isBetweenHours returns correctly false if date is out of range', () => {
         const startHour = 0;
         const endHour = 12;
 
@@ -731,6 +731,6 @@ test('isLessThanHours returns correctly', () => {
     ).not.toBeTruthy();
 });
 
-export // Use an empty export to please Babel's single file emit.
 // https://github.com/Microsoft/TypeScript/issues/15230
- {};
+{
+}

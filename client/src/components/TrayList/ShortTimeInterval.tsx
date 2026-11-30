@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { useInterval } from '@chakra-ui/react';
 import { shortTime } from '../../time.util';
 
 const NO_VALUE = '-';
@@ -11,9 +10,10 @@ export const ShortTimeInterval = ({ totalMs }) => {
         setTime(totalMs);
     }, [totalMs]);
 
-    useInterval(() => {
-        setTime((oldTime) => oldTime + 1000);
-    }, 1000);
+    useEffect(() => {
+        const interval = setInterval(() => setTime((oldTime) => oldTime + 1000), 1000);
+        return () => clearInterval(interval);
+    }, []);
 
     return shortTime(time, { largest: 2, units: ['d', 'h', 'm', 's'] }) || NO_VALUE;
 };

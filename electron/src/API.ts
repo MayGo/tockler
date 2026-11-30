@@ -6,7 +6,7 @@ import { exportFile } from './app/exportFile';
 import { taskAnalyser } from './app/task-analyser';
 import WindowManager, { sendToMainWindow, sendToNotificationWindow, sendToTrayWindow } from './app/window-manager';
 import { getLastItemsAll, getOngoingItemWithDuration } from './background/background.utils';
-import { initBackgroundJob } from './background/initBackgroundJob';
+import { restartBackgroundJob } from './background/initBackgroundJob';
 import { dbClient } from './drizzle/dbClient';
 import { OrderByKey } from './drizzle/query.utils';
 import { NewCategory, TrackItem } from './drizzle/schema';
@@ -34,7 +34,7 @@ const settingsActions = {
     },
     updateByNameDataSettings: async (payload: { name: string; jsonData: string }) => {
         const result = await dbClient.updateByName(payload.name, payload.jsonData);
-        await initBackgroundJob();
+        await restartBackgroundJob();
         return result;
     },
 
@@ -49,7 +49,7 @@ const settingsActions = {
         AppManager.saveThemeAndNotify(payload.theme);
     },
     notifyUser: async (payload: { durationMs: number }) => {
-        sendToNotificationWindow('notifyUser', payload.durationMs);
+        void sendToNotificationWindow('notifyUser', payload.durationMs);
     },
     getMachineId: async () => {
         return machineId(true);

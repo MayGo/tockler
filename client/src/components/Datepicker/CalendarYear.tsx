@@ -1,5 +1,6 @@
-import { Box, SimpleGrid, useStyles } from '@chakra-ui/react';
+import { Box, SimpleGrid } from '@chakra-ui/react';
 import { DateTime } from 'luxon';
+import { calendarStyles } from './CalendarStyle';
 import { MonthBox } from './components/MonthBox';
 import { useDatepickerContext } from './context/DatepickerContext';
 
@@ -10,7 +11,6 @@ export interface YearProps {
 }
 
 export const CalendarYear = ({ dateCellRender, onDateClicked }: YearProps) => {
-    const styles = useStyles();
     const { monthLabelFormat } = useDatepickerContext();
 
     const months = Array.from({ length: 12 }, (_, i) => {
@@ -19,8 +19,8 @@ export const CalendarYear = ({ dateCellRender, onDateClicked }: YearProps) => {
 
     return (
         <Box w="100%">
-            <Box __css={styles.separator} />
-            <Box __css={styles.grid}>
+            <Box css={calendarStyles.separator} />
+            <Box css={calendarStyles.grid}>
                 <SimpleGrid rowGap="1px" columnGap="1px" columns={7}>
                     {months.map((month: DateTime) => (
                         <MonthBox
@@ -34,7 +34,7 @@ export const CalendarYear = ({ dateCellRender, onDateClicked }: YearProps) => {
                     ))}
                     {/* 12 months leave the last row of 7 short; fill it like the month view's empty days. */}
                     {Array.from({ length: (7 - (months.length % 7)) % 7 }, (_, i) => (
-                        <Box key={`trailing-${i}`} __css={styles.emptyDay} />
+                        <Box key={`trailing-${i}`} css={calendarStyles.emptyDay} />
                     ))}
                 </SimpleGrid>
             </Box>

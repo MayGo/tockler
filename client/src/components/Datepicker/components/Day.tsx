@@ -1,4 +1,5 @@
-import { Box, Button, useColorModeValue } from '@chakra-ui/react';
+import { Box, Button } from '@chakra-ui/react';
+import { useColorModeValue } from '../../ui/color-mode';
 import { isEndDate, isStartDate, useDay } from '@datepicker-react/hooks';
 import { useMemo, useRef } from 'react';
 import { OnDayRenderType, useDatepickerContext } from '../context/DatepickerContext';
@@ -76,7 +77,7 @@ export function Day({ day, date }: DayProps) {
                 fontWeight: 'medium',
                 fontSize: ['sm', 'md'],
                 border: '2px solid',
-                textColor: useColorModeValue('gray.900', 'white'),
+                color: useColorModeValue('gray.900', 'white'),
                 borderRadius: '100%',
                 borderColor: 'transparent',
                 background: 'transparent',
@@ -102,10 +103,10 @@ export function Day({ day, date }: DayProps) {
                 },
             },
             firstOrLast: {
-                textColor: useColorModeValue('white', 'black'),
+                color: useColorModeValue('white', 'black'),
                 background: useColorModeValue('black', 'white'),
                 _hover: {
-                    textColor: useColorModeValue('white', 'black'),
+                    color: useColorModeValue('white', 'black'),
                     background: useColorModeValue('black', 'white'),
                 },
             },
@@ -203,7 +204,6 @@ export function Day({ day, date }: DayProps) {
         <Box {...containerStyle}>
             <Button
                 {...buttonStyle}
-                variant="unstyled"
                 onClick={onClick}
                 onKeyDown={onKeyDown}
                 onMouseEnter={onMouseEnter}
@@ -213,6 +213,7 @@ export function Day({ day, date }: DayProps) {
                 data-testid="Day"
                 aria-label={`Day-${date.toDateString()}`}
                 type="button"
+                unstyled
             >
                 {typeof onDayRender === 'function'
                     ? onDayRender(date, {

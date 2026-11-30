@@ -11,6 +11,6 @@ export async function initExtensions() {
             allowFileAccess: true,
         },
     })
-        .then((extensionNames) => logger.info(`Added Extensions: ${extensionNames}`))
+        .then((extensionNames) => logger.info('Added Extensions:', extensionNames))
         .catch((err: Error) => logger.error('An error occurred loading extensions: ', err));
 }

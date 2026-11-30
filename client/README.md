@@ -1,50 +1,22 @@
-# React + TypeScript + Vite
+# Tockler client
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The React UI that the Electron app loads. It talks to the main process through `window.electronBridge`, which the preload script in `electron/` provides.
 
-Currently, two official plugins are available:
+## Commands
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Run these from `client/`. pnpm reads `.npmrc` and runs them on the pinned Node version.
 
-## Expanding the ESLint configuration
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Starts the Vite dev server on `http://127.0.0.1:3000`. The Electron app loads it in development. |
+| `pnpm build` | Type-checks, then builds into `dist/`. `electron/` copies that folder with `pnpm prepare_client`. |
+| `pnpm test` | Runs the Vitest suite once. |
+| `pnpm coverage` | Runs the suite with coverage. |
+| `pnpm lint` | Runs oxlint with type-aware rules. Errors fail the command, warnings do not. |
 
-If you are developing a production application, we recommend updating the configuration to enable type aware lint rules:
+## Stack notes
 
-- Configure the top-level `parserOptions` property like this:
-
-```js
-export default tseslint.config({
-  languageOptions: {
-    // other options...
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-})
-```
-
-- Replace `tseslint.configs.recommended` to `tseslint.configs.recommendedTypeChecked` or `tseslint.configs.strictTypeChecked`
-- Optionally add `...tseslint.configs.stylisticTypeChecked`
-- Install [eslint-plugin-react](https://github.com/jsx-eslint/eslint-plugin-react) and update the config:
-
-```js
-// eslint.config.js
-import react from 'eslint-plugin-react'
-
-export default tseslint.config({
-  // Set the react version
-  settings: { react: { version: '18.3' } },
-  plugins: {
-    // Add the react plugin
-    react,
-  },
-  rules: {
-    // other rules...
-    // Enable its recommended rules
-    ...react.configs.recommended.rules,
-    ...react.configs['jsx-runtime'].rules,
-  },
-})
-```
+- UI components are Chakra UI v3. The theme is in `src/theme/system.ts`. It keeps the Chakra v2 colour scales and control sizes the app was designed with.
+- Small wrappers around Chakra parts live in `src/components/ui/`: colour mode, tooltip, toasts, switch, native select and the icon set.
+- The packaged page gets a Content-Security-Policy from `vite.config.ts`. A new external host has to be added there before the app can reach it.
+- Lint rules are in `.oxlintrc.json`. TypeScript 7 does the type checking through `tsc -b`.

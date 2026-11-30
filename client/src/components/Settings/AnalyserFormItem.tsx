@@ -1,21 +1,11 @@
-import {
-    Box,
-    Flex,
-    FormControl,
-    FormErrorMessage,
-    FormLabel,
-    HStack,
-    IconButton,
-    Input,
-    Switch,
-    Text,
-} from '@chakra-ui/react';
+import { Box, Flex, HStack, IconButton, Input, Text, Field } from '@chakra-ui/react';
 import { useEffect, useId, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { AiOutlineDelete } from 'react-icons/ai';
 import { ITrackItem } from '../../@types/ITrackItem';
 import { BlackBox } from '../BlackBox';
 import { AnalyserItem, AnalyserTestItemI, testAnalyserItem } from './AnalyserForm.util';
+import { Switch } from '../ui/switch';
 
 interface AnalyserTestItemProps {
     item: AnalyserTestItemI;
@@ -63,6 +53,7 @@ const validateRegex = (value: string) => {
 
 export const AnalyserFormItem = ({ analyserItem, removeItem, appItems, saveItem }: AnalyserFormItemProps) => {
     // Generate unique IDs for this component instance
+    // Use React.useId instead (available in React 18+)
     const id = useId();
     const enabledSwitchId = `enabled-switch-${id}`;
     const testSwitchId = `test-switch-${id}`;
@@ -100,8 +91,8 @@ export const AnalyserFormItem = ({ analyserItem, removeItem, appItems, saveItem 
     return (
         <Box>
             <Flex justifyContent="space-between" py={2}>
-                <HStack w="100%" spacing={3} alignItems="flex-start">
-                    <FormControl isInvalid={!!errors.findRe}>
+                <HStack w="100%" gap={3} alignItems="flex-start">
+                    <Field.Root invalid={!!errors.findRe}>
                         <Input
                             placeholder="Task"
                             {...register('findRe', {
@@ -109,10 +100,10 @@ export const AnalyserFormItem = ({ analyserItem, removeItem, appItems, saveItem 
                             })}
                             minWidth={200}
                         />
-                        <FormErrorMessage>{errors.findRe && errors.findRe.message}</FormErrorMessage>
-                    </FormControl>
+                        <Field.ErrorText>{errors.findRe && errors.findRe.message}</Field.ErrorText>
+                    </Field.Root>
 
-                    <FormControl isInvalid={!!errors.takeGroup}>
+                    <Field.Root invalid={!!errors.takeGroup}>
                         <Input
                             placeholder="Group"
                             {...register('takeGroup', {
@@ -120,10 +111,10 @@ export const AnalyserFormItem = ({ analyserItem, removeItem, appItems, saveItem 
                             })}
                             minWidth={200}
                         />
-                        <FormErrorMessage>{errors.takeGroup && errors.takeGroup.message}</FormErrorMessage>
-                    </FormControl>
+                        <Field.ErrorText>{errors.takeGroup && errors.takeGroup.message}</Field.ErrorText>
+                    </Field.Root>
 
-                    <FormControl isInvalid={!!errors.takeTitle}>
+                    <Field.Root invalid={!!errors.takeTitle}>
                         <Input
                             placeholder="Title"
                             {...register('takeTitle', {
@@ -131,20 +122,18 @@ export const AnalyserFormItem = ({ analyserItem, removeItem, appItems, saveItem 
                             })}
                             minWidth={200}
                         />
-                        <FormErrorMessage>{errors.takeTitle && errors.takeTitle.message}</FormErrorMessage>
-                    </FormControl>
+                        <Field.ErrorText>{errors.takeTitle && errors.takeTitle.message}</Field.ErrorText>
+                    </Field.Root>
                     <Box px={3}>
-                        <FormControl display="flex" alignItems="center" minWidth={100} maxWidth={100}>
-                            <FormLabel htmlFor={enabledSwitchId} mb="0">
-                                Active
-                            </FormLabel>
+                        <Field.Root flexDirection="row" alignItems="center" minWidth={100} maxWidth={100}>
+                            <Field.Label mb="0">Active</Field.Label>
                             <Controller
                                 name="enabled"
                                 control={control}
                                 render={({ field: { onChange, value, ref } }) => (
                                     <Switch
                                         id={enabledSwitchId}
-                                        isChecked={value}
+                                        checked={value}
                                         onChange={(e) => {
                                             e.preventDefault();
                                             e.stopPropagation();
@@ -156,13 +145,11 @@ export const AnalyserFormItem = ({ analyserItem, removeItem, appItems, saveItem 
                                     />
                                 )}
                             />
-                        </FormControl>
+                        </Field.Root>
                     </Box>
                     <Box px={3}>
-                        <FormControl display="flex" alignItems="center" minWidth={160} maxWidth={160}>
-                            <FormLabel htmlFor={testSwitchId} mb="0">
-                                Test mode
-                            </FormLabel>
+                        <Field.Root flexDirection="row" alignItems="center" minWidth={160} maxWidth={160}>
+                            <Field.Label mb="0">Test mode</Field.Label>
                             <Switch
                                 id={testSwitchId}
                                 onChange={(e) => {
@@ -172,18 +159,19 @@ export const AnalyserFormItem = ({ analyserItem, removeItem, appItems, saveItem 
                                 onClick={(e) => e.stopPropagation()}
                                 size="lg"
                             />
-                        </FormControl>
+                        </Field.Root>
                     </Box>
 
                     <IconButton
-                        icon={<AiOutlineDelete />}
                         variant="ghost"
                         onClick={(e) => {
                             e.preventDefault();
                             removeItem();
                         }}
                         aria-label="Add Item"
-                    />
+                    >
+                        <AiOutlineDelete />
+                    </IconButton>
                 </HStack>
             </Flex>
 

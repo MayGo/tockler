@@ -4,14 +4,13 @@ import { SearchOptions } from '../components/SearchResults/SearchOptions';
 import { SearchResults } from '../components/SearchResults/SearchResults';
 import { TrackItemType } from '../enum/TrackItemType';
 import { exportFromItems, searchFromItems, SearchResultI } from '../services/trackItem.api';
-
-import { ChevronDownIcon } from '@chakra-ui/icons';
-import { Box, Button, Flex, HStack, Input, Menu, MenuButton, MenuItem, MenuList } from '@chakra-ui/react';
+import { Box, Button, Flex, HStack, Input, Menu, Portal } from '@chakra-ui/react';
 import { useDebouncedCallback } from 'use-debounce';
 import { CardBox } from '../components/CardBox';
 import { Loader } from '../components/Timeline/Loader';
 import { TypeSelect } from '../components/TypeSelect';
 import { Logger } from '../logger';
+import { ChevronDownIcon } from '../components/ui/icons';
 
 interface SearchPagingState {
     pageSize: number;
@@ -128,7 +127,7 @@ export function SearchPage() {
     }, [searchPaging]);
 
     useEffect(() => {
-        debouncedLoadItems(searchText);
+        void debouncedLoadItems(searchText);
     }, [debouncedLoadItems, searchPaging, searchText, timerange, taskName]);
 
     // A new query has its own pages; staying on e.g. page 4 would show an empty table.
@@ -172,15 +171,26 @@ export function SearchPage() {
                             Search
                         </Button>
 
-                        <Menu>
-                            <MenuButton as={Button} rightIcon={<ChevronDownIcon />}>
-                                Export
-                            </MenuButton>
-                            <MenuList>
-                                <MenuItem onClick={() => exportItems(searchText, 'csv')}>Export to CSV</MenuItem>
-                                <MenuItem onClick={() => exportItems(searchText, 'json')}>Export to JSON</MenuItem>
-                            </MenuList>
-                        </Menu>
+                        <Menu.Root>
+                            <Menu.Trigger asChild>
+                                <Button>
+                                    Export
+                                    <ChevronDownIcon />
+                                </Button>
+                            </Menu.Trigger>
+                            <Portal>
+                                <Menu.Positioner>
+                                    <Menu.Content>
+                                        <Menu.Item onSelect={() => exportItems(searchText, 'csv')} value="item-0">
+                                            Export to CSV
+                                        </Menu.Item>
+                                        <Menu.Item onSelect={() => exportItems(searchText, 'json')} value="item-1">
+                                            Export to JSON
+                                        </Menu.Item>
+                                    </Menu.Content>
+                                </Menu.Positioner>
+                            </Portal>
+                        </Menu.Root>
                     </HStack>
                     <Box px={4} ref={resetButtonsRef} />
                     <SearchResults

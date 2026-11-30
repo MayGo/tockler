@@ -1,4 +1,5 @@
-import { Box, Text, useColorModeValue } from '@chakra-ui/react';
+import { Box, Text } from '@chakra-ui/react';
+import { useColorModeValue } from './ui/color-mode';
 
 export const Metric = ({ title, value }) => {
     return (

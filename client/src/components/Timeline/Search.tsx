@@ -1,4 +1,7 @@
-import { Box, Button, Tooltip, useToast } from '@chakra-ui/react';
+import { Box, Button } from '@chakra-ui/react';
+
+import { liveViewToaster } from '../ui/toaster';
+import { Tooltip } from '../ui/tooltip';
 import { OnDatesChangeProps } from '@datepicker-react/hooks';
 import { DateTime } from 'luxon';
 import { memo, useEffect } from 'react';
@@ -15,8 +18,6 @@ const getDayAfter = (d: DateTime) => d.plus({ days: 1 });
 
 export const Search = memo(() => {
     const timerange = useStoreState((state) => state.timerange);
-    const toast = useToast();
-
     const timerangeMode = useStoreState((state) => state.timerangeMode);
     const liveView = useStoreState((state) => state.liveView);
     const setLiveView = useStoreActions((actions) => actions.setLiveView);
@@ -24,12 +25,11 @@ export const Search = memo(() => {
 
     // Show a toast notification for live view status changes
     const showLiveViewToast = (isEnabled: boolean) => {
-        toast({
+        liveViewToaster.create({
             title: `Live view ${isEnabled ? 'enabled' : 'disabled'}`,
-            status: isEnabled ? 'success' : 'info',
+            type: isEnabled ? 'success' : 'info',
             duration: 2000,
-            isClosable: true,
-            position: 'top',
+            closable: true,
         });
     };
 
@@ -113,7 +113,12 @@ export const Search = memo(() => {
                 </Button>
             </Box>
             <Box p={1}>
-                <Tooltip placement="bottom" label="Also activates Live view">
+                <Tooltip
+                    content="Also activates Live view"
+                    positioning={{
+                        placement: 'bottom',
+                    }}
+                >
                     <Button onClick={selectToday} variant={showLiveViewButton ? 'solid' : 'outline'}>
                         Today
                     </Button>
@@ -121,10 +126,15 @@ export const Search = memo(() => {
             </Box>
             {showLiveViewButton && (
                 <Box p={1}>
-                    <Tooltip placement="bottom" label={liveView ? 'Pause live view' : 'Start live view'}>
+                    <Tooltip
+                        content={liveView ? 'Pause live view' : 'Start live view'}
+                        positioning={{
+                            placement: 'bottom',
+                        }}
+                    >
                         <Button
                             onClick={toggleLiveView}
-                            colorScheme={liveView ? 'green' : 'red'}
+                            colorPalette={liveView ? 'green' : 'red'}
                             aria-label={liveView ? 'Pause live view' : 'Start live view'}
                         >
                             {liveView ? <FaStop /> : <FaPlay />}

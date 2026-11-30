@@ -44,7 +44,7 @@ export async function exportFile(
     const formattedTo = moment(new Date(to)).format('YYYY-MM-DD');
     const defaultPath = `Tockler_${taskName}_${formattedFrom}-${formattedTo}.${fileExtension}`;
 
-    dialog
+    void dialog
         .showSaveDialog({
             title: 'Save export as',
             defaultPath: defaultPath,

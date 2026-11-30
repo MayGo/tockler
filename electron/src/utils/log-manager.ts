@@ -5,11 +5,17 @@ import { config } from './config';
 
 const version = app.getVersion();
 
-const isProd = process.env['NODE_ENV'] === 'production';
-if (isProd) {
+// A packaged app has no NODE_ENV, so "production" means "not running from source".
+const isProd = !config.isDev;
+
+// The release build bakes the DSN in (see vite.config.ts). Builds without one never report.
+const sentryDsn = process.env.SENTRY_DSN;
+export const isSentryEnabled = isProd && Boolean(sentryDsn);
+
+if (isSentryEnabled) {
     Sentry.init({
-        dsn: process.env['SENTRY_DSN'],
-        environment: process.env['NODE_ENV'],
+        dsn: sentryDsn,
+        environment: 'production',
         release: version,
     });
 }
@@ -27,7 +33,7 @@ if (!isLoggingEnabled) {
     log.transports.file.level = false;
 }
 
-const origConsole = log.transports.console.writeFn;
+const origConsole = log.transports.console.writeFn.bind(log.transports.console);
 
 const isError = function (e: any) {
     return e && e.stack && e.message;
@@ -61,7 +67,7 @@ const sentryTransportConsole = (msgObj: any) => {
 };
 
 // Override the console transport
-log.transports.console.writeFn = isProd ? sentryTransportConsole : origConsole;
+log.transports.console.writeFn = isSentryEnabled ? sentryTransportConsole : origConsole;
 
 export class LogManager {
     logger: any;

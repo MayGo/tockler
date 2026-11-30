@@ -19,7 +19,7 @@ log.transports.console.level = originalConsoleTransport.level;
 log.transports.console.format = originalConsoleTransport.format;
 
 // Override just the write function
-const originalWriteFn = log.transports.console.writeFn;
+const originalWriteFn = log.transports.console.writeFn.bind(log.transports.console);
 log.transports.console.writeFn = (messageObj) => {
     // Skip messages matching ignore patterns
     const message = messageObj.message || messageObj;

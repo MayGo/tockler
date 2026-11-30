@@ -14,7 +14,7 @@ export interface OnDateChangeProps {
 }
 
 export interface DateSingleInputProps extends Partial<InputProps>, Partial<DatepickerProps> {
-    onFocusChange?(focusInput: boolean): void;
+    onFocusChange?: (focusInput: boolean) => void;
     phrases?: DateSingleInputPhrases;
     placement?: 'top' | 'bottom';
     showDatepicker?: boolean;
@@ -110,8 +110,9 @@ export const DateSingleInput = forwardRef(
             setDate(data.startDate);
         }
 
-        function handleInputChange(date: Date) {
-            if (datepickerRef && datepickerRef.current && datepickerRef.current.onDateSelect) {
+        function handleInputChange(date: InputDate) {
+            // The input reports null for text it cannot parse; that selects nothing.
+            if (date && datepickerRef.current?.onDateSelect) {
                 datepickerRef.current.onDateSelect(date);
             }
         }

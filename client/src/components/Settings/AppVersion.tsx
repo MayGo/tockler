@@ -17,7 +17,7 @@ export const AppVersion = () => {
             }
         };
 
-        fetchVersion();
+        void fetchVersion();
     }, []);
 
     return (

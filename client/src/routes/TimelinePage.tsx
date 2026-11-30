@@ -1,4 +1,5 @@
-import { Box, Flex, Stack, Text, useColorModeValue, VStack } from '@chakra-ui/react';
+import { Box, Flex, Stack, Text, VStack } from '@chakra-ui/react';
+import { useColorModeValue } from '../components/ui/color-mode';
 import { useEffect } from 'react';
 import { CardBox } from '../components/CardBox';
 import { AppUsageChart } from '../components/PieCharts/AppUsageChart';
@@ -34,7 +35,7 @@ export function TimelinePage() {
     }, [fetchTimerange]);
 
     return (
-        <VStack p={4} spacing={4} position="relative">
+        <VStack p={4} gap={4} position="relative">
             <CardBox>
                 <Flex>
                     <Search />

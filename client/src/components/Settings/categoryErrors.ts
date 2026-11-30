@@ -1,3 +1,5 @@
+import { toaster } from '../ui/toaster';
+
 /** User-facing message for a failed category/app-setting IPC call. */
 export const describeCategoryError = (error: unknown) => {
     const message = error instanceof Error ? error.message : String(error);
@@ -7,9 +9,10 @@ export const describeCategoryError = (error: unknown) => {
     return message;
 };
 
-export const errorToast = (title: string, error: unknown) => ({
-    title,
-    description: describeCategoryError(error),
-    status: 'error' as const,
-    isClosable: true,
-});
+export const showErrorToast = (title: string, error: unknown) =>
+    toaster.create({
+        title,
+        description: describeCategoryError(error),
+        type: 'error',
+        closable: true,
+    });

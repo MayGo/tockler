@@ -76,7 +76,7 @@ export const SummaryProvider = ({ children }: { children: React.ReactNode }) => 
     };
 
     useEffect(() => {
-        loadData();
+        void loadData();
     }, [selectedDate, selectedMode]); // eslint-disable-line react-hooks/exhaustive-deps
 
     return <SummaryContext.Provider value={defaultContext}>{children}</SummaryContext.Provider>;

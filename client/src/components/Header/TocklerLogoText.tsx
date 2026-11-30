@@ -1,7 +1,7 @@
-import { Icon } from '@chakra-ui/icons';
+import { Icon } from '@chakra-ui/react';
 
 export const TocklerLogoText = (props) => (
-    <Icon viewBox="0 0 84 25" width="84px" height="25px" {...props}>
+    <Icon asChild={false} viewBox="0 0 84 25" width="84px" height="25px" {...props}>
         <title>Tockler</title>
         <g id="Symbols" stroke="none" strokeWidth="1" fill="none" fillRule="evenodd">
             <g id="Header" transform="translate(-57.000000, -15.000000)" fill="currentColor" fillRule="nonzero">

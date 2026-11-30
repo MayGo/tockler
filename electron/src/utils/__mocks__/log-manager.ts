@@ -7,3 +7,5 @@ export const logManager = {
         info: vi.fn(),
     }),
 };
+
+export const isSentryEnabled = false;

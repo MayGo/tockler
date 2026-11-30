@@ -1,4 +1,4 @@
-import { StackDivider, VStack } from '@chakra-ui/react';
+import { StackSeparator, VStack } from '@chakra-ui/react';
 import { memo } from 'react';
 
 import { orderBy } from 'lodash';
@@ -25,7 +25,7 @@ export function TrayListPlain({
     const items: AggregatedTrackItem[] = orderBy(lastLogItems, ['endDate'], ['desc']);
 
     return (
-        <VStack spacing={1} align="stretch" divider={<StackDivider borderColor="gray.200" />} position="relative">
+        <VStack gap={1} align="stretch" separator={<StackSeparator borderColor="gray.200" />} position="relative">
             {items.map((item, index) => (
                 <TrayListItem
                     key={index}

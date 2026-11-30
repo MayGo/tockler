@@ -1,4 +1,6 @@
-import { Tooltip, Text, TextProps } from '@chakra-ui/react';
+import { Text, TextProps } from '@chakra-ui/react';
+
+import { Tooltip } from '../ui/tooltip';
 
 interface IProps extends TextProps {
     value?: string;
@@ -6,8 +8,8 @@ interface IProps extends TextProps {
 
 export const OverflowText = ({ children, ...props }: TextProps) => {
     return (
-        <Tooltip label={children}>
-            <Text isTruncated {...props}>
+        <Tooltip content={children}>
+            <Text truncate {...props}>
                 {children}
             </Text>
         </Tooltip>
@@ -16,8 +18,8 @@ export const OverflowText = ({ children, ...props }: TextProps) => {
 
 export const OverflowTextCell = ({ value }: IProps) => {
     return (
-        <Tooltip label={value}>
-            <Text noOfLines={1}>{value}</Text>
+        <Tooltip content={value}>
+            <Text lineClamp={1}>{value}</Text>
         </Tooltip>
     );
 };

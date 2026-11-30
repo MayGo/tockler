@@ -1,7 +1,7 @@
 import fs from 'fs-extra';
 import { builtinModules } from 'module';
 import { resolve } from 'path';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import electron from 'vite-plugin-electron';
 import renderer from 'vite-plugin-electron-renderer';
 
@@ -18,43 +18,51 @@ function copyMigrations() {
     };
 }
 
-export default defineConfig({
-    plugins: [
-        electron([
-            {
-                // Main process entry
-                entry: 'src/index.ts',
-                onstart(options) {
-                    options.startup();
-                },
-                vite: {
-                    build: {
-                        rollupOptions: {
-                            external: [...builtinModules, 'better-sqlite3', 'get-windows'],
+export default defineConfig(({ mode }) => {
+    // The release workflow writes SENTRY_DSN into .env before building. Without it Sentry stays off.
+    const env = loadEnv(mode, __dirname, 'SENTRY_');
+    const define = { 'process.env.SENTRY_DSN': JSON.stringify(env.SENTRY_DSN ?? '') };
+
+    return {
+        plugins: [
+            electron([
+                {
+                    // Main process entry
+                    entry: 'src/index.ts',
+                    onstart(options) {
+                        void options.startup();
+                    },
+                    vite: {
+                        define,
+                        build: {
+                            rollupOptions: {
+                                external: [...builtinModules, 'better-sqlite3', 'get-windows'],
+                            },
                         },
                     },
                 },
-            },
-            {
-                // Preload scripts
-                entry: 'src/preloadStuff.ts',
-            },
-            {
-                // Worker thread
-                entry: 'src/drizzle/worker/dbWorker.ts',
-                onstart(options) {
-                    options.reload();
+                {
+                    // Preload scripts
+                    entry: 'src/preloadStuff.ts',
+                    vite: { define },
                 },
-                vite: {
-                    build: {
-                        rollupOptions: {
-                            external: [...builtinModules, 'better-sqlite3'],
+                {
+                    // Worker thread
+                    entry: 'src/drizzle/worker/dbWorker.ts',
+                    onstart(options) {
+                        options.reload();
+                    },
+                    vite: {
+                        build: {
+                            rollupOptions: {
+                                external: [...builtinModules, 'better-sqlite3'],
+                            },
                         },
                     },
                 },
-            },
-        ]),
-        renderer(),
-        copyMigrations(),
-    ],
+            ]),
+            renderer(),
+            copyMigrations(),
+        ],
+    };
 });

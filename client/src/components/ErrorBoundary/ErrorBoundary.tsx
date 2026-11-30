@@ -1,17 +1,5 @@
-import {
-    Alert,
-    AlertDescription,
-    AlertIcon,
-    AlertTitle,
-    Box,
-    Button,
-    Code,
-    Heading,
-    HStack,
-    Stack,
-    Text,
-    useColorModeValue,
-} from '@chakra-ui/react';
+import { Alert, Box, Button, Code, Heading, HStack, Stack, Text } from '@chakra-ui/react';
+import { useColorModeValue } from '../ui/color-mode';
 import { Component, ErrorInfo, ReactNode } from 'react';
 
 interface Props {
@@ -39,20 +27,20 @@ const ErrorFallback = ({
 
     return (
         <Box p={6} m={4} borderRadius="md" bg={bgColor} borderWidth="1px" borderColor={borderColor}>
-            <Alert status="error" variant="solid" borderRadius="md" mb={4}>
-                <AlertIcon />
-                <AlertTitle mr={2}>Something went wrong</AlertTitle>
-                <AlertDescription>An error occurred in the application</AlertDescription>
-            </Alert>
+            <Alert.Root status="error" variant="solid" borderRadius="md" mb={4}>
+                <Alert.Indicator />
+                <Alert.Title mr={2}>Something went wrong</Alert.Title>
+                <Alert.Description>An error occurred in the application</Alert.Description>
+            </Alert.Root>
 
-            <Stack spacing={4}>
+            <Stack gap={4}>
                 <Heading as="h2" size="md">
                     Error Details
                 </Heading>
                 {error && (
                     <Box>
                         <Text fontWeight="bold">Error:</Text>
-                        <Code p={2} width="100%" borderRadius="md" variant="subtle" colorScheme="red">
+                        <Code p={2} width="100%" borderRadius="md" variant="subtle" colorPalette="red">
                             {error.toString()}
                         </Code>
                     </Box>
@@ -75,8 +63,8 @@ const ErrorFallback = ({
                     </Box>
                 )}
 
-                <HStack spacing={4} mt={4}>
-                    <Button colorScheme="blue" onClick={resetErrorBoundary}>
+                <HStack gap={4} mt={4}>
+                    <Button colorPalette="blue" onClick={resetErrorBoundary}>
                         Try Again
                     </Button>
                 </HStack>

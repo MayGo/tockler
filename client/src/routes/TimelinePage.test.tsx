@@ -2,7 +2,6 @@
 import { vi } from 'vitest';
 
 // Now import the rest of the dependencies
-import { ChakraProvider } from '@chakra-ui/react';
 import { render, screen, waitFor } from '@testing-library/react';
 import { StoreProvider } from 'easy-peasy';
 import { Settings } from 'luxon';
@@ -11,6 +10,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { getTimestamp } from '../__tests__/time.testUtils';
 import { mainStore } from '../store/mainStore';
 import { TimelinePage } from './TimelinePage';
+import { Provider } from '../components/ui/provider';
 
 const findAllDayItems = vi.fn();
 
@@ -61,13 +61,13 @@ const NOW = getTimestamp('2023-01-10T12:00:00');
 
 const renderTimelinePage = () => {
     return render(
-        <ChakraProvider>
+        <Provider>
             <MemoryRouter>
                 <StoreProvider store={mainStore}>
                     <TimelinePage />
                 </StoreProvider>
             </MemoryRouter>
-        </ChakraProvider>,
+        </Provider>,
     );
 };
 

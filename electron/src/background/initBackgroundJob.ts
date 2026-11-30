@@ -26,9 +26,9 @@ export async function initBackgroundJob() {
 
     watchAndSetStatusTrackItem();
     watchAndSetAppTrackItem(backgroundJobInterval);
-    watchAndSetLogTrackItem();
+    await watchAndSetLogTrackItem();
 
-    watchForBreakNotification();
+    await watchForBreakNotification();
 }
 
 export async function cleanupBackgroundJob() {
@@ -43,4 +43,20 @@ export async function cleanupBackgroundJob() {
     await watchAndSetLogTrackItemCleanup();
 
     watchForBreakNotificationCleanup();
+}
+
+let pendingRestart: Promise<void> = Promise.resolve();
+
+/**
+ * Applies changed settings. Starting the job again without stopping it first would stack a second set of
+ * watchers and record every track item twice. Calls run one after another.
+ */
+export function restartBackgroundJob() {
+    pendingRestart = pendingRestart
+        .catch(() => undefined)
+        .then(async () => {
+            await cleanupBackgroundJob();
+            await initBackgroundJob();
+        });
+    return pendingRestart;
 }

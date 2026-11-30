@@ -53,17 +53,20 @@ const saveOngoingTrackItem = async () => {
     }
 };
 
+const onActiveWindowChanged = (activeWindow: NormalizedActiveWindow) => {
+    void setAppTrackItem(activeWindow);
+};
+
 // This is only exported for testing purposes
 export function addActiveWindowWatch() {
     logger.info('Add active-window-listener');
-    appEmitter.on('active-window-changed', (activeWindow) => {
-        setAppTrackItem(activeWindow);
-    });
+    appEmitter.on('active-window-changed', onActiveWindowChanged);
 }
 
 async function removeActiveWindowWatch() {
     logger.info('Remove active-window-listener');
-    appEmitter.removeAllListeners('active-window-changed');
+    // Only this watcher's listener: the task analyser listens to the same event and must keep working.
+    appEmitter.off('active-window-changed', onActiveWindowChanged);
     await saveOngoingTrackItem();
 }
 

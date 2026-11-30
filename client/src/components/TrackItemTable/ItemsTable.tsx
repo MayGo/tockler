@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useColorModeValue } from '../ui/color-mode';
 import { diffAndFormatShort, formatDurationInternal } from '../../utils';
-
-import { TriangleDownIcon, TriangleUpIcon } from '@chakra-ui/icons';
-import { Box, Button, Flex, Table, Tbody, Td, Th, Thead, Tr, useColorModeValue } from '@chakra-ui/react';
+import { Box, Button, Flex, Table } from '@chakra-ui/react';
 import {
     Column,
     ColumnDef,
@@ -29,6 +28,7 @@ import { TrackItemTablePager } from './TrackItemTablePager';
 import { differenceInMilliseconds, format } from 'date-fns';
 import { ITrackItem } from '../../@types/ITrackItem';
 import { TIME_FORMAT } from '../../constants';
+import { TriangleDownIcon, TriangleUpIcon } from '../ui/icons';
 
 declare module '@tanstack/react-table' {
     interface ColumnMeta<TFeatures extends TableFeatures, TData extends RowData, TValue> {
@@ -68,7 +68,7 @@ export const ItemsTable = ({
     fetchData,
     extraColumns = [],
     sumTotal,
-    manualSortBy = false,
+    manualSortBy,
     isOneDay,
     customTableButtons,
     footerNote,
@@ -295,23 +295,22 @@ export const ItemsTable = ({
 
     return (
         <>
-            <Portal containerRef={resetButtonsRef}>
+            <Portal container={resetButtonsRef}>
                 {customTableButtons && React.cloneElement(customTableButtons, tableButtonsProps)}
             </Portal>
 
-            <Table>
-                <Thead>
+            <Table.Root>
+                <Table.Header>
                     {table.getHeaderGroups().map((headerGroup) => (
-                        <Tr key={headerGroup.id}>
+                        <Table.Row key={headerGroup.id}>
                             {headerGroup.headers.map((header) => (
-                                <Th
+                                <Table.ColumnHeader
                                     key={header.id}
                                     style={{
                                         minWidth: header.column.getSize(),
                                         width: header.column.getSize(),
                                         maxWidth: header.column.columnDef.maxSize,
                                     }}
-                                    isNumeric={false} // Set this based on column type if needed
                                 >
                                     {header.column.id === 'selection' ? (
                                         flexRender(header.column.columnDef.header, header.getContext())
@@ -322,6 +321,7 @@ export const ItemsTable = ({
                                                     variant="ghost"
                                                     fontWeight="bold"
                                                     px={2}
+                                                    gap={0}
                                                     ml={-2}
                                                     onClick={header.column.getToggleSortingHandler()}
                                                 >
@@ -340,42 +340,53 @@ export const ItemsTable = ({
                                             )}
                                         </Flex>
                                     )}
-                                </Th>
+                                </Table.ColumnHeader>
                             ))}
-                        </Tr>
+                        </Table.Row>
                     ))}
                     {hasFilters && (
-                        <Tr bg={filterRowBg}>
+                        <Table.Row bg={filterRowBg}>
                             {table.getLeafHeaders().map((header) => {
                                 const Filter = header.column.columnDef.meta?.Filter ?? TextColumnFilter;
                                 return (
-                                    <Th key={header.id} py={2} textTransform="none" letterSpacing="normal">
+                                    <Table.ColumnHeader
+                                        key={header.id}
+                                        py={2}
+                                        textTransform="none"
+                                        letterSpacing="normal"
+                                        fontWeight="normal"
+                                    >
                                         {header.column.getCanFilter() && <Filter column={header.column} />}
-                                    </Th>
+                                    </Table.ColumnHeader>
                                 );
                             })}
-                        </Tr>
+                        </Table.Row>
                     )}
-                </Thead>
-                <Tbody>
+                </Table.Header>
+                <Table.Body>
                     {visibleRows.length === 0 && (
-                        <Tr>
-                            <Td colSpan={table.getLeafHeaders().length} textAlign="center" color="gray.500" py={8}>
+                        <Table.Row>
+                            <Table.Cell
+                                colSpan={table.getLeafHeaders().length}
+                                textAlign="center"
+                                color="gray.500"
+                                py={8}
+                            >
                                 {isFiltered || data.length > 0 ? 'No items match the filters.' : 'No items.'}
-                            </Td>
-                        </Tr>
+                            </Table.Cell>
+                        </Table.Row>
                     )}
                     {visibleRows.map((row) => (
-                        <Tr key={row.id}>
+                        <Table.Row key={row.id}>
                             {row.getAllCells().map((cell) => (
-                                <Td key={cell.id} isNumeric={false}>
+                                <Table.Cell key={cell.id}>
                                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                                </Td>
+                                </Table.Cell>
                             ))}
-                        </Tr>
+                        </Table.Row>
                     ))}
-                </Tbody>
-            </Table>
+                </Table.Body>
+            </Table.Root>
             <Box display="flex" justifyContent="end" alignItems="center" pt={5}>
                 {footerNote && (
                     <Box pr={5} color="gray.500" fontSize="sm">

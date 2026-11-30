@@ -1,0 +1,26 @@
+{
+    "$schema": "./node_modules/oxlint/configuration_schema.json",
+    "plugins": ["typescript", "unicorn", "oxc", "import", "promise", "node", "vitest"],
+    "categories": { "correctness": "error", "suspicious": "warn" },
+    "options": { "typeAware": true },
+    "ignorePatterns": ["dist", "dist-electron", "packaged", "coverage", "migrations_old"],
+    "env": { "builtin": true, "node": true },
+    "rules": {
+        "vitest/require-mock-type-parameters": "off",
+        // Worker threads post messages without a target origin; the rule is about window.postMessage.
+        "unicorn/require-post-message-target-origin": "off"
+    },
+    "overrides": [
+        {
+            // The worker's queries are typed for better-sqlite3, which is synchronous. Tests run the same
+            // code against an asynchronous libsql client, so these awaits are needed at runtime.
+            "files": ["src/drizzle/worker/**"],
+            "rules": { "typescript/await-thenable": "off" }
+        },
+        {
+            // Plain CommonJS build scripts destructure require() results.
+            "files": ["scripts/**"],
+            "rules": { "typescript/unbound-method": "off" }
+        }
+    ]
+}

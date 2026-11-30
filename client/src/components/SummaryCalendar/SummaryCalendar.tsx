@@ -1,4 +1,5 @@
-import { Box, Flex, Text, useColorModeValue, VStack } from '@chakra-ui/react';
+import { Box, Flex, Text, VStack } from '@chakra-ui/react';
+import { useColorModeValue } from '../ui/color-mode';
 import { DateTime } from 'luxon';
 import { useContext, useEffect } from 'react';
 import { IoMdMoon, IoMdSunny } from 'react-icons/io';
@@ -31,7 +32,7 @@ const icons = {
 const DayContent = ({ listData }) => {
     const color = useColorModeValue('black', 'gray.300');
     return (
-        <VStack align="stretch" p={3} pt={1} spacing={'1px'}>
+        <VStack align="stretch" p={3} pt={1} gap={'1px'}>
             {listData.map((item) => (
                 <Flex key={item.title} alignItems="center">
                     <Box pr={2}>{icons[item.type]}</Box>
@@ -71,7 +72,7 @@ export const SummaryCalendar = () => {
         }
 
         loadTimerange([date.startOf('day'), date.endOf('day')]);
-        navigate('/app/timeline');
+        void navigate('/app/timeline');
     };
 
     useEffect(() => {

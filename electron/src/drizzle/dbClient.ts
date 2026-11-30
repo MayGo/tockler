@@ -28,7 +28,11 @@ worker.on('message', ({ id, result, error }) => {
     const cb = pending.get(id);
     if (!cb) return;
     pending.delete(id);
-    error ? cb.reject(new Error(error)) : cb.resolve(result);
+    if (error) {
+        cb.reject(new Error(error));
+    } else {
+        cb.resolve(result);
+    }
 });
 
 function callWorker<K extends keyof WorkerActionArgs>(

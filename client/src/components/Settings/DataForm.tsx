@@ -1,4 +1,4 @@
-import { Box, FormControl, FormErrorMessage, FormLabel, Input, Text } from '@chakra-ui/react';
+import { Box, Input, Text, Field } from '@chakra-ui/react';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useContext, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
@@ -74,29 +74,31 @@ export const DataForm = () => {
 
     return (
         <CardBox title="Data settings" divider w="50%">
-            <FormControl isInvalid={!!errors.backgroundJobInterval} pb={4}>
-                <FormLabel htmlFor="backgroundJobInterval">Background job interval (in seconds)</FormLabel>
+            <Field.Root invalid={!!errors.backgroundJobInterval} pb={4}>
+                <Field.Label>Background job interval (in seconds)</Field.Label>
                 <Input placeholder="Background job interval" {...register('backgroundJobInterval')} />
-                <FormErrorMessage>
+                <Field.ErrorText>
                     {errors.backgroundJobInterval && errors.backgroundJobInterval.message}
-                </FormErrorMessage>
-            </FormControl>
+                </Field.ErrorText>
+            </Field.Root>
             <Box pt={0} pb={6}>
-                <Text fontSize="sm" as="i">
-                    Background job runs every 3 seconds by default. In there application checks active window title and
-                    the state of system (idle, offline, online)
+                <Text fontSize="sm" asChild>
+                    <i>
+                        Background job runs every 3 seconds by default. In there application checks active window title
+                        and the state of system (idle, offline, online)
+                    </i>
                 </Text>
             </Box>
 
-            <FormControl isInvalid={!!errors.idleAfterSeconds} pb={4}>
-                <FormLabel htmlFor="idleAfterSeconds">Idle after (in seconds)</FormLabel>
+            <Field.Root invalid={!!errors.idleAfterSeconds} pb={4}>
+                <Field.Label>Idle after (in seconds)</Field.Label>
                 <Input placeholder="Idle after" {...register('idleAfterSeconds')} />
-                <FormErrorMessage>{errors.idleAfterSeconds && errors.idleAfterSeconds.message}</FormErrorMessage>
-            </FormControl>
+                <Field.ErrorText>{errors.idleAfterSeconds && errors.idleAfterSeconds.message}</Field.ErrorText>
+            </Field.Root>
 
             <Box pt={0} pb={6}>
-                <Text fontSize="sm" as="i">
-                    Time when system adds "Idle" item to timeline.
+                <Text fontSize="sm" asChild>
+                    <i>Time when system adds "Idle" item to timeline.</i>
                 </Text>
             </Box>
         </CardBox>

@@ -1,4 +1,5 @@
-import { Box, Button, HStack, Text, useColorModeValue, VStack } from '@chakra-ui/react';
+import { Box, Button, HStack, Text, VStack } from '@chakra-ui/react';
+import { useColorModeValue } from '../ui/color-mode';
 import { DateTime } from 'luxon';
 import { useContext, useEffect, useState } from 'react';
 import { VictoryContainer, VictoryPie, VictoryStyleInterface } from 'victory';

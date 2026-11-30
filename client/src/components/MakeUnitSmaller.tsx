@@ -1,4 +1,5 @@
-import { Text, useColorModeValue } from '@chakra-ui/react';
+import { Text } from '@chakra-ui/react';
+import { useColorModeValue } from './ui/color-mode';
 
 export const MakeUnitSmaller = ({ children }) => {
     const values = children.split(/(\d+)/);

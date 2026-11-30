@@ -1,4 +1,6 @@
-import { IconButton, Tooltip } from '@chakra-ui/react';
+import { IconButton } from '@chakra-ui/react';
+
+import { Tooltip } from '../ui/tooltip';
 import { ColumnDef } from '@tanstack/react-table';
 import { DateTime } from 'luxon';
 import { memo } from 'react';
@@ -28,17 +30,23 @@ const ActionCell = ({ cell }) => {
             DateTime.fromMillis(record.beginDate).minus({ minutes: 15 }),
             DateTime.fromMillis(record.endDate).plus({ minutes: 15 }),
         ]);
-        navigate('/app/timeline');
+        void navigate('/app/timeline');
     };
 
     return (
-        <Tooltip placement="left" label="Select date and go to timeline view">
+        <Tooltip
+            content="Select date and go to timeline view"
+            positioning={{
+                placement: 'left',
+            }}
+        >
             <IconButton
                 variant="ghost"
                 aria-label="Go to timeline"
-                icon={<AiOutlineUnorderedList />}
                 onClick={() => goToTimelinePage({ beginDate, endDate })}
-            />
+            >
+                <AiOutlineUnorderedList />
+            </IconButton>
         </Tooltip>
     );
 };

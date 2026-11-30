@@ -1,4 +1,4 @@
-import { Box, Divider } from '@chakra-ui/react';
+import { Box, Separator } from '@chakra-ui/react';
 import { memo, useEffect } from 'react';
 import { ITrackItem } from '../@types/ITrackItem';
 import { LoadingLine } from '../components/LoadingLine';
@@ -21,7 +21,7 @@ const TrayAppPageTemp = () => {
     useEffect(() => {
         if (windowIsActive) {
             Logger.debug('Window active, refreshing data');
-            refreshData();
+            void refreshData();
             sendOpenTrayEvent();
         }
         // Intentionally omitting refreshData from dependencies as it would cause a refresh loop
@@ -29,8 +29,8 @@ const TrayAppPageTemp = () => {
     }, [windowIsActive]);
 
     function startNewLogItemEvent(trackItem: ITrackItem) {
-        startNewLogItem(trackItem);
-        refreshData();
+        void startNewLogItem(trackItem);
+        void refreshData();
     }
 
     function stopRunningLogItemEvent() {
@@ -51,15 +51,15 @@ const TrayAppPageTemp = () => {
             <Box p={4}>
                 <TrayItemEdit
                     saveTimelineItem={(trackItem: ITrackItem) => {
-                        startNewLogItem(trackItem);
-                        refreshData();
+                        void startNewLogItem(trackItem);
+                        void refreshData();
                     }}
                 />
             </Box>
             <Box px={4} pb={4}>
                 <OnlineChart items={statusItems || EMPTY_ARRAY} />
             </Box>
-            <Divider borderColor="gray.200" />
+            <Separator borderColor="gray.200" />
             <TrayList
                 lastLogItems={logItems as AggregatedTrackItem[]}
                 runningLogItem={runningLogItem}

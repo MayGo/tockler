@@ -55,13 +55,13 @@ export default class MenuBuilder {
                     {
                         label: 'Learn More',
                         click() {
-                            shell.openExternal('https://github.com/MayGo/tockler');
+                            void shell.openExternal('https://github.com/MayGo/tockler');
                         },
                     },
                     {
                         label: 'Search Issues',
                         click() {
-                            shell.openExternal('https://github.com/MayGo/tockler/issues');
+                            void shell.openExternal('https://github.com/MayGo/tockler/issues');
                         },
                     },
                 ],
@@ -91,7 +91,7 @@ export default class MenuBuilder {
         const CHECK_UPDATES_ITEM = {
             label: 'Check for Updates...',
             click() {
-                AppUpdater.checkForUpdatesManual();
+                void AppUpdater.checkForUpdatesManual();
             },
         };
 

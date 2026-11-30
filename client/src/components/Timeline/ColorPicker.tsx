@@ -1,12 +1,5 @@
-import {
-    Box,
-    Button,
-    Popover,
-    PopoverContent,
-    PopoverTrigger,
-    useColorMode,
-    useMultiStyleConfig,
-} from '@chakra-ui/react';
+import { Box, Button, Popover } from '@chakra-ui/react';
+import { useColorMode } from '../ui/color-mode';
 import { useEffect } from 'react';
 import { ColorPicker as ReactPicker, ColorService, useColor } from 'react-color-palette';
 import 'react-color-palette/dist/css/rcp.css';
@@ -30,6 +23,16 @@ const lightPickerTheme = {
     },
 };
 
+const swatchButtonStyle = {
+    padding: '4px',
+    background: { base: 'white', _dark: 'black' },
+    border: '1px solid',
+    borderColor: { base: 'gray.300', _dark: 'gray.400' },
+    borderRadius: 'md',
+    cursor: 'pointer',
+    position: 'relative',
+} as const;
+
 export const ColorPicker = ({ color = defaultColor, onChange }: IProps) => {
     const { colorMode } = useColorMode();
     const [pickerColor, setPickerColor] = useColor(color || defaultColor);
@@ -43,28 +46,28 @@ export const ColorPicker = ({ color = defaultColor, onChange }: IProps) => {
         onChange(value.hex);
     };
 
-    const styles = useMultiStyleConfig('ColorPicker', { bgColor: pickerColor.hex });
-
     return (
         <>
-            <Popover>
-                <PopoverTrigger>
-                    <Button __css={styles.button} aria-label="Choose color">
-                        <Box __css={styles.color}></Box>
+            <Popover.Root>
+                <Popover.Trigger asChild>
+                    <Button unstyled css={swatchButtonStyle} aria-label="Choose color">
+                        <Box width="30px" height="30px" borderRadius="4px" background={pickerColor.hex} />
                     </Button>
-                </PopoverTrigger>
-                <PopoverContent p={0} mx={2} border="none" background="transparent" boxShadow="lg">
-                    <Box sx={colorMode === THEMES.DARK ? undefined : lightPickerTheme}>
-                        <ReactPicker
-                            height={200}
-                            color={pickerColor}
-                            onChange={handleChange}
-                            hideInput={['hsv']}
-                            hideAlpha
-                        />
-                    </Box>
-                </PopoverContent>
-            </Popover>
+                </Popover.Trigger>
+                <Popover.Positioner>
+                    <Popover.Content p={0} mx={2} border="none" background="transparent" boxShadow="lg">
+                        <Box css={colorMode === THEMES.DARK ? undefined : lightPickerTheme}>
+                            <ReactPicker
+                                height={200}
+                                color={pickerColor}
+                                onChange={handleChange}
+                                hideInput={['hsv']}
+                                hideAlpha
+                            />
+                        </Box>
+                    </Popover.Content>
+                </Popover.Positioner>
+            </Popover.Root>
         </>
     );
 };

@@ -53,9 +53,9 @@ export function SupportPage() {
     };
 
     return (
-        <VStack spacing={3} p={4} alignItems="flex-start">
+        <VStack gap={3} p={4} alignItems="flex-start">
             <CardBox title="Contact Me" width={['100%', '100%', '100%', '100%', '50%']} divider>
-                <VStack spacing={3} alignItems="flex-start">
+                <VStack gap={3} alignItems="flex-start">
                     <Paragraph>
                         Feel free to contact if you have any problems or feature requests. Or if you have any feedback
                         to give - good or bad.
@@ -90,29 +90,33 @@ export function SupportPage() {
             </CardBox>
 
             <CardBox title="Support Project" width={['100%', '100%', '100%', '100%', '50%']} divider>
-                <VStack spacing={3} alignItems="flex-start">
+                <VStack gap={3} alignItems="flex-start">
                     <Paragraph>
                         Start supporting this project by starring it on GitHub, contributing code, or making a donation.
                     </Paragraph>
 
-                    <HStack spacing={5}>
+                    <HStack gap={5}>
                         <Button
-                            leftIcon={<Icon as={FaGithub} />}
-                            colorScheme="gray"
+                            colorPalette="gray"
                             onClick={() =>
                                 window.electronBridge?.openUrlInExternalWindow('https://github.com/MayGo/tockler')
                             }
                         >
+                            <Icon asChild>
+                                <FaGithub />
+                            </Icon>
                             GitHub
                         </Button>
 
                         <Button
-                            leftIcon={<Icon as={FaDonate} />}
-                            colorScheme="blue"
+                            colorPalette="blue"
                             onClick={() =>
                                 window.electronBridge?.openUrlInExternalWindow('https://github.com/sponsors/MayGo')
                             }
                         >
+                            <Icon asChild>
+                                <FaDonate />
+                            </Icon>
                             Donate
                         </Button>
                     </HStack>

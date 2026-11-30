@@ -45,7 +45,7 @@ export const TrackItemTable = ({ type, resetButtonsRef }) => {
     const footerNote = keyword ? (
         <Text as="span">
             Only titles containing “{keyword}”{' '}
-            <Button size="xs" variant="link" onClick={() => setTitleSearch('')}>
+            <Button size="xs" variant="plain" onClick={() => setTitleSearch('')}>
                 Show all
             </Button>
         </Text>

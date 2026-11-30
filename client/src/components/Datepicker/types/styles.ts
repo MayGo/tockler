@@ -5,11 +5,11 @@ import {
     FlexProps,
     IconButtonProps,
     IconProps,
-    InputAddonProps,
+    InputElementProps,
     InputGroupProps,
     InputProps,
     SimpleGridProps,
-    StackDividerProps,
+    StackSeparatorProps,
     StackProps,
 } from '@chakra-ui/react';
 
@@ -47,16 +47,16 @@ export interface DayStyles {
 }
 
 export interface InputComponentStyles {
-    inputComponentInputGroup: StateProp<InputGroupProps>;
+    inputComponentInputGroup: StateProp<Omit<InputGroupProps, 'children'>>;
     inputComponentInput: StateProp<InputProps>;
     inputComponentIcon: StateProp<Omit<IconProps, 'css'>>;
-    inputComponentInputAddon: StateProp<InputAddonProps>;
+    inputComponentInputAddon: StateProp<InputElementProps>;
 }
 
 export interface MonthStyles {
     monthContainer: BoxProps;
-    monthMonthLabel: BoxProps;
-    monthWeekdayLabel: BoxProps;
+    monthMonthLabel: FlexProps;
+    monthWeekdayLabel: FlexProps;
     emptyDay: BoxProps;
     monthDayGrid: SimpleGridProps;
 }
@@ -73,11 +73,12 @@ export interface SelectDateStyles {
 
 export interface DateRangeInputStyles {
     dateRangeInputContainer: StackProps;
-    dateRangeInputDivider: StackDividerProps;
+    dateRangeInputDivider: StackSeparatorProps;
 }
 
 export interface DatepickerStyles
-    extends ActionButtonStyles,
+    extends
+        ActionButtonStyles,
         CloseButtonStyles,
         DatepickerComponentStyles,
         DayStyles,

@@ -1,58 +1,39 @@
-import {
-    Box,
-    Input,
-    InputGroup,
-    InputLeftElement,
-    Select,
-    Table,
-    Tbody,
-    Td,
-    Text,
-    Th,
-    Thead,
-    Tr,
-    useToast,
-    VStack,
-} from '@chakra-ui/react';
+import { Box, Input, InputGroup, Table, Text, VStack } from '@chakra-ui/react';
 import { useEffect, useMemo, useState } from 'react';
 import { AiOutlineSearch } from 'react-icons/ai';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { Card } from '../Card';
 import { filterApps } from './AppCategoryForm.utils';
-import { errorToast } from './categoryErrors';
+import { showErrorToast } from './categoryErrors';
+import { NativeSelect } from '../ui/native-select';
 
 export const AppCategoryForm = () => {
     const appSettings = useStoreState((state) => state.appSettings);
     const categories = useStoreState((state) => state.categories);
     const fetchAppSettings = useStoreActions((actions) => actions.fetchAppSettings);
     const setCategoryForApp = useStoreActions((actions) => actions.setCategoryForApp);
-    const toast = useToast();
     const [query, setQuery] = useState('');
     const { visible, total } = useMemo(() => filterApps(appSettings, query), [appSettings, query]);
 
-    const showError = (title: string, error: unknown) => toast(errorToast(title, error));
-
     // CategoryForm, rendered next to this one, loads the categories.
     useEffect(() => {
-        fetchAppSettings().catch((error) => toast(errorToast('Could not load apps', error)));
-    }, [fetchAppSettings, toast]);
+        fetchAppSettings().catch((error) => showErrorToast('Could not load apps', error));
+    }, [fetchAppSettings]);
 
     const handleCategoryChange = async (appName: string, categoryId: string) => {
         try {
             await setCategoryForApp({ appName, categoryId: categoryId ? parseInt(categoryId, 10) : null });
         } catch (error) {
-            showError(`Could not set category for ${appName}`, error);
+            showErrorToast(`Could not set category for ${appName}`, error);
         }
     };
 
     return (
         <Card title="App Categories" extra={null}>
-            <VStack spacing={4} align="stretch">
-                <InputGroup size="sm" maxW="320px">
-                    <InputLeftElement pointerEvents="none">
-                        <AiOutlineSearch />
-                    </InputLeftElement>
+            <VStack gap={4} align="stretch">
+                <InputGroup maxW="320px" startElement={<AiOutlineSearch />} startElementProps={{ color: 'inherit' }}>
                     <Input
+                        size="sm"
                         placeholder="Filter apps"
                         aria-label="Filter apps"
                         value={query}
@@ -60,19 +41,19 @@ export const AppCategoryForm = () => {
                     />
                 </InputGroup>
                 <Box maxH="480px" overflowY="auto">
-                    <Table variant="simple" size="sm">
-                        <Thead position="sticky" top={0} zIndex={1} bg="inherit">
-                            <Tr>
-                                <Th>Application</Th>
-                                <Th>Category</Th>
-                            </Tr>
-                        </Thead>
-                        <Tbody>
+                    <Table.Root size="sm">
+                        <Table.Header position="sticky" top={0} zIndex={1} bg="inherit">
+                            <Table.Row>
+                                <Table.ColumnHeader>Application</Table.ColumnHeader>
+                                <Table.ColumnHeader>Category</Table.ColumnHeader>
+                            </Table.Row>
+                        </Table.Header>
+                        <Table.Body>
                             {visible.map((app) => (
-                                <Tr key={app.id}>
-                                    <Td>{app.name}</Td>
-                                    <Td>
-                                        <Select
+                                <Table.Row key={app.id}>
+                                    <Table.Cell>{app.name}</Table.Cell>
+                                    <Table.Cell>
+                                        <NativeSelect
                                             value={app.categoryId || ''}
                                             onChange={(e) => handleCategoryChange(app.name, e.target.value)}
                                             size="sm"
@@ -83,12 +64,12 @@ export const AppCategoryForm = () => {
                                                     {cat.name}
                                                 </option>
                                             ))}
-                                        </Select>
-                                    </Td>
-                                </Tr>
+                                        </NativeSelect>
+                                    </Table.Cell>
+                                </Table.Row>
                             ))}
-                        </Tbody>
-                    </Table>
+                        </Table.Body>
+                    </Table.Root>
                 </Box>
                 <Text fontSize="sm" color="gray.500">
                     {total === 0

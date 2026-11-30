@@ -28,7 +28,7 @@ export const TrackItemTableButtons: React.FC<Props> = (props) => {
     };
 
     const deleteSelectedItems = () => {
-        deleteTimelineItems(selectedFlatRows.map(({ original }) => original.id));
+        void deleteTimelineItems(selectedFlatRows.map(({ original }) => original.id));
     };
 
     const hasSelected = Object.keys(selectedRowIds).length > 0;

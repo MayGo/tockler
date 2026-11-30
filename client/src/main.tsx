@@ -1,31 +1,27 @@
-import { ChakraProvider, ColorModeScript } from '@chakra-ui/react';
 import '@fontsource/inter';
 import { createRoot } from 'react-dom/client';
 import { HashRouter as Router } from 'react-router-dom';
 import { ErrorBoundary } from './components/ErrorBoundary/ErrorBoundary';
+import { readInitialColorMode } from './components/ui/color-mode';
+import { Provider } from './components/ui/provider';
+import { Toaster } from './components/ui/toaster';
 import { MainRouter } from './MainRouter';
-import { theme } from './theme/theme';
+import { initSentry } from './sentry';
+import { getThemeFromStorage } from './services/settings.api';
 import { setAppParams } from './useGoogleAnalytics.utils';
 
+initSentry();
 setAppParams();
-
-// Set CSP settings for the window
-// @ts-expect-error - CSPSettings is not defined on Window type
-window.CSPSettings = {
-    nonce: 'nonce',
-};
 
 const root = createRoot(document.getElementById('root') as HTMLElement);
 
 root.render(
-    <>
-        <ColorModeScript initialColorMode={theme.config.initialColorMode} />
-        <ChakraProvider theme={theme}>
-            <ErrorBoundary>
-                <Router>
-                    <MainRouter />
-                </Router>
-            </ErrorBoundary>
-        </ChakraProvider>
-    </>,
+    <Provider initialColorMode={readInitialColorMode(getThemeFromStorage())}>
+        <ErrorBoundary>
+            <Router>
+                <MainRouter />
+            </Router>
+        </ErrorBoundary>
+        <Toaster />
+    </Provider>,
 );

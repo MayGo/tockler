@@ -23,6 +23,9 @@ vi.mock('electron', async () => ({
         on: vi.fn((event, handler) => {
             eventHandlers[event] = handler;
         }),
+        removeAllListeners: vi.fn((event) => {
+            delete eventHandlers[event];
+        }),
     },
 }));
 
@@ -37,7 +40,7 @@ let db: ReturnType<typeof drizzle>;
 async function cleanupTestDb() {
     if (client) {
         await db.delete(trackItems).execute();
-        await client.close();
+        client.close();
     }
 }
 
@@ -297,9 +300,8 @@ describe('watchAndSetLogTrackItem', () => {
 
     it('watchAndSetLogTrackItemRemove should end current item and save it', async () => {
         const { appEmitter } = await import('../utils/appEmitter');
-        const { watchAndSetLogTrackItem, watchAndSetLogTrackItemCleanup: watchAndSetLogTrackItemRemove } = await import(
-            '../background/watchTrackItems/watchAndSetLogTrackItem'
-        );
+        const { watchAndSetLogTrackItem, watchAndSetLogTrackItemCleanup: watchAndSetLogTrackItemRemove } =
+            await import('../background/watchTrackItems/watchAndSetLogTrackItem');
 
         // Spy on appEmitter's removeAllListeners method
         const removeAllListenersSpy = vi.spyOn(appEmitter, 'removeAllListeners');

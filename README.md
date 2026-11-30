@@ -79,9 +79,6 @@ Tockler is free and open-source software. If you find it useful, please consider
   <a href='https://github.com/MayGo/tockler/releases/latest'>
     <img src="https://img.shields.io/badge/Windows%20ARM64%20Setup-Download-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Download Windows ARM64 Setup" />
   </a>
-  <a href='https://github.com/MayGo/tockler/releases/latest'>
-    <img src="https://img.shields.io/badge/Windows%2032--bit%20Setup-Download-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Download Windows 32-bit Setup" />
-  </a>
 </p>
 <p align="center">
   <a href='https://github.com/MayGo/tockler/releases/latest'>
@@ -92,9 +89,6 @@ Tockler is free and open-source software. If you find it useful, please consider
   </a>
   <a href='https://github.com/MayGo/tockler/releases/latest'>
     <img src="https://img.shields.io/badge/Windows%20ARM64%20Portable-Download-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Download Windows ARM64 Portable" />
-  </a>
-  <a href='https://github.com/MayGo/tockler/releases/latest'>
-    <img src="https://img.shields.io/badge/Windows%2032--bit%20Portable-Download-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Download Windows 32-bit Portable" />
   </a>
 </p>
 

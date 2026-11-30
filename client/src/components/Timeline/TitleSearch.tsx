@@ -1,4 +1,4 @@
-import { IconButton, Input, InputGroup, InputLeftElement, InputRightElement } from '@chakra-ui/react';
+import { IconButton, Input, InputGroup } from '@chakra-ui/react';
 import { ChangeEvent, memo, useState } from 'react';
 import { AiOutlineClose, AiOutlineSearch } from 'react-icons/ai';
 import { useDebouncedCallback } from 'use-debounce';
@@ -33,27 +33,24 @@ export const TitleSearch = memo(() => {
     };
 
     return (
-        <InputGroup maxWidth="280px">
-            <InputLeftElement pointerEvents="none">
-                <AiOutlineSearch />
-            </InputLeftElement>
+        <InputGroup
+            maxWidth="280px"
+            startElement={<AiOutlineSearch />}
+            startElementProps={{ color: 'inherit', fontSize: 'md' }}
+            endElement={
+                value ? (
+                    <IconButton aria-label="Clear title search" size="xs" variant="ghost" onClick={clear}>
+                        <AiOutlineClose />
+                    </IconButton>
+                ) : undefined
+            }
+        >
             <Input
                 placeholder="Highlight by title"
                 value={value}
                 onChange={handleChange}
                 onKeyDown={(event) => event.key === 'Escape' && clear()}
             />
-            {value && (
-                <InputRightElement>
-                    <IconButton
-                        aria-label="Clear title search"
-                        icon={<AiOutlineClose />}
-                        size="xs"
-                        variant="ghost"
-                        onClick={clear}
-                    />
-                </InputRightElement>
-            )}
         </InputGroup>
     );
 });

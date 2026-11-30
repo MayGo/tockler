@@ -1,9 +1,8 @@
-import { Spinner } from '@chakra-ui/react';
-import { useColorModeValue } from '@chakra-ui/react';
-import { chakra } from '@chakra-ui/react';
+import { chakra, Spinner } from '@chakra-ui/react';
+import { useColorModeValue } from '../ui/color-mode';
 
 const SpinnerContainer = chakra('div', {
-    baseStyle: {
+    base: {
         position: 'absolute',
         textAlign: 'center',
 

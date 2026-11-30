@@ -1,9 +1,9 @@
-import { Select } from '@chakra-ui/react';
 import { ITEM_TYPES } from '../utils';
+import { NativeSelect } from './ui/native-select';
 
 export const TypeSelect = ({ value, onChange }) => {
     return (
-        <Select
+        <NativeSelect
             value={value}
             onChange={onChange}
             w="200px"
@@ -17,6 +17,6 @@ export const TypeSelect = ({ value, onChange }) => {
                     {ITEM_TYPES[key]}
                 </option>
             ))}
-        </Select>
+        </NativeSelect>
     );
 };

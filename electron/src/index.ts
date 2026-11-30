@@ -4,7 +4,8 @@ import { app, ipcMain } from 'electron';
 import contextMenu from 'electron-context-menu';
 import AppManager from './app/app-manager';
 import AppUpdater from './app/app-updater';
-import WindowManager from './app/window-manager';
+import { guardNavigation } from './app/navigation-guard';
+import WindowManager, { pageUrl } from './app/window-manager';
 import { cleanupBackgroundJob, initBackgroundJob } from './background/initBackgroundJob';
 import { config } from './utils/config';
 import { logManager } from './utils/log-manager';
@@ -25,6 +26,8 @@ if (gotTheLock) {
         logger.debug('Make single instance');
         WindowManager.openMainWindow();
     });
+
+    guardNavigation(pageUrl);
 
     AppUpdater.init();
 

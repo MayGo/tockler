@@ -22,7 +22,7 @@ let db: ReturnType<typeof drizzle>;
 async function cleanupTestDb() {
     if (client) {
         await db.delete(trackItems).execute();
-        await client.close();
+        client.close();
     }
 }
 

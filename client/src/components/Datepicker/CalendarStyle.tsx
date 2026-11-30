@@ -1,7 +1,6 @@
-import { mode } from '@chakra-ui/theme-tools';
-import { ComponentStyleConfig } from '@chakra-ui/react';
+import { SystemStyleObject } from '@chakra-ui/react';
 
-const dayStyle = {
+const cellStyle: SystemStyleObject = {
     height: '156px',
     width: '100%',
     minWidth: 'unset',
@@ -9,90 +8,63 @@ const dayStyle = {
     borderColor: 'transparent',
 };
 
-export const CalendarStyle = {
-    parts: ['calendar', 'weekdayLabel', 'grid'],
-    baseStyle: props => ({
-        calendar: {
-            w: '100%',
-        },
-        separator: {
-            bg: mode('gray.200', 'gray.500')(props),
-            h: '1px',
-        },
-        weekdayLabel: {
-            bg: mode('gray.500', 'gray.500')(props),
-            color: 'white',
-            p: 3,
-            pl: 4,
-            fontWeight: 'bold',
-            fontSize: 'md',
-        },
+export const calendarStyles = {
+    separator: {
+        bg: { base: 'gray.200', _dark: 'gray.500' },
+        h: '1px',
+    },
+    weekdayLabel: {
+        bg: 'gray.500',
+        color: 'white',
+        p: 3,
+        pl: 4,
+        fontWeight: 'bold',
+        fontSize: 'md',
+    },
+    grid: {
+        bg: { base: 'gray.200', _dark: 'gray.500' },
+    },
+    emptyDay: {
+        bg: { base: 'gray.100', _dark: 'gray.800' },
+        ...cellStyle,
+    },
+} satisfies Record<string, SystemStyleObject>;
 
-        grid: {
-            bg: mode('gray.200', 'gray.500')(props),
-        },
-        day: {
-            bg: mode('white', 'gray.700')(props),
-            ...dayStyle,
-        },
-        emptyDay: {
-            bg: mode('gray.100', 'gray.800')(props),
-            ...dayStyle,
-        },
-    }),
+export type CalendarDayVariant = 'normal' | 'rangeHover' | 'selected' | 'firstOrLast';
 
-    defaultProps: {
-        size: 'md',
+const hoverBorder: SystemStyleObject = {
+    _hover: {
+        borderColor: { base: 'gray.700', _dark: 'white' },
     },
 };
 
-export const CalendarDayStyle: ComponentStyleConfig = {
-    baseStyle: props => ({
-        height: '156px',
-        width: '100%',
-        minWidth: 'unset',
-        fontWeight: 'medium',
-        fontSize: 'md',
-        border: '2px solid',
+const invertedColors: SystemStyleObject = {
+    color: { base: 'white', _dark: 'black' },
+    background: { base: 'black', _dark: 'white' },
+};
 
+export const calendarDayStyle: SystemStyleObject = {
+    ...cellStyle,
+    fontWeight: 'medium',
+    fontSize: 'md',
+    background: { base: 'white', _dark: 'gray.700' },
+    overflow: 'hidden',
+    _hover: {
         borderColor: 'transparent',
-        background: mode('white', 'gray.700')(props),
-        overflow: 'hidden',
-
-        _hover: {
-            borderColor: 'transparent',
-            background: 'transparent',
-            cursor: 'pointer',
-        },
-    }),
-    variants: {
-        normal: props => ({
-            _hover: {
-                borderColor: mode('gray.700', 'white')(props),
-            },
-        }),
-        rangeHover: props => ({
-            _hover: {
-                borderColor: mode('gray.700', 'white')(props),
-            },
-        }),
-        selected: props => ({
-            borderColor: mode('brand.mainColor', 'brand.mainColor')(props),
-
-            _hover: {
-                borderColor: mode('gray.700', 'white')(props),
-            },
-        }),
-        firstOrLast: props => ({
-            textColor: mode('white', 'black')(props),
-            background: mode('black', 'white')(props),
-            _hover: {
-                textColor: mode('white', 'black')(props),
-                background: mode('black', 'white')(props),
-            },
-        }),
+        background: 'transparent',
+        cursor: 'pointer',
     },
-    defaultProps: {
-        variant: 'normal',
+};
+
+export const calendarDayVariants: Record<CalendarDayVariant, SystemStyleObject> = {
+    normal: hoverBorder,
+    rangeHover: hoverBorder,
+    selected: {
+        borderColor: 'brand.mainColor',
+        ...hoverBorder,
+    },
+    firstOrLast: {
+        ...invertedColors,
+        _hover: invertedColors,
     },
 };

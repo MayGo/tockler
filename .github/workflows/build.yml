@@ -21,7 +21,7 @@ jobs:
             - name: Setup Node.js
               uses: actions/setup-node@v4
               with:
-                  node-version: 22.x
+                  node-version: 24.x
 
             - name: Install pnpm
               uses: pnpm/action-setup@v2
@@ -35,6 +35,12 @@ jobs:
                   pnpm install
                   cd ..
 
+            - name: Lint Electron
+              run: |
+                  cd electron
+                  pnpm lint
+                  cd ..
+
             - name: Run Electron Tests with Coverage
               run: |
                   cd electron
@@ -45,6 +51,12 @@ jobs:
               run: |
                   cd client
                   pnpm install 
+                  cd ..
+
+            - name: Lint Client
+              run: |
+                  cd client
+                  pnpm lint
                   cd ..
 
             - name: Run Client Tests with Coverage
@@ -63,17 +75,17 @@ jobs:
             matrix:
                 include:
                     - os: ubuntu-latest
-                      node-version: 22.x
+                      node-version: 24.x
                       arch: x64
                     # windows-latest ships Visual Studio 2026, which electron-builder's node-gyp can't detect yet
                     - os: windows-2022
-                      node-version: 22.x
+                      node-version: 24.x
                       arch: x64
                     - os: macos-15-intel
-                      node-version: 22.x
+                      node-version: 24.x
                       arch: x64
                     - os: macos-latest
-                      node-version: 22.x
+                      node-version: 24.x
                       arch: arm64
 
         steps:

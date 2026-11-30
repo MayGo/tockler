@@ -1,5 +1,5 @@
-import { ArrowForwardIcon } from '@chakra-ui/icons';
-import { Box, Flex, HStack, Stack, useBreakpointValue, useColorModeValue } from '@chakra-ui/react';
+import { useColorModeValue } from '../ui/color-mode';
+import { Box, Flex, HStack, Stack, useBreakpointValue } from '@chakra-ui/react';
 import { END_DATE, MonthType, START_DATE, useDatepicker, UseDatepickerProps } from '@datepicker-react/hooks';
 import { forwardRef, ReactNode, Ref, useImperativeHandle, useRef } from 'react';
 import { ActionButton, CloseButton, Month, ResetDatesButton, SelectedDate } from './components';
@@ -8,18 +8,17 @@ import { StylesProvider, StylesProviderProps, useStyleProps } from './context/St
 import { DatepickerPhrases, datepickerPhrases } from './phrases';
 import { DatepickerComponentStyles } from './types';
 import { dayLabelFormatFn, defaultDisplayFormat, monthLabelFormatFn, weekdayLabelFormatFn } from './utils/formatters';
+import { ArrowForwardIcon } from '../ui/icons';
 
 export interface DatepickerElement {
-    onDateSelect?(date: Date): void;
+    onDateSelect?: (date: Date) => void;
 }
 
 export interface DatepickerProps
-    extends Partial<StylesProviderProps>,
-        Partial<DatepickerFormatProps>,
-        Partial<UseDatepickerProps> {
+    extends Partial<StylesProviderProps>, Partial<DatepickerFormatProps>, Partial<UseDatepickerProps> {
     displayFormat?: string;
-    onClose?(): void;
-    onDayRender?(date: Date): ReactNode;
+    onClose?: () => void;
+    onDayRender?: (date: Date) => ReactNode;
     phrases?: DatepickerPhrases;
     showClose?: boolean;
     showResetDates?: boolean;
@@ -113,10 +112,10 @@ export const Datepicker = forwardRef((props: DatepickerProps, ref: Ref<Datepicke
             zIndex: 1,
         },
         monthsWrapper: {
-            spacing: [0, 8],
+            gap: [0, 8],
         },
         buttonsWrapper: {
-            spacing: [1, 3],
+            gap: [1, 3],
         },
         arrowIcon: {
             my: [5, 15],
@@ -182,7 +181,7 @@ export const Datepicker = forwardRef((props: DatepickerProps, ref: Ref<Datepicke
                         <Stack
                             overflow={vertical ? 'auto' : undefined}
                             data-testid="MonthGrid"
-                            isInline={!vertical}
+                            direction={vertical ? 'column' : 'row'}
                             ref={monthGridRef}
                             padding={1}
                             {...styleProps.monthsWrapper}

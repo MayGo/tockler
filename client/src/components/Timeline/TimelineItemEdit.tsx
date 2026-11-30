@@ -1,4 +1,7 @@
-import { Box, Button, Divider, Heading, Input, Select, Text, Tooltip, useToast } from '@chakra-ui/react';
+import { Box, Button, Heading, Input, Text, Separator } from '@chakra-ui/react';
+
+import { toaster } from '../ui/toaster';
+import { Tooltip } from '../ui/tooltip';
 import { DateTime } from 'luxon';
 import randomcolor from 'randomcolor';
 import { memo, useEffect, useState } from 'react';
@@ -15,6 +18,7 @@ import { changeColorForApp } from '../../services/appSettings.api';
 import { deleteByIds, saveTrackItem, updateTrackItemColor } from '../../services/trackItem.api';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { ITEM_TYPES } from '../../utils';
+import { NativeSelect } from '../ui/native-select';
 
 type ColorScope = 'ONLY_THIS' | 'NEW_ITEMS' | 'ALL_ITEMS';
 
@@ -24,13 +28,12 @@ export const TimelineItemEdit = memo(() => {
     const selectedTimelineItem = useStoreState((state) => state.selectedTimelineItem);
     const setSelectedTimelineItem = useStoreActions((actions) => actions.setSelectedTimelineItem);
     const fetchTimerange = useStoreActions((actions) => actions.fetchTimerange);
-    const toast = useToast();
     const showError = (title: string, error: unknown) =>
-        toast({
+        toaster.create({
             title,
             description: error instanceof Error ? error.message : String(error),
-            status: 'error',
-            isClosable: true,
+            type: 'error',
+            closable: true,
         });
 
     const [state, setState] = useState<{
@@ -204,11 +207,11 @@ export const TimelineItemEdit = memo(() => {
 
     return (
         <Box width={600}>
-            <VStack alignItems="flex-start" spacing={4}>
+            <VStack alignItems="flex-start" gap={4}>
                 <Heading fontSize="xl" pb={2}>
                     {trackItem.id && trackItem.taskName ? ITEM_TYPES[trackItem.taskName] : 'New Task'}
                 </Heading>
-                <HStack width="100%" spacing={4}>
+                <HStack width="100%" gap={4}>
                     <Box flex="2">
                         <Input value={trackItem.app} placeholder="App" onChange={changeAppName} readOnly={readOnly} />
                     </Box>
@@ -218,7 +221,7 @@ export const TimelineItemEdit = memo(() => {
                             value={DateTime.fromJSDate(new Date(trackItem.beginDate)).toFormat(TIME_FORMAT_SHORT)}
                             onChange={(e) => changeTime('beginDate')(e.target.value)}
                             readOnly={readOnly}
-                            isInvalid={isInvalidRange}
+                            aria-invalid={isInvalidRange || undefined}
                             aria-label="Start time"
                         />
                     </Box>
@@ -229,7 +232,7 @@ export const TimelineItemEdit = memo(() => {
                             value={DateTime.fromJSDate(new Date(trackItem.endDate)).toFormat(TIME_FORMAT_SHORT)}
                             onChange={(e) => changeTime('endDate')(e.target.value)}
                             readOnly={readOnly}
-                            isInvalid={isInvalidRange}
+                            aria-invalid={isInvalidRange || undefined}
                             aria-label="End time"
                         />
                     </Box>
@@ -247,21 +250,26 @@ export const TimelineItemEdit = memo(() => {
                         <ColorPicker color={trackItem.color} onChange={changeColorHandler} />
                     </Box>
                     {colorChanged && (
-                        <Tooltip placement="left" label="Can also change color for all items or all future items">
-                            <Select value={colorScope} onChange={changeColorScopeHandler}>
+                        <Tooltip
+                            content="Can also change color for all items or all future items"
+                            positioning={{
+                                placement: 'left',
+                            }}
+                        >
+                            <NativeSelect value={colorScope} onChange={changeColorScopeHandler}>
                                 <option value="ONLY_THIS">This trackItem</option>
                                 <option value="NEW_ITEMS">Future items</option>
                                 <option value="ALL_ITEMS">All items</option>
-                            </Select>
+                            </NativeSelect>
                         </Tooltip>
                     )}
                 </HStack>
             </VStack>
 
             <Box py={4}>
-                <Divider />
+                <Separator />
             </Box>
-            <HStack spacing={4}>
+            <HStack gap={4}>
                 {!isCreating && (
                     <Box>
                         <TimelineItemEditDeleteButton deleteItem={deleteTimelineItem} />
@@ -269,16 +277,13 @@ export const TimelineItemEdit = memo(() => {
                 )}
                 <Box flex={1}></Box>
 
-                <Button variant="outline" leftIcon={<AiOutlineClose />} onClick={closeEdit}>
+                <Button variant="outline" onClick={closeEdit}>
+                    <AiOutlineClose />
                     Cancel
                 </Button>
 
-                <Button
-                    leftIcon={<AiOutlineSave />}
-                    onClick={saveBasedOnColorOptionHandler}
-                    isDisabled={isInvalidRange}
-                    isLoading={isSaving}
-                >
+                <Button onClick={saveBasedOnColorOptionHandler} disabled={isInvalidRange} loading={isSaving}>
+                    <AiOutlineSave />
                     {isCreating ? 'Create' : 'Update'}
                 </Button>
             </HStack>

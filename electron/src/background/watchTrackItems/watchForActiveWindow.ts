@@ -31,9 +31,9 @@ async function watchForActiveWindow(backgroundJobInterval: number) {
     const timeInMs = timeInSeconds * 1000;
 
     // check active window immediately
-    checkActiveWindow();
+    void checkActiveWindow();
     // and then check every backgroundJobInterval (3 seconds)
-    interval = setInterval(() => checkActiveWindow(), timeInMs);
+    interval = setInterval(() => void checkActiveWindow(), timeInMs);
 }
 
 function watchForActiveWindowRemove() {
@@ -47,6 +47,6 @@ function watchForActiveWindowRemove() {
 
 export function startActiveWindowWatcher(backgroundJobInterval: number) {
     logger.warn('Start active window watcher');
-    watchForActiveWindow(backgroundJobInterval);
+    void watchForActiveWindow(backgroundJobInterval);
     return watchForActiveWindowRemove;
 }

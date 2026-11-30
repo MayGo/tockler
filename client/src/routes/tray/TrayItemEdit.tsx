@@ -49,7 +49,7 @@ export const TrayItemEdit = ({ saveTimelineItem }) => {
 
     return (
         <form onSubmit={onSubmit}>
-            <HStack spacing={4}>
+            <HStack gap={4}>
                 <Box width="33%">
                     <Input value={trackItem.app} placeholder="App" onChange={changeAppName} />
                 </Box>
@@ -59,7 +59,9 @@ export const TrayItemEdit = ({ saveTimelineItem }) => {
 
                 <ColorPicker color={trackItem.color} onChange={changeColorHandler} />
 
-                <IconButton type="submit" aria-label="start" icon={<FaPlay />} />
+                <IconButton type="submit" aria-label="start">
+                    <FaPlay />
+                </IconButton>
             </HStack>
         </form>
     );

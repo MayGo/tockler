@@ -1,7 +1,6 @@
-import { CalendarIcon } from '@chakra-ui/icons';
-import { Box, Stack, StackDivider, useBreakpointValue, Icon } from '@chakra-ui/react';
+import { Box, Icon, Stack, StackSeparator, useBreakpointValue } from '@chakra-ui/react';
 import { END_DATE, FocusedInput, getInputValue, OnDatesChangeProps, START_DATE } from '@datepicker-react/hooks';
-import { Ref, useEffect, useRef, useState } from 'react';
+import { ElementType, Ref, useEffect, useRef, useState } from 'react';
 import { AiOutlineSwapRight } from 'react-icons/ai';
 import { Input, InputProps } from './components';
 import { StylesProvider, StylesProviderProps, useStyleProps } from './context/StylesContext';
@@ -16,14 +15,14 @@ export interface DateRangeInputProps extends Partial<StylesProviderProps>, Parti
     phrases?: DateRangeInputPhrases;
     showDivider?: boolean;
     placement?: 'top' | 'bottom';
-    onFocusChange?(focusedInput: FocusedInput): void;
-    endIcon?: typeof CalendarIcon;
+    onFocusChange?: (focusedInput: FocusedInput) => void;
+    endIcon?: ElementType;
     endId?: string;
     endName?: string;
     endPlaceholder?: string;
     endRef?: Ref<HTMLInputElement>;
     endShowCalendarIcon?: boolean;
-    startIcon?: typeof CalendarIcon;
+    startIcon?: ElementType;
     startId?: string;
     startName?: string;
     startPlaceholder?: string;
@@ -91,7 +90,7 @@ export const DateRangeInput = (props: DateRangeInputProps) => {
     }, [startDateProp, endDateProp]);
 
     const styleProps = useStyleProps<DateRangeInputStyles>({
-        dateRangeInputContainer: { spacing: 1 },
+        dateRangeInputContainer: { gap: 1 },
         dateRangeInputDivider: {},
     });
 
@@ -136,8 +135,9 @@ export const DateRangeInput = (props: DateRangeInputProps) => {
         onClose();
     }
 
-    function handleInputChange(date: Date) {
-        if (datepickerRef && datepickerRef.current && datepickerRef.current.onDateSelect) {
+    function handleInputChange(date: InputDate) {
+        // The input reports null for text it cannot parse; that selects nothing.
+        if (date && datepickerRef.current?.onDateSelect) {
             datepickerRef.current.onDateSelect(date);
         }
     }
@@ -149,10 +149,10 @@ export const DateRangeInput = (props: DateRangeInputProps) => {
         <StylesProvider styles={customStyles} overwriteDefaultStyles={overwriteDefaultStyles}>
             <Box position="relative" ref={datepickerWrapperRef}>
                 <Stack
-                    isInline={!isMobile}
+                    direction={isMobile ? 'column' : 'row'}
+                    separator={showDivider ? <StackSeparator {...styleProps.dateRangeInputDivider} /> : undefined}
                     {...styleProps.dateRangeInputContainer}
                     data-testid="DateRangeInputGrid"
-                    divider={showDivider ? <StackDivider {...styleProps.dateRangeInputDivider} /> : undefined}
                     alignItems="center"
                 >
                     <Input
@@ -170,8 +170,9 @@ export const DateRangeInput = (props: DateRangeInputProps) => {
                         value={getInputValue(startDate, displayFormat, '')}
                         allowEditableInputs={allowEditableInputs}
                     />
-
-                    <Icon as={AiOutlineSwapRight} w={6} h={6} />
+                    <Icon w={6} h={6} asChild>
+                        <AiOutlineSwapRight />
+                    </Icon>
                     <Input
                         id={endId || 'endDate'}
                         name={endName || 'endDate'}

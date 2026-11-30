@@ -1,4 +1,7 @@
-import { useColorMode, useColorModeValue, IconButton, IconButtonProps, Tooltip } from '@chakra-ui/react';
+import { IconButton, IconButtonProps } from '@chakra-ui/react';
+
+import { Tooltip } from './ui/tooltip';
+import { useColorMode, useColorModeValue } from './ui/color-mode';
 import { FaMoon, FaSun } from 'react-icons/fa';
 import { saveThemeToStorage } from '../services/settings.api';
 import { THEMES } from '../store/theme.util';
@@ -14,7 +17,7 @@ export const ColorModeSwitcher = (props: ColorModeSwitcherProps) => {
     const setColorModeAndSave = () => {
         const theme = colorMode === THEMES.DARK ? THEMES.LIGHT : THEMES.DARK;
         setColorMode(theme);
-        saveThemeToStorage(theme);
+        void saveThemeToStorage(theme);
     };
 
     // TODO: Add Auto mode to toggle also
@@ -22,7 +25,7 @@ export const ColorModeSwitcher = (props: ColorModeSwitcherProps) => {
     const label = `Switch to ${text} mode`;
 
     return (
-        <Tooltip label={label}>
+        <Tooltip content={label}>
             <IconButton
                 size="md"
                 fontSize="lg"
@@ -30,10 +33,11 @@ export const ColorModeSwitcher = (props: ColorModeSwitcherProps) => {
                 color="current"
                 marginLeft="2"
                 onClick={setColorModeAndSave}
-                icon={<SwitchIcon />}
                 aria-label={label}
                 {...props}
-            />
+            >
+                <SwitchIcon />
+            </IconButton>
         </Tooltip>
     );
 };

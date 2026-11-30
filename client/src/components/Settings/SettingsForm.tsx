@@ -1,4 +1,4 @@
-import { Divider, VStack } from '@chakra-ui/react';
+import { VStack, Separator } from '@chakra-ui/react';
 import '../../types/electron-bridge';
 import { AnalyserForm } from './AnalyserForm';
 import { AppCategoryForm } from './AppCategoryForm';
@@ -10,7 +10,7 @@ import { WorkForm } from './WorkForm';
 
 export const SettingsForm = () => {
     return (
-        <VStack spacing={4} p={4} alignItems="flex-start" width="100%">
+        <VStack gap={4} p={4} alignItems="flex-start" width="100%">
             <WorkForm />
             <DataForm />
             <AppForm />
@@ -18,7 +18,7 @@ export const SettingsForm = () => {
             <AppCategoryForm />
             <AnalyserForm />
 
-            <Divider my={2} />
+            <Separator my={2} />
 
             <AppVersion />
         </VStack>

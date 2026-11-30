@@ -1,0 +1,20 @@
+{
+    "$schema": "./node_modules/oxlint/configuration_schema.json",
+    "plugins": ["typescript", "unicorn", "oxc", "react", "import", "promise", "vitest"],
+    "categories": { "correctness": "error", "suspicious": "warn" },
+    "options": { "typeAware": true },
+    "ignorePatterns": ["dist", "coverage"],
+    "env": { "builtin": true, "browser": true },
+    "rules": {
+        "react/rules-of-hooks": "error",
+        "react/exhaustive-deps": "warn",
+        "react/only-export-components": ["warn", { "allowConstantExport": true }],
+        "react/react-in-jsx-scope": "off",
+        "react/set-state-in-effect": "warn",
+        "react/purity": "warn",
+        "react/static-components": "warn",
+        "react/incompatible-library": "warn",
+        "import/no-unassigned-import": "off",
+        "vitest/require-mock-type-parameters": "off"
+    }
+}

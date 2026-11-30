@@ -46,7 +46,7 @@ export const RootProvider = ({ children }: RootProviderProps) => {
 
     const gotoSettingsPage = useCallback(() => {
         Logger.debug('Navigating to settings page');
-        navigate('/app/settings');
+        void navigate('/app/settings');
     }, [navigate]);
 
     const [workSettings, setWorkSettings] = useState<WorkSettingsI>(defaultWorkSettings);
@@ -59,7 +59,7 @@ export const RootProvider = ({ children }: RootProviderProps) => {
 
     const updateDataSettings = useCallback((newDataSettings: DataSettingsI) => {
         setDataSettings(newDataSettings);
-        saveDataSettings(newDataSettings);
+        void saveDataSettings(newDataSettings);
     }, []);
 
     const loadSettings = useCallback(async () => {
@@ -76,7 +76,7 @@ export const RootProvider = ({ children }: RootProviderProps) => {
     }, []);
 
     useEffect(() => {
-        loadSettings();
+        void loadSettings();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 

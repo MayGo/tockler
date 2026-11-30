@@ -1,4 +1,4 @@
-import { Select } from '@chakra-ui/react';
+import { NativeSelect } from '../ui/native-select';
 
 export const MonthSelect = ({ value, onChange }) => {
     const months = [
@@ -16,12 +16,12 @@ export const MonthSelect = ({ value, onChange }) => {
         'December',
     ];
     return (
-        <Select placeholder="Select month" value={value} onChange={onChange}>
+        <NativeSelect placeholder="Select month" value={value} onChange={onChange}>
             {months.map((month, idx) => (
                 <option key={month} value={idx}>
                     {month}
                 </option>
             ))}
-        </Select>
+        </NativeSelect>
     );
 };

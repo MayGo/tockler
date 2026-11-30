@@ -11,6 +11,8 @@ export interface ElectronBridge {
         error: (message: string, ...args: unknown[]) => void;
     };
     isMas: boolean;
+    /** Set when the main process reports errors to Sentry, so the page should too. */
+    sentryDsn?: string | null;
     appVersion: () => Promise<string>;
     invokeIpc: <T = unknown>(actionName: string, payload?: unknown) => Promise<T>;
     sendIpc: (key: string, ...args: unknown[]) => void;

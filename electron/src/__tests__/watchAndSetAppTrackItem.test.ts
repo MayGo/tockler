@@ -25,7 +25,7 @@ let db: ReturnType<typeof drizzle>;
 async function cleanupTestDb() {
     if (client) {
         await db.delete(trackItems).execute();
-        await client.close();
+        client.close();
     }
 }
 
@@ -59,7 +59,7 @@ describe('watchAndSetLogTrackItem', () => {
         const { appEmitter } = await import('../utils/appEmitter');
         const { addActiveWindowWatch } = await import('../background/watchTrackItems/watchAndSetAppTrackItem');
 
-        await addActiveWindowWatch();
+        addActiveWindowWatch();
 
         const firstApp: NormalizedActiveWindow = {
             app: 'FirstApp',
@@ -96,7 +96,7 @@ describe('watchAndSetLogTrackItem', () => {
         const { appEmitter } = await import('../utils/appEmitter');
         const { addActiveWindowWatch } = await import('../background/watchTrackItems/watchAndSetAppTrackItem');
 
-        await addActiveWindowWatch();
+        addActiveWindowWatch();
 
         const firstApp: NormalizedActiveWindow = {
             app: 'FirstApp',
@@ -153,15 +153,11 @@ describe('watchAndSetLogTrackItem', () => {
 
     it('watchAndSetAppTrackItemRemove should end current item and save it', async () => {
         const { appEmitter } = await import('../utils/appEmitter');
-        const { addActiveWindowWatch, watchAndSetAppTrackItemCleanup: watchAndSetAppTrackItemRemove } = await import(
-            '../background/watchTrackItems/watchAndSetAppTrackItem'
-        );
-
-        // Spy on appEmitter's removeAllListeners method
-        const removeAllListenersSpy = vi.spyOn(appEmitter, 'removeAllListeners');
+        const { addActiveWindowWatch, watchAndSetAppTrackItemCleanup: watchAndSetAppTrackItemRemove } =
+            await import('../background/watchTrackItems/watchAndSetAppTrackItem');
 
         // Set up the initial state
-        await addActiveWindowWatch();
+        addActiveWindowWatch();
 
         // Create a test app window data
         const testApp: NormalizedActiveWindow = {
@@ -185,8 +181,8 @@ describe('watchAndSetLogTrackItem', () => {
         // Call the remove function which should save the current item
         await watchAndSetAppTrackItemRemove();
 
-        // Verify appEmitter.removeAllListeners was called with 'active-window-changed'
-        expect(removeAllListenersSpy).toHaveBeenCalledWith('active-window-changed');
+        // The watcher removed its own listener
+        expect(appEmitter.listenerCount('active-window-changed')).toBe(0);
 
         // Verify an item was saved to the database
         await vi.waitFor(async () => expect((await selectAllAppItems(db)).length).toBe(1));
@@ -211,7 +207,7 @@ describe('watchAndSetLogTrackItem', () => {
 
         const backgroundJobIntervalSeconds = 1;
 
-        await watchAndSetAppTrackItem(backgroundJobIntervalSeconds);
+        watchAndSetAppTrackItem(backgroundJobIntervalSeconds);
 
         const testApp: NormalizedActiveWindow = {
             app: 'TestApp',

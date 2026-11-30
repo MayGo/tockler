@@ -184,7 +184,7 @@ Use electron-log for consistent logging across the application.
 ### Tools
 - **Package Manager**: pnpm
 - **Build Tools**: vite, typescript
-- **Linters**: eslint
+- **Linters**: oxlint (type-aware, run with `pnpm lint` in `client/` and `electron/`)
 - **Formatters**: prettier
 
 ### Workflow

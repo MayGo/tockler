@@ -1,8 +1,8 @@
-import { CloseIcon, SearchIcon } from '@chakra-ui/icons';
-import { IconButton, Input, InputGroup, InputLeftElement, InputRightElement } from '@chakra-ui/react';
+import { IconButton, Input, InputGroup } from '@chakra-ui/react';
 import { Column } from '@tanstack/react-table';
 import { ITrackItem } from '../../@types/ITrackItem';
 import { TrackItemTableFeatures } from './trackItemTableFeatures';
+import { CloseIcon, SearchIcon } from '../ui/icons';
 
 const PLACEHOLDERS: Record<string, string> = {
     title: 'Filter titles',
@@ -14,11 +14,23 @@ export function TextColumnFilter({ column }: { column: Column<TrackItemTableFeat
     const value = typeof filterValue === 'string' ? filterValue : '';
 
     return (
-        <InputGroup size="sm">
-            <InputLeftElement pointerEvents="none" color="gray.400">
-                <SearchIcon boxSize={3} />
-            </InputLeftElement>
+        <InputGroup
+            startElement={<SearchIcon boxSize={3} color="gray.400" />}
+            endElement={
+                value ? (
+                    <IconButton
+                        aria-label={`Clear ${column.id} filter`}
+                        size="xs"
+                        variant="ghost"
+                        onClick={() => column.setFilterValue(undefined)}
+                    >
+                        <CloseIcon boxSize={2} />
+                    </IconButton>
+                ) : undefined
+            }
+        >
             <Input
+                size="sm"
                 value={value}
                 onChange={(e) => column.setFilterValue(e.target.value)}
                 onKeyDown={(e) => e.key === 'Escape' && column.setFilterValue(undefined)}
@@ -27,17 +39,6 @@ export function TextColumnFilter({ column }: { column: Column<TrackItemTableFeat
                 borderRadius="md"
                 fontSize="sm"
             />
-            {value && (
-                <InputRightElement>
-                    <IconButton
-                        aria-label={`Clear ${column.id} filter`}
-                        icon={<CloseIcon boxSize={2} />}
-                        size="xs"
-                        variant="ghost"
-                        onClick={() => column.setFilterValue(undefined)}
-                    />
-                </InputRightElement>
-            )}
         </InputGroup>
     );
 }

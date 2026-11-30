@@ -16,8 +16,8 @@ export const useTrayData = () => {
     // The main process announces started/stopped log items once they are saved; reload the list then.
     useEffect(() => {
         const onLogItemsChanged = () => {
-            fetchLogItems();
-            fetchRunningLogItem();
+            void fetchLogItems();
+            void fetchRunningLogItem();
         };
 
         ElectronEventEmitter.on('log-items-changed', onLogItemsChanged);

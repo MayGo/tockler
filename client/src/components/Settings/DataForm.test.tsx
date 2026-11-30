@@ -1,9 +1,9 @@
-import { ChakraProvider } from '@chakra-ui/react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { RootContext } from '../../RootContext';
 import { DataForm } from './DataForm';
 import { DataSettingsI } from './DataForm.util';
+import { Provider } from '../ui/provider';
 
 vi.mock('../../services/settings.api', () => ({
     fetchDataSettings: vi.fn(),
@@ -24,7 +24,7 @@ const AUTOSAVE_WAIT_MS = 1500;
 const renderForm = () => {
     const updateDataSettings = vi.fn();
     render(
-        <ChakraProvider>
+        <Provider>
             <RootContext.Provider
                 value={{
                     dataSettings,
@@ -45,7 +45,7 @@ const renderForm = () => {
             >
                 <DataForm />
             </RootContext.Provider>
-        </ChakraProvider>,
+        </Provider>,
     );
     return { updateDataSettings, idleInput: screen.getByPlaceholderText('Idle after') };
 };

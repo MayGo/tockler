@@ -1,7 +1,7 @@
-import { Icon } from '@chakra-ui/icons';
+import { Icon } from '@chakra-ui/react';
 
 export const TocklerLogo = (props) => (
-    <Icon viewBox="0 0 180 180" {...props}>
+    <Icon asChild={false} viewBox="0 0 180 180" {...props}>
         <defs>
             <path
                 d="M180 90C180 139.67 139.67 180 90 180C40.33 180 0 139.67 0 90C0 40.33 40.33 0 90 0C139.67 0 180 40.33 180 90Z"

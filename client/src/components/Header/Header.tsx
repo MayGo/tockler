@@ -1,5 +1,5 @@
 import { Flex, Box, Center, Link } from '@chakra-ui/react';
-import { useColorModeValue } from '@chakra-ui/react';
+import { useColorModeValue } from '../ui/color-mode';
 import { TocklerLogo } from './TocklerLogo';
 import { TocklerLogoText } from './TocklerLogoText';
 

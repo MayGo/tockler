@@ -21,7 +21,7 @@ let db: ReturnType<typeof drizzle>;
 async function cleanupTestDb() {
     if (client) {
         await db.delete(trackItems).execute();
-        await client.close();
+        client.close();
     }
 }
 
@@ -53,7 +53,7 @@ describe('watchAndSetStatusTrackItem', () => {
     it('state-changed event should end current status item', async () => {
         const { appEmitter } = await import('../utils/appEmitter');
         const { watchAndSetStatusTrackItem } = await import('../background/watchTrackItems/watchAndSetStatusTrackItem');
-        await watchAndSetStatusTrackItem();
+        watchAndSetStatusTrackItem();
 
         // Default state is online
 
@@ -78,7 +78,7 @@ describe('watchAndSetStatusTrackItem', () => {
     it('state-changed event should start new log item if state changes to idle-online-idle', async () => {
         const { appEmitter } = await import('../utils/appEmitter');
         const { watchAndSetStatusTrackItem } = await import('../background/watchTrackItems/watchAndSetStatusTrackItem');
-        await watchAndSetStatusTrackItem();
+        watchAndSetStatusTrackItem();
 
         // create initial in memory item
 
@@ -137,7 +137,7 @@ describe('watchAndSetStatusTrackItem', () => {
         const removeAllListenersSpy = vi.spyOn(appEmitter, 'removeAllListeners');
 
         // Setup initial state
-        await watchAndSetStatusTrackItem();
+        watchAndSetStatusTrackItem();
 
         // Mock Date.now to advance time for the end date
         const END_TIME = NOW + 5000;
