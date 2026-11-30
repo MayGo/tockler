@@ -77,6 +77,7 @@ const TrayAppPageTemp = () => {
                     top={0}
                     zIndex={1}
                     aria-expanded={showDial}
+                    _expanded={{ bg: 'transparent' }}
                     onClick={toggleDial}
                 >
                     {showDial ? <LuChevronUp /> : <LuChevronDown />}

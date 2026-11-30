@@ -70,6 +70,7 @@ export const TrackItemTable = ({ type, resetButtonsRef }) => {
     const setLiveView = useStoreActions((actions) => actions.setLiveView);
     const liveView = useStoreState((state) => state.liveView);
     const setTitleSearch = useStoreActions((actions) => actions.setTitleSearch);
+    const focusedItemId = useStoreState((state) => state.focusedItemId);
     const setSelectedTimelineItem = useStoreActions((actions) => actions.setSelectedTimelineItem);
     const { keyword } = useTitleSearchMatches();
 
@@ -117,6 +118,7 @@ export const TrackItemTable = ({ type, resetButtonsRef }) => {
                 emptyTitle={keyword ? `No titles contain “${keyword}”` : undefined}
                 emptyHint={keyword ? 'Change the text or show all items.' : undefined}
                 onRowActivate={setSelectedTimelineItem}
+                focusedItemId={type === TrackItemType.AppTrackItem ? focusedItemId : null}
                 extraColumns={editColumn}
                 itemKind={type === TrackItemType.LogTrackItem ? 'task' : 'app'}
                 totalLabels={{ listed: 'Time inside the visible range', all: '' }}

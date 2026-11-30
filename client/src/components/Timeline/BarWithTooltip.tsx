@@ -255,7 +255,14 @@ export const BarWithTooltip = ({
                     y={y}
                     dy="0.35em"
                     // As a style: the page's font size would win over the SVG attribute.
-                    style={{ fontSize: LABEL_FONT_SIZE, fontWeight: 500 }}
+                    style={{
+                        fontSize: LABEL_FONT_SIZE,
+                        fontWeight: 500,
+                        // A halo in the bar's colour: lines between neighbouring bars pass behind the text.
+                        ...(isDimmed?.(datum)
+                            ? {}
+                            : { paintOrder: 'stroke', stroke: datum.color, strokeWidth: 3, strokeLinejoin: 'round' }),
+                    }}
                     fill={isDimmed?.(datum) ? 'var(--chakra-colors-fg)' : readableOn(datum.color)}
                     pointerEvents="none"
                     aria-hidden

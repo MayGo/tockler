@@ -13,7 +13,7 @@ import { IDLE_PATTERN_ID } from './titleSearch.utils';
 
 // Both charts start after this gutter, so their time axes line up and the row labels have a place.
 const LABEL_GUTTER = '4rem';
-const WELL_PADDING_Y = 10;
+const WELL_PADDING_Y = 8;
 
 // Vertical centres of the three bar rows inside the main chart's SVG.
 const ROWS = [

@@ -13,7 +13,7 @@ import { VisibleRange } from '../components/Timeline/VisibleRange';
 import { TrackItemTabs } from '../components/TrackItemTable/TrackItemTabs';
 import { useInterval } from '../hooks/intervalHook';
 import { FromSearchState, RestoreSearchState } from '../components/SearchResults/searchReturn';
-import { useStoreActions, useStoreState } from '../store/easyPeasy';
+import { useStoreActions } from '../store/easyPeasy';
 
 const BG_SYNC_DELAY_MS = 5000;
 
@@ -37,8 +37,16 @@ export function TimelinePage() {
 
     // Present when this page was opened from a search result.
     const navigate = useNavigate();
-    const fromSearch = (useLocation().state as FromSearchState | null)?.fromSearch;
-    const keyword = useStoreState((state) => state.titleSearch);
+    const { fromSearch, openedItem } = (useLocation().state as FromSearchState | null) ?? {};
+    const setTitleSearch = useStoreActions((actions) => actions.setTitleSearch);
+    const setFocusedItemId = useStoreActions((actions) => actions.setFocusedItemId);
+    const openedItemId = openedItem?.id ?? null;
+    useEffect(() => {
+        setFocusedItemId(openedItemId);
+        return () => {
+            setFocusedItemId(null);
+        };
+    }, [openedItemId, setFocusedItemId]);
     const backToSearch = () => {
         const state: RestoreSearchState = { restoreSearch: fromSearch };
         void navigate('/app/search', { state });
@@ -54,8 +62,13 @@ export function TimelinePage() {
                             Back to search results
                         </Button>
                         <Text color="fg.muted" minW={0} truncate>
-                            Showing the result you opened{keyword ? `: “${keyword}”` : ''}
+                            The result you opened is outlined{openedItem?.title ? `: “${openedItem.title}”` : ''}
                         </Text>
+                        {openedItem?.title && (
+                            <Button variant="ghost" onClick={() => setTitleSearch(openedItem.title)}>
+                                Only matching titles
+                            </Button>
+                        )}
                     </Flex>
                 )}
                 <Flex gap={2} flexWrap="wrap" alignItems="center" justifyContent="space-between">
@@ -72,7 +85,7 @@ export function TimelinePage() {
                         {!isEmptyDay && <NewLogButton />}
                     </Flex>
                 </Flex>
-                <Box mt={3}>
+                <Box mt={2}>
                     <Timeline />
                 </Box>
                 {!isEmptyDay && (
@@ -91,7 +104,7 @@ export function TimelinePage() {
                                 <StatusKey />
                             </Box>
                         </Flex>
-                        <Flex mt={3} columnGap={4} rowGap={2} alignItems="baseline" justifyContent="space-between">
+                        <Flex mt={2} columnGap={4} rowGap={2} alignItems="baseline" justifyContent="space-between">
                             <MetricTiles />
                             <Box display={{ base: 'none', lg: 'block' }}>
                                 <StatusKey />

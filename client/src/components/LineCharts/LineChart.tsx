@@ -339,7 +339,7 @@ export const LineChart = () => {
                         cornerRadius={2}
                         y0={(d) => hourOfDay(d.beginDate)}
                         y={(d) => Math.max(hourOfDay(d.endDate), hourOfDay(d.beginDate) + 0.15)}
-                        style={{ data: { fill: COLORS.green, fillOpacity: 0.55, stroke: ONLINE_EDGE, strokeWidth: 1 } }}
+                        style={{ data: { fill: COLORS.green, fillOpacity: 0.8, stroke: ONLINE_EDGE, strokeWidth: 1 } }}
                     />
                 </VictoryChart>
             </Panel>

@@ -27,7 +27,7 @@ export const TrayItemEdit = ({ saveTimelineItem, knownTasks = [] }: TrayItemEdit
 
     useEffect(() => {
         if (windowIsActive) {
-            setTrackItem((oldItem) => ({ ...oldItem, color: newTaskColor() }));
+            setTrackItem((oldItem) => ({ ...oldItem, color: newTaskColor(knownTasks.length) }));
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [windowIsActive]);
@@ -54,7 +54,7 @@ export const TrayItemEdit = ({ saveTimelineItem, knownTasks = [] }: TrayItemEdit
         event.preventDefault();
 
         saveTimelineItem(trackItem, COLOR_SCOPE_ONLY_THIS);
-        setTrackItem((oldItem) => ({ ...oldItem, app: '', title: '', color: newTaskColor() }));
+        setTrackItem((oldItem) => ({ ...oldItem, app: '', title: '', color: newTaskColor(knownTasks.length) }));
     };
 
     const canStart = trackItem.app.trim().length > 0;

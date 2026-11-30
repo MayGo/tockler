@@ -17,12 +17,11 @@ import { SearchDeleteButtons } from './SearchDeleteButtons';
 import { FromSearchState, SearchSnapshotContext } from './searchReturn';
 
 const ActionCell = ({ cell }) => {
-    const { beginDate, endDate, title } = cell.row.original;
+    const { id, beginDate, endDate, title } = cell.row.original;
 
     const loadTimerange = useStoreActions((state) => state.loadTimerange);
     const setVisibleTimerange = useStoreActions((state) => state.setVisibleTimerange);
     const setLiveView = useStoreActions((state) => state.setLiveView);
-    const setTitleSearch = useStoreActions((state) => state.setTitleSearch);
 
     const navigate = useNavigate();
     const searchSnapshot = useContext(SearchSnapshotContext);
@@ -34,10 +33,12 @@ const ActionCell = ({ cell }) => {
             DateTime.fromMillis(record.beginDate).minus({ minutes: 15 }),
             DateTime.fromMillis(record.endDate).plus({ minutes: 15 }),
         ]);
-        // Live view would move the range back to now, and the highlight shows which item was opened.
+        // Live view would move the range back to now. The opened item is marked; what surrounds it stays as it is.
         setLiveView(false);
-        setTitleSearch(record.title ?? '');
-        const state: FromSearchState = { fromSearch: searchSnapshot ?? undefined };
+        const state: FromSearchState = {
+            fromSearch: searchSnapshot ?? undefined,
+            openedItem: { id: record.id, title: record.title ?? '' },
+        };
         void navigate('/app/timeline', { state });
     };
 
@@ -57,7 +58,7 @@ const ActionCell = ({ cell }) => {
                 css={{ '& svg': { width: '1rem', height: '1rem' } }}
                 // The title sets one row's button apart from the next for screen readers.
                 aria-label={`Show on timeline: ${title || 'no title'}`}
-                onClick={() => goToTimelinePage({ beginDate, endDate, title })}
+                onClick={() => goToTimelinePage({ id, beginDate, endDate, title })}
             >
                 <LuArrowUpRight />
             </IconButton>

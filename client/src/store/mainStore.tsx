@@ -62,6 +62,9 @@ export interface StoreModel {
 
     titleSearch: string;
     setTitleSearch: Action<StoreModel, string>;
+    /** The app item opened from a search result: marked in the chart and the table, nothing else changes. */
+    focusedItemId: number | null;
+    setFocusedItemId: Action<StoreModel, number | null>;
 
     onSetTimerange: ThunkOn<StoreModel>;
 
@@ -138,6 +141,11 @@ const mainStore = createStore<StoreModel>({
     titleSearch: '',
     setTitleSearch: action((state, payload) => {
         state.titleSearch = payload;
+    }),
+
+    focusedItemId: null,
+    setFocusedItemId: action((state, payload) => {
+        state.focusedItemId = payload;
     }),
 
     onSetTimerange: thunkOn(

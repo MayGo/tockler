@@ -65,6 +65,8 @@ interface ItemsTableProps {
     emptyAction?: React.ReactNode;
     /** Opens a row's item; with it, the whole row is a click target. */
     onRowActivate?: (item: ITrackItem) => void;
+    /** A row to mark, e.g. the item opened from a search result. */
+    focusedItemId?: number | null;
 }
 
 // Columns of times and durations use tabular figures so their digits line up down the table.
@@ -77,6 +79,9 @@ const COLUMN_NAMES = {
 
 // Below this table width the begin and end times share one column, which leaves room for the title.
 const COMPACT_BELOW = { oneDay: 780, manyDays: 900 };
+
+// The smallest page size on offer: a list no longer than this never needs paging.
+const SMALLEST_PAGE = 10;
 
 const SORT_LABELS = { asc: 'ascending', desc: 'descending' } as const;
 
@@ -127,6 +132,7 @@ export const ItemsTable = ({
     itemKind = 'app',
     emptyAction,
     onRowActivate,
+    focusedItemId,
     countedDuration,
 }: ItemsTableProps) => {
     const [wrapperRef, { width: wrapperWidth }] = useMeasure();
@@ -194,7 +200,7 @@ export const ItemsTable = ({
                         <OverflowTextCell value={info.getValue() as string} />
                     </Flex>
                 ),
-                size: isCompact ? 160 : 200,
+                size: isCompact ? 172 : 200,
                 minSize: 120,
                 maxSize: 200,
             },
@@ -250,24 +256,30 @@ export const ItemsTable = ({
                     const { beginDate, endDate } = row.original;
                     const full = diffAndFormatShort(beginDate, endDate) || '<1s';
                     const counted = countedDuration?.(row.original);
-                    // An item that runs past the listed range also says how much of it falls inside.
-                    return counted !== undefined && endDate - beginDate - counted >= 1000 ? (
-                        <>
-                            {full}
-                            <Text as="span" display="block" textStyle="xs" color="fg.muted">
-                                {formatDurationCompact(counted)} in view
-                            </Text>
-                        </>
+                    // An item that runs past the listed range also says how much of it falls inside: on the same
+                    // line when there is room, as a tooltip in a narrow table. Rows keep one height either way.
+                    if (counted === undefined || endDate - beginDate - counted < 1000) {
+                        return full;
+                    }
+                    const inView = `${formatDurationCompact(counted)} in view`;
+                    return isCompact ? (
+                        <span title={inView}>{full}</span>
                     ) : (
-                        full
+                        <>
+                            <Text as="span" color="fg.muted" pr={2}>
+                                {inView}
+                            </Text>
+                            {full}
+                        </>
                     );
                 },
                 enableColumnFilter: false,
                 enableSorting: !manualSortBy,
                 meta: { align: 'right' },
-                size: 96,
+                // Wider where a second figure can sit beside the duration.
+                size: countedDuration && !isCompact ? 200 : 96,
                 minSize: 96,
-                maxSize: 96,
+                maxSize: 200,
             },
             ...extraColumns,
         ];
@@ -297,14 +309,14 @@ export const ItemsTable = ({
                                       {day}
                                       {/* Within one minute, the seconds are what tells the two ends apart. */}
                                       {format(beginDate, 'HH:mm') === format(endDate, 'HH:mm')
-                                          ? `${format(beginDate, 'HH:mm:ss')}–${format(endDate, 'mm:ss')}`
+                                          ? `${format(beginDate, 'HH:mm:ss')}–${format(endDate, 'HH:mm:ss')}`
                                           : `${format(beginDate, 'HH:mm')}–${format(endDate, 'HH:mm')}`}
                                   </span>
                               );
                           },
-                          size: isOneDay ? 110 : 150,
-                          minSize: isOneDay ? 110 : 150,
-                          maxSize: isOneDay ? 110 : 150,
+                          size: isOneDay ? 132 : 172,
+                          minSize: isOneDay ? 132 : 172,
+                          maxSize: isOneDay ? 132 : 172,
                       }
                     : column,
             );
@@ -545,6 +557,9 @@ export const ItemsTable = ({
                             <Table.Row
                                 key={row.id}
                                 data-selected={row.getIsSelected() || undefined}
+                                data-opened={
+                                    focusedItemId != null && row.original.id === focusedItemId ? '' : undefined
+                                }
                                 _hover={{ bg: 'bg.subtle' }}
                                 cursor={onRowActivate ? 'pointer' : undefined}
                                 // A click anywhere in the row opens it; the row's own controls keep their meaning.
@@ -558,7 +573,13 @@ export const ItemsTable = ({
                                           }
                                         : undefined
                                 }
-                                css={{ '&[data-selected]': { background: 'var(--chakra-colors-brand-subtle)' } }}
+                                css={{
+                                    '&[data-selected]': { background: 'var(--chakra-colors-brand-subtle)' },
+                                    '&[data-opened]': {
+                                        background: 'var(--chakra-colors-brand-subtle)',
+                                        boxShadow: 'inset 3px 0 0 var(--chakra-colors-brand-solid)',
+                                    },
+                                }}
                             >
                                 {row.getAllCells().map((cell) => (
                                     <Table.Cell
@@ -612,19 +633,22 @@ export const ItemsTable = ({
                     )}
                 </Text>
 
-                <TrackItemTablePager
-                    {...{
-                        gotoPage: table.setPageIndex,
-                        canPreviousPage: table.getCanPreviousPage(),
-                        previousPage: table.previousPage,
-                        pageIndex: pagination.pageIndex,
-                        pageSize: pagination.pageSize,
-                        nextPage: table.nextPage,
-                        canNextPage: table.getCanNextPage(),
-                        pageCount: table.getPageCount(),
-                        setPageSize: table.setPageSize,
-                    }}
-                />
+                {/* One short page needs no page controls, only its totals. */}
+                {(table.getPageCount() > 1 || listedCount > SMALLEST_PAGE) && (
+                    <TrackItemTablePager
+                        {...{
+                            gotoPage: table.setPageIndex,
+                            canPreviousPage: table.getCanPreviousPage(),
+                            previousPage: table.previousPage,
+                            pageIndex: pagination.pageIndex,
+                            pageSize: pagination.pageSize,
+                            nextPage: table.nextPage,
+                            canNextPage: table.getCanNextPage(),
+                            pageCount: table.getPageCount(),
+                            setPageSize: table.setPageSize,
+                        }}
+                    />
+                )}
             </Flex>
         </>
     );

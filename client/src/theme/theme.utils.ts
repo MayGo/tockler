@@ -5,7 +5,7 @@ export const MAIN_THEME_COLOR = '#6A47E6';
 
 // Colours for new tasks: moderate in saturation, readable on both themes. Green, amber and red are left out,
 // because those mean online, idle and offline in the Status lane.
-const TASK_COLORS = ['#7a5cff', '#3c8dd9', '#c2569b', '#4aa3a0', '#9a6fd0', '#5f7285', '#5b6ee1', '#b0679a'];
+const TASK_COLORS = ['#7a5cff', '#3c8dd9', '#c2569b', '#4aa3a0', '#9a6fd0', '#5b6ee1', '#b0679a'];
 
-/** A colour to start a new task with. */
-export const newTaskColor = (): string => TASK_COLORS[Math.floor(Math.random() * TASK_COLORS.length)];
+/** A colour to start a new task with: the set in order, so the first is always the same. */
+export const newTaskColor = (position = 0): string => TASK_COLORS[position % TASK_COLORS.length];

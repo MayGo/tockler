@@ -37,6 +37,8 @@ const domainPadding: DomainPaddingPropType = { y: 0, x: 10 };
 // Victory pins a brush edge that lies outside the view this close to the chart's side.
 const EDGE_HANDLE_MARGIN = CHART_PADDING.left + 12;
 
+const FOCUSED_STROKE = { light: '#d97706', dark: '#fbbf24' };
+
 const taskCorner = ({ datum }: CallbackArgs) => (datum?.taskName === TrackItemType.LogTrackItem ? 6 : 0);
 
 // Bars of one app this close together read as one stretch of work.
@@ -49,18 +51,34 @@ const laneWidth = ({ datum }: { datum?: { taskName?: string } }) =>
 
 type SelectedRef = { id?: number; taskName?: string } | null | undefined;
 
-export const barStyle = (isDark: boolean, keyword: string, selected?: SelectedRef): VictoryStyleInterface => {
+export const barStyle = (
+    isDark: boolean,
+    keyword: string,
+    selected?: SelectedRef,
+    focusedItemId?: number | null,
+): VictoryStyleInterface => {
     const base = titleHighlightBarStyle(keyword, { isDark, stroke: isDark ? '#1B1B24' : 'white', strokeWidth: 0.5 });
     const isSelected = ({ datum }: CallbackArgs) =>
         !!selected?.id && datum?.id === selected.id && datum?.taskName === selected.taskName;
+
+    // The item opened from a search result: outlined, so it can be found among its neighbours.
+    const isFocused = ({ datum }: CallbackArgs) =>
+        focusedItemId != null && datum?.id === focusedItemId && datum?.taskName === TrackItemType.AppTrackItem;
 
     return {
         data: {
             width: laneWidth,
             ...base,
             // The item whose editor is open keeps an outline, so it is clear which bar is being edited.
-            stroke: (args) => (isSelected(args) ? (isDark ? '#FFFFFF' : '#1B1B24') : base.stroke(args)),
-            strokeWidth: (args) => (isSelected(args) ? 2 : base.strokeWidth(args)),
+            stroke: (args) =>
+                isSelected(args)
+                    ? isDark
+                        ? '#FFFFFF'
+                        : '#1B1B24'
+                    : isFocused(args)
+                      ? FOCUSED_STROKE[isDark ? 'dark' : 'light']
+                      : base.stroke(args),
+            strokeWidth: (args) => (isSelected(args) || isFocused(args) ? 2 : base.strokeWidth(args)),
             clipPath: 'none',
         },
     };
@@ -182,7 +200,12 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
         return <div>No data</div>;
     }
 
-    const timelineData = matchesLast([...statusItems, ...logItems, ...appItems], keyword);
+    const focusedItemId = useStoreState((state) => state.focusedItemId);
+    const isOpenedItem = (item: ITrackItem) =>
+        focusedItemId != null && item.id === focusedItemId && item.taskName === TrackItemType.AppTrackItem;
+    const matched = matchesLast([...statusItems, ...logItems, ...appItems], keyword);
+    // The opened item is drawn last, so its outline is not covered by its neighbours.
+    const timelineData = [...matched.filter((item) => !isOpenedItem(item)), ...matched.filter(isOpenedItem)];
 
     Logger.debug(`Rendering ${timelineData.length} items`);
 
@@ -275,7 +298,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                 />
 
                 <VictoryBar
-                    style={barStyle(chartTheme.isDark, keyword, selectedTimelineItem)}
+                    style={barStyle(chartTheme.isDark, keyword, selectedTimelineItem, focusedItemId)}
                     x={getTrackItemOrderFn}
                     // Bars stop at the edges of the visible range, so the plot shows the same span as the table.
                     y={(d) => Math.max(d.beginDate, rangeStart.toMillis())}

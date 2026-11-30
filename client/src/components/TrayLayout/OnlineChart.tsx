@@ -214,6 +214,14 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
             </HStack>
 
             <QuarterLabel>{hourLabel(secondQuarter)}</QuarterLabel>
+            {nowFraction >= 0 && nowFraction <= 1 && (
+                <HStack position="absolute" left={0} bottom={0} gap={1.5} aria-hidden>
+                    <Box w="2px" h="10px" bg="fg" borderRadius="full" />
+                    <Text textStyle="xs" color="fg.muted">
+                        Now {DateTime.now().toFormat('HH:mm')}
+                    </Text>
+                </HStack>
+            )}
             <ButtonGroup
                 attached
                 variant="outline"

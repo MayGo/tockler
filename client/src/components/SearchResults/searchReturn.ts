@@ -15,6 +15,8 @@ export const SearchSnapshotContext = createContext<SearchSnapshot | null>(null);
 /** Router state keys: the snapshot travels to the timeline and back under these names. */
 export interface FromSearchState {
     fromSearch?: SearchSnapshot;
+    /** The result that was opened, to mark it on the timeline. */
+    openedItem?: { id: number; title: string };
 }
 
 export interface RestoreSearchState {

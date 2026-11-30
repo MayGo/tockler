@@ -375,7 +375,7 @@ export const TimelineItemEdit = memo(() => {
                 </Button>
                 <Button
                     onClick={saveBasedOnColorOptionHandler}
-                    disabled={isInvalidRange || (readOnly && !colorChanged)}
+                    disabled={isInvalidRange || (readOnly && !colorChanged) || (isCreating && !trackItem.app.trim())}
                     loading={isSaving}
                 >
                     {isCreating ? 'Create task' : readOnly ? 'Save colour' : 'Save'}
