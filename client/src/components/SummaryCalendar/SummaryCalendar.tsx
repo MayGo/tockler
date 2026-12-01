@@ -1,4 +1,4 @@
-import { Box, Flex, Grid, Text, VStack } from '@chakra-ui/react';
+import { Box, Flex, Grid, Text, VisuallyHidden, VStack } from '@chakra-ui/react';
 import { DateTime } from 'luxon';
 import { useContext, useEffect } from 'react';
 import { RootContext } from '../../RootContext';
@@ -100,16 +100,43 @@ const CellContent = ({
     workdayMs: number;
 }) => (
     <VStack align="stretch" px={{ base: 2, lg: 3 }} pt={1} pb={2} gap={0.5} textStyle="xs">
+        {/* Online time is the cell's main figure; the square is the key the figures above the calendar give. */}
+        {summary.online ? (
+            <Flex alignItems="center" gap={1.5} minW={0}>
+                <Dot color={COLORS.green} />
+                <VisuallyHidden>Online</VisuallyHidden>
+                <Text
+                    as="span"
+                    textStyle="sm"
+                    fontWeight="semibold"
+                    whiteSpace="nowrap"
+                    fontVariantNumeric="tabular-nums"
+                >
+                    {formatDurationCompact(summary.online)}
+                </Text>
+            </Flex>
+        ) : null}
+        {summary.tasks ? (
+            <Text color="fg.muted" whiteSpace="nowrap">
+                Tasks{' '}
+                <Text as="span" color="fg">
+                    {formatDurationCompact(summary.tasks)}
+                </Text>
+            </Text>
+        ) : null}
         {showHours && summary.firstOnline && (
             <Text color="fg.muted" whiteSpace="nowrap">
                 {summary.firstOnline} – {summary.lastOnline}
             </Text>
         )}
-        {summary.online ? (
-            <Row color={COLORS.green} label="Online" value={formatDurationCompact(summary.online)} />
-        ) : null}
-        {summary.tasks ? <Row color="brand.400" label="Tasks" value={formatDurationCompact(summary.tasks)} /> : null}
-        {!summary.online && !summary.tasks && !isFuture && <Text color="fg.subtle">–</Text>}
+        {!summary.online && !summary.tasks && !isFuture && (
+            <>
+                <Text color="fg.subtle" aria-hidden>
+                    –
+                </Text>
+                <VisuallyHidden>No activity recorded.</VisuallyHidden>
+            </>
+        )}
         {/* Online time against the workday length, so long and short days stand out without reading. */}
         {showHours && summary.online && workdayMs > 0 ? (
             <Box h="4px" mt={1} borderRadius="full" bg="bg.muted" aria-hidden>

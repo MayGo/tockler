@@ -5,7 +5,7 @@ import { SHORT_WINDOW } from '../../theme/theme.utils';
 import { ColumnDef } from '@tanstack/react-table';
 import { DateTime } from 'luxon';
 import { memo, useContext } from 'react';
-import { LuChartGantt } from 'react-icons/lu';
+import { LuCalendarClock } from 'react-icons/lu';
 import { useNavigate } from 'react-router-dom';
 
 import { ITrackItem } from '../../@types/ITrackItem';
@@ -65,7 +65,7 @@ const ActionCell = ({ cell }) => {
                 aria-label={`Show on timeline: ${title || 'no title'}`}
                 onClick={() => goToTimelinePage({ id, beginDate, endDate, title })}
             >
-                <LuChartGantt />
+                <LuCalendarClock />
             </IconButton>
         </Tooltip>
     );
@@ -75,13 +75,13 @@ const extraColumns: ColumnDef<TrackItemTableFeatures, ITrackItem>[] = [
     {
         id: 'actions',
         // The column's one action: show the item on its day in the timeline.
-        header: 'Open',
+        header: 'Timeline',
         enableColumnFilter: false,
         enableSorting: false,
         cell: ActionCell,
-        size: 56,
-        minSize: 56,
-        maxSize: 56,
+        size: 76,
+        minSize: 76,
+        maxSize: 76,
     },
 ];
 

@@ -248,7 +248,7 @@ export const LineChart = () => {
     const latest = Math.max(...onlineTimesValues.map((d) => hourOfDay(d.endDate)));
     const spanStart = Math.max(Math.floor((earliest - 0.5) / 2) * 2, 0);
     const spanEnd = Math.min(Math.ceil((latest + 0.5) / 2) * 2, 24);
-    const spanStep = spanEnd - spanStart > 12 ? 4 : 2;
+    const spanStep = spanEnd - spanStart > 16 ? 4 : 2;
     const spanTicks = Array.from(
         { length: Math.floor((spanEnd - spanStart) / spanStep) + 1 },
         (_, index) => spanStart + index * spanStep,
@@ -341,8 +341,9 @@ export const LineChart = () => {
                         cornerRadius={2}
                         y0={(d) => hourOfDay(d.beginDate)}
                         y={(d) => Math.max(hourOfDay(d.endDate), hourOfDay(d.beginDate) + 0.15)}
-                        // A span of the day, not an amount of online time, so it does not use the Online green.
-                        style={{ data: { fill: 'var(--chakra-colors-fg-subtle)', fillOpacity: 0.7 } }}
+                        // A span of the day, not an amount of online time: the Online green as a tint with its
+                        // edge, so it belongs to the chart above without reading as the same measure.
+                        style={{ data: { fill: COLORS.green, fillOpacity: 0.35, stroke: ONLINE_EDGE, strokeWidth: 1 } }}
                     />
                 </VictoryChart>
             </Panel>

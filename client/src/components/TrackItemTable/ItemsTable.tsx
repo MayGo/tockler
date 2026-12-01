@@ -14,7 +14,7 @@ import {
     useTable,
 } from '@tanstack/react-table';
 
-import { chakra, Portal } from '@chakra-ui/react';
+import { chakra, Portal, VisuallyHidden } from '@chakra-ui/react';
 import { LuUnfoldHorizontal } from 'react-icons/lu';
 import { AppIcon } from '../AppIcon';
 import { Tooltip } from '../ui/tooltip';
@@ -666,11 +666,11 @@ export const ItemsTable = ({
                             {countedDuration && filteredFullLength !== subTotal && (
                                 <>
                                     {' · '}
+                                    {formatDurationCompact(filteredFullLength)} with the full length of items marked{' '}
                                     <Box as="span" display="inline-flex" verticalAlign="-2px" aria-hidden>
                                         <LuUnfoldHorizontal />
-                                    </Box>{' '}
-                                    marks items that run past it; their full length adds up to{' '}
-                                    {formatDurationCompact(filteredFullLength)}
+                                    </Box>
+                                    <VisuallyHidden>as running past it</VisuallyHidden>
                                 </>
                             )}
                             {!countedDuration && totalLabels.all && (

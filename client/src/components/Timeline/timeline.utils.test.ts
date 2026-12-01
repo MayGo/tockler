@@ -1,7 +1,7 @@
 import { DateTime } from 'luxon';
 import { describe, expect, it } from 'vitest';
 import { ITrackItem } from '../../@types/ITrackItem';
-import { filterItems, getBarCluster } from './timeline.utils';
+import { filterItems, getBarCluster, setDayFromTimerange } from './timeline.utils';
 
 describe('Timeline utils', () => {
     it('filterItems in range items', () => {
@@ -152,5 +152,33 @@ describe('getBarCluster', () => {
         const items = [item(1, 600, 1), item(2, 601, 1)];
 
         expect(getBarCluster(items, items[0], DAY, 0)).toBeNull();
+    });
+});
+
+describe('setDayFromTimerange', () => {
+    const day = (iso: string) => [DateTime.fromISO(iso).startOf('day'), DateTime.fromISO(iso).endOf('day')];
+    const at = (iso: string) => DateTime.fromISO(iso);
+    const format = (range: DateTime[]) => range.map((date) => date.toFormat('yyyy-MM-dd HH:mm'));
+
+    it('keeps the time of day when another single day is loaded', () => {
+        const visible = [at('2025-10-24T15:52:00'), at('2025-10-24T17:52:00')];
+        expect(format(setDayFromTimerange(visible, day('2025-10-23')))).toEqual([
+            '2025-10-23 15:52',
+            '2025-10-23 17:52',
+        ]);
+    });
+
+    it('shows every day when several days are loaded after one', () => {
+        const visible = [at('2025-10-24T15:52:00'), at('2025-10-24T17:52:00')];
+        const range = [at('2025-10-20T00:00:00').startOf('day'), at('2025-10-22T00:00:00').endOf('day')];
+        expect(format(setDayFromTimerange(visible, range))).toEqual(['2025-10-20 00:00', '2025-10-22 23:59']);
+    });
+
+    it('shows the whole day when the carried times would be the wrong way round', () => {
+        const visible = [at('2025-10-20T15:52:00'), at('2025-10-22T10:00:00')];
+        expect(format(setDayFromTimerange(visible, day('2025-10-23')))).toEqual([
+            '2025-10-23 00:00',
+            '2025-10-23 23:59',
+        ]);
     });
 });

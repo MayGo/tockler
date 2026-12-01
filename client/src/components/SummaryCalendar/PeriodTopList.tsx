@@ -1,6 +1,6 @@
-import { Box, Flex, Grid, Heading, IconButton, Text } from '@chakra-ui/react';
+import { Box, Button, Flex, Grid, Heading, IconButton, Text } from '@chakra-ui/react';
 import { useContext, useEffect, useState } from 'react';
-import { LuList } from 'react-icons/lu';
+import { LuSearch } from 'react-icons/lu';
 import { useNavigate } from 'react-router-dom';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { Logger } from '../../logger';
@@ -27,9 +27,11 @@ interface TopListProps {
     taskName: TrackItemType;
     groups: ItemGroup[];
     onSearch: (taskName: TrackItemType, text: string) => void;
+    /** Opens the whole ranking in Search, grouped the same way. */
+    onShowAll: (taskName: TrackItemType) => void;
 }
 
-const TopList = ({ title, noun, emptyText, taskName, groups, onSearch }: TopListProps) => {
+const TopList = ({ title, noun, emptyText, taskName, groups, onSearch, onShowAll }: TopListProps) => {
     const total = groups.reduce((sum, group) => sum + group.duration, 0);
     const shown = groups.slice(0, TOP_COUNT);
     const hidden = groups.length - shown.length;
@@ -77,7 +79,7 @@ const TopList = ({ title, noun, emptyText, taskName, groups, onSearch }: TopList
                                 >
                                     {formatShare(total > 0 ? group.duration / total : 0)}
                                 </Text>
-                                <Tooltip content="List these items in Search" positioning={{ placement: 'left' }}>
+                                <Tooltip content="Find these items in Search" positioning={{ placement: 'left' }}>
                                     <IconButton
                                         variant="ghost"
                                         size="xs"
@@ -85,10 +87,10 @@ const TopList = ({ title, noun, emptyText, taskName, groups, onSearch }: TopList
                                         minW={6}
                                         color="fg"
                                         css={{ '& svg': { width: '1rem', height: '1rem' } }}
-                                        aria-label={`List these items in Search: ${group.app}`}
+                                        aria-label={`Find these items in Search: ${group.app}`}
                                         onClick={() => onSearch(taskName, group.app)}
                                     >
-                                        <LuList />
+                                        <LuSearch />
                                     </IconButton>
                                 </Tooltip>
                             </Flex>
@@ -106,9 +108,9 @@ const TopList = ({ title, noun, emptyText, taskName, groups, onSearch }: TopList
                 </Box>
             )}
             {hidden > 0 && (
-                <Text textStyle="xs" color="fg.muted" mt={1}>
-                    and {hidden} more {noun}
-                </Text>
+                <Button variant="outline" mt={2} onClick={() => onShowAll(taskName)}>
+                    Show all {groups.length} {noun}
+                </Button>
             )}
         </Box>
     );
@@ -154,12 +156,13 @@ export const PeriodTopList = () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [fromMs, toMs]);
 
-    const openSearch = (taskName: TrackItemType, text: string) => {
+    const openSearch = (taskName: TrackItemType, text: string, view?: 'app') => {
         const state: RestoreSearchState = {
-            restoreSearch: { searchText: text, taskName, from: fromMs, to: toMs, pageIndex: 0 },
+            restoreSearch: { searchText: text, taskName, from: fromMs, to: toMs, pageIndex: 0, view },
         };
         void navigate('/app/search', { state });
     };
+    const showAll = (taskName: TrackItemType) => openSearch(taskName, '', 'app');
 
     const period = selectedDate.toFormat(unit === 'month' ? 'MMMM yyyy' : 'yyyy');
 
@@ -181,6 +184,7 @@ export const PeriodTopList = () => {
                 taskName={TrackItemType.AppTrackItem}
                 groups={apps}
                 onSearch={openSearch}
+                onShowAll={showAll}
             />
             <TopList
                 title="Tasks with the most time"
@@ -189,6 +193,7 @@ export const PeriodTopList = () => {
                 taskName={TrackItemType.LogTrackItem}
                 groups={tasks}
                 onSearch={openSearch}
+                onShowAll={showAll}
             />
         </Grid>
     );

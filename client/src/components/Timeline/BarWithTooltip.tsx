@@ -25,8 +25,8 @@ interface HoveredBar {
 }
 
 const TOOLTIP_HALF_WIDTH = 150;
-// A tooltip needs about this much room over the bar.
-const TOOLTIP_ROOM_ABOVE = 300;
+// A tooltip needs about this much room over the bar: its own height under the app header.
+const TOOLTIP_ROOM_ABOVE = 170;
 
 const BarTooltip = ({ anchor, content }: HoveredBar) => {
     // Keep the card inside the window when the pointer is near either edge.
@@ -38,7 +38,7 @@ const BarTooltip = ({ anchor, content }: HoveredBar) => {
             role="tooltip"
             position="fixed"
             left={`${left}px`}
-            // Above the bar when there is room; under it near the top of the window, where it would cover the toolbar.
+            // Above the bar when there is room, so the time axis under the bars stays readable.
             top={placeBelow ? `${anchor.bottom + 8}px` : `${anchor.top - 8}px`}
             transform={placeBelow ? 'translate(-50%, 0)' : 'translate(-50%, -100%)'}
             maxW={`${TOOLTIP_HALF_WIDTH * 2}px`}

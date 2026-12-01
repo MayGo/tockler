@@ -221,6 +221,25 @@ export const Datepicker = forwardRef((props: DatepickerProps, ref: Ref<Datepicke
                         </Box>
                     )}
                     <Box position="relative">
+                        {/* Before the days in the document, as on screen: the arrows change what the grid shows. */}
+                        <Box position="absolute" top={0} left={0} zIndex={1}>
+                            <ActionButton
+                                direction="left"
+                                {...MONTH_BUTTON}
+                                variant="ghost"
+                                onClick={_goToPreviousMonths}
+                                tooltipLabel="Previous month"
+                            />
+                        </Box>
+                        <Box position="absolute" top={0} right={0} zIndex={1}>
+                            <ActionButton
+                                direction="right"
+                                {...MONTH_BUTTON}
+                                variant="ghost"
+                                onClick={_goToNextMonths}
+                                tooltipLabel="Next month"
+                            />
+                        </Box>
                         <Stack
                             overflow={vertical ? 'auto' : undefined}
                             data-testid="MonthGrid"
@@ -243,24 +262,6 @@ export const Datepicker = forwardRef((props: DatepickerProps, ref: Ref<Datepicke
                             ))}
                         </Stack>
 
-                        <Box position="absolute" top={0} left={0}>
-                            <ActionButton
-                                direction="left"
-                                {...MONTH_BUTTON}
-                                variant="ghost"
-                                onClick={_goToPreviousMonths}
-                                tooltipLabel="Previous month"
-                            />
-                        </Box>
-                        <Box position="absolute" top={0} right={0}>
-                            <ActionButton
-                                direction="right"
-                                {...MONTH_BUTTON}
-                                variant="ghost"
-                                onClick={_goToNextMonths}
-                                tooltipLabel="Next month"
-                            />
-                        </Box>
                         <Flex {...styleProps.datepickerHeader} justifyContent={footer ? 'space-between' : 'flex-end'}>
                             {footer}
                             {showResetDates && (

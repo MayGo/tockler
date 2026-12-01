@@ -1,4 +1,4 @@
-import { Box, Button, Field, Grid, HStack, Input, Text, Textarea, VStack } from '@chakra-ui/react';
+import { Box, Button, Field, Grid, HStack, Input, Link, Text, Textarea, VStack } from '@chakra-ui/react';
 import { useRef, useState } from 'react';
 import { FaGithub, FaRegHeart } from 'react-icons/fa';
 import { LuCheck, LuCopy, LuPlus } from 'react-icons/lu';
@@ -55,9 +55,17 @@ const ReportDetails = ({ onAddToMessage }: { onAddToMessage: (details: string) =
                     </Detail>
                 </Grid>
                 <Text color="fg.muted">
-                    The log is written only while “Write a log file” is on in Settings. Turn it on, restart Tockler and
-                    repeat the problem. The contact form sends text only, so paste the lines around the problem into
-                    your message, or attach the file to an issue on GitHub.
+                    The log is written only while “Write a log file” is on in{' '}
+                    <Link asChild color="brand.fg" textDecoration="underline">
+                        <button
+                            type="button"
+                            onClick={() => navigate('/app/settings', { state: { section: 'general' } })}
+                        >
+                            Settings
+                        </button>
+                    </Link>
+                    . Turn it on, restart Tockler and repeat the problem. The contact form sends text only, so paste the
+                    lines around the problem into your message, or attach the file to an issue on GitHub.
                 </Text>
                 <HStack gap={2} flexWrap="wrap">
                     <Button variant="outline" onClick={() => onAddToMessage(details)}>
@@ -67,12 +75,6 @@ const ReportDetails = ({ onAddToMessage }: { onAddToMessage: (details: string) =
                     <Button variant="outline" onClick={copyDetails}>
                         {copied ? <LuCheck /> : <LuCopy />}
                         {copied ? 'Copied' : 'Copy details'}
-                    </Button>
-                    <Button
-                        variant="outline"
-                        onClick={() => navigate('/app/settings', { state: { section: 'general' } })}
-                    >
-                        Open Settings
                     </Button>
                 </HStack>
             </VStack>

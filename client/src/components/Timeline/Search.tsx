@@ -1,4 +1,4 @@
-import { Box, Button, HStack, IconButton, Text } from '@chakra-ui/react';
+import { Box, Button, HStack, IconButton } from '@chakra-ui/react';
 
 import { Switch } from '../ui/switch';
 import { toaster } from '../ui/toaster';
@@ -161,12 +161,6 @@ export const Search = memo(() => {
                     <Box>
                         <Switch checked={liveView} onChange={toggleLiveView}>
                             Follow now
-                            {!liveView && (
-                                <Text as="span" color="fg.muted" fontWeight="normal">
-                                    {' '}
-                                    · off
-                                </Text>
-                            )}
                         </Switch>
                     </Box>
                 </Tooltip>

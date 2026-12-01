@@ -49,7 +49,7 @@ export function SearchPage() {
     const [searchText, setSearchText] = useState(restored?.searchText ?? '');
     const [taskName, setTaskName] = useState(restored?.taskName ?? TrackItemType.AppTrackItem);
     const [isLoading, setIsLoading] = useState(false);
-    const [resultView, setResultView] = useState<ResultView>('list');
+    const [resultView, setResultView] = useState<ResultView>(restored?.view ?? 'list');
     const [searchPaging, setSearchPaging] = useState<SearchPagingState>({
         pageSize: 20,
         pageIndex: restored?.pageIndex ?? 0,

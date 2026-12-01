@@ -36,10 +36,22 @@ export const copyTime = (from: DateTime, to: DateTime): DateTime =>
         minute: to.minute,
     });
 
-export const setDayFromTimerange = (visibleTimerange: DateTime[], timerange: DateTime[]): DateTime[] => [
-    copyTime(timerange[0], visibleTimerange[0]),
-    copyTime(timerange[1], visibleTimerange[1]),
-];
+/**
+ * The visible range to show after other dates are loaded. The times of day carry over, so stepping from day to day
+ * keeps the same part of the day in view. Going from one day to several shows all of them: a part of one day
+ * stretched across the new range would hide most of what was just picked.
+ */
+export const setDayFromTimerange = (visibleTimerange: DateTime[], timerange: DateTime[]): DateTime[] => {
+    const wholeRange = [timerange[0].startOf('day'), timerange[1].endOf('day')];
+    const wasOneDay = visibleTimerange[0].hasSame(visibleTimerange[1], 'day');
+    const isOneDay = timerange[0].hasSame(timerange[1], 'day');
+    if (wasOneDay && !isOneDay) {
+        return wholeRange;
+    }
+    const carried = [copyTime(timerange[0], visibleTimerange[0]), copyTime(timerange[1], visibleTimerange[1])];
+    // Times from two different days can end up the wrong way round on one day.
+    return carried[1] > carried[0] ? carried : wholeRange;
+};
 
 export const getTodayTimerange = (): DateTime[] => [DateTime.now().startOf('day'), DateTime.now().endOf('day')];
 

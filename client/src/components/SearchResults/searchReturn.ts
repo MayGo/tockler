@@ -7,6 +7,8 @@ export interface SearchSnapshot {
     from: number;
     to: number;
     pageIndex: number;
+    /** How the results are shown; left out, they are listed item by item. */
+    view?: 'list' | 'app' | 'title';
 }
 
 /** The current search, for the row action that opens a result on the timeline and must be able to come back. */
