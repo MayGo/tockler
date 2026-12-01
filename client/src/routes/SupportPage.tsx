@@ -1,7 +1,7 @@
 import { Box, Button, Field, Grid, HStack, Input, Text, Textarea, VStack } from '@chakra-ui/react';
 import { useRef, useState } from 'react';
 import { FaGithub, FaRegHeart } from 'react-icons/fa';
-import { LuCheck, LuCopy } from 'react-icons/lu';
+import { LuCheck, LuCopy, LuPlus } from 'react-icons/lu';
 import { useNavigate } from 'react-router-dom';
 import { CardBox } from '../components/CardBox';
 import { useAppVersion } from '../components/Settings/AppVersion';
@@ -25,7 +25,7 @@ const Detail = ({ label, children, wide }: { label: string; children: React.Reac
 );
 
 /** What the developer asks for first when something is wrong, ready to copy into a message. */
-const ReportDetails = () => {
+const ReportDetails = ({ onAddToMessage }: { onAddToMessage: (details: string) => void }) => {
     const version = useAppVersion();
     const logPath = useLogPath();
     const navigate = useNavigate();
@@ -55,10 +55,15 @@ const ReportDetails = () => {
                     </Detail>
                 </Grid>
                 <Text color="fg.muted">
-                    The log is written only while “Write a log file” is on in Settings. Turn it on, restart Tockler,
-                    repeat the problem, then attach the file to your report.
+                    The log is written only while “Write a log file” is on in Settings. Turn it on, restart Tockler and
+                    repeat the problem. The contact form sends text only, so paste the lines around the problem into
+                    your message, or attach the file to an issue on GitHub.
                 </Text>
                 <HStack gap={2} flexWrap="wrap">
+                    <Button variant="outline" onClick={() => onAddToMessage(details)}>
+                        <LuPlus />
+                        Add to message
+                    </Button>
                     <Button variant="outline" onClick={copyDetails}>
                         {copied ? <LuCheck /> : <LuCopy />}
                         {copied ? 'Copied' : 'Copy details'}
@@ -97,6 +102,15 @@ export function SupportPage() {
         const { value } = e.target;
         setEmail(value);
         setSendError('');
+    };
+
+    // Puts the version and system at the end of the message, once, and hands the caret back to the message.
+    const addDetailsToMessage = (details: string) => {
+        setContent((current) =>
+            current.includes(details) ? current : `${current.trimEnd()}${current.trim() ? '\n\n' : ''}${details}\n`,
+        );
+        setContentError(false);
+        messageRef.current?.focus();
     };
 
     const sendForm = async (event) => {
@@ -170,6 +184,8 @@ export function SupportPage() {
                 </form>
             </CardBox>
             <VStack gap={4} alignItems="stretch" minW={0}>
+                {/* The details go with the form, so they come first; in one column they follow it directly. */}
+                <ReportDetails onAddToMessage={addDetailsToMessage} />
                 <CardBox title="Support the project">
                     <VStack gap={4} alignItems="flex-start">
                         <Text color="fg.muted">
@@ -198,7 +214,6 @@ export function SupportPage() {
                         </HStack>
                     </VStack>
                 </CardBox>
-                <ReportDetails />
             </VStack>
         </Grid>
     );

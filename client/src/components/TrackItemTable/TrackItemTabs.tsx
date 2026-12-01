@@ -10,6 +10,7 @@ import { SHORT_WINDOW } from '../../theme/theme.utils';
 export const TrackItemTabs = () => {
     const resetButtonsRef = useRef(null);
     const visibleTimerange = useStoreState((state) => state.visibleTimerange);
+    const timerange = useStoreState((state) => state.timerange);
 
     return (
         <Tabs.Root defaultValue="apps" lazyMount unmountOnExit>
@@ -35,7 +36,8 @@ export const TrackItemTabs = () => {
                 </Tabs.List>
                 <Box flex="1" />
                 <Text textStyle="xs" color="fg.muted" whiteSpace="nowrap">
-                    Items in the visible range, {visibleRangeLabel(visibleTimerange)}
+                    Items in the visible range,{' '}
+                    {visibleRangeLabel(visibleTimerange, !timerange[0].hasSame(timerange[1], 'day'))}
                 </Text>
                 {/* The table renders its actions here, next to the tabs. */}
                 <Box ref={resetButtonsRef} py={1} />

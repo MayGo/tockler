@@ -45,8 +45,14 @@ export const getDynamicTimeFormat = (timestamp: number, visibleTimerange?: DateT
     }
 };
 
-/** The visible range in words: times alone within one day, each end with its date across days. */
-export const visibleRangeLabel = ([start, end]: DateTime[]) =>
-    start.hasSame(end, 'day')
-        ? `${start.toFormat('HH:mm')}–${end.toFormat('HH:mm')}`
-        : `${start.toFormat('d MMM HH:mm')} – ${end.toFormat('d MMM HH:mm')}`;
+/**
+ * The visible range in words: times alone within one day, each end with its date across days.
+ * With several days loaded, a range inside one of them still names that day.
+ */
+export const visibleRangeLabel = ([start, end]: DateTime[], severalDaysLoaded = false) => {
+    if (!start.hasSame(end, 'day')) {
+        return `${start.toFormat('d MMM HH:mm')} – ${end.toFormat('d MMM HH:mm')}`;
+    }
+    const times = `${start.toFormat('HH:mm')}–${end.toFormat('HH:mm')}`;
+    return severalDaysLoaded ? `${start.toFormat('d MMM')} ${times}` : times;
+};

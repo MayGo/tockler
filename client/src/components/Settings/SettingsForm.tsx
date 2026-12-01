@@ -1,5 +1,5 @@
-import { Box, chakra, Flex, Heading, HeadingProps, Text, VStack } from '@chakra-ui/react';
-import { useEffect, useState } from 'react';
+import { Box, chakra, Flex, Text, VStack } from '@chakra-ui/react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import '../../types/electron-bridge';
 import { HEADER_HEIGHT } from '../Header/Header';
@@ -19,11 +19,7 @@ const SECTIONS = [
     { id: 'analyser', title: 'Task suggestions' },
 ];
 
-const PageTitle = (props: HeadingProps) => (
-    <Heading as="h1" size="xl" fontWeight="semibold" {...props}>
-        Settings
-    </Heading>
-);
+const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
 
 const SectionLink = chakra('button', {
     base: {
@@ -51,38 +47,57 @@ const goToSection = (id: string) => {
     section?.querySelector<HTMLElement>('input, button, select')?.focus({ preventScroll: true });
 };
 
-/** The section nearest the top of the window, for marking it in the section links. */
+/**
+ * The section to mark in the section links: the last one whose heading has passed a line a third of the way down
+ * the window. A section chosen from the links stays marked until the user scrolls, because a short last section
+ * can never reach that line.
+ */
 const useCurrentSection = () => {
     const [current, setCurrent] = useState(SECTIONS[0].id);
+    const chosenRef = useRef<string | null>(null);
 
     useEffect(() => {
         const update = () => {
+            if (chosenRef.current) {
+                return;
+            }
             const line = window.innerHeight * 0.35;
-            // The end only counts once the page has been scrolled; a page that fits the window starts at the top.
-            const reachedEnd =
-                window.scrollY > 8 && window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
             const passed = SECTIONS.filter(({ id }) => {
                 const top = document.getElementById(id)?.getBoundingClientRect().top;
                 return top !== undefined && top <= line;
             });
-            if (window.scrollY <= 8) {
-                setCurrent(SECTIONS[0].id);
-                return;
+            setCurrent(passed[passed.length - 1]?.id ?? SECTIONS[0].id);
+        };
+        // Scrolling by hand ends the choice; the scroll the link itself starts does not.
+        const release = () => {
+            chosenRef.current = null;
+        };
+        const releaseOnKey = (event: KeyboardEvent) => {
+            if (SCROLL_KEYS.has(event.key)) {
+                release();
             }
-            setCurrent(
-                reachedEnd ? SECTIONS[SECTIONS.length - 1].id : (passed[passed.length - 1]?.id ?? SECTIONS[0].id),
-            );
         };
         update();
         window.addEventListener('scroll', update, { passive: true });
         window.addEventListener('resize', update);
+        window.addEventListener('wheel', release, { passive: true });
+        window.addEventListener('touchmove', release, { passive: true });
+        window.addEventListener('keydown', releaseOnKey);
         return () => {
             window.removeEventListener('scroll', update);
             window.removeEventListener('resize', update);
+            window.removeEventListener('wheel', release);
+            window.removeEventListener('touchmove', release);
+            window.removeEventListener('keydown', releaseOnKey);
         };
     }, []);
 
-    return current;
+    const choose = useCallback((id: string) => {
+        chosenRef.current = id;
+        setCurrent(id);
+    }, []);
+
+    return [current, choose] as const;
 };
 
 export const SettingsForm = () => {
@@ -95,14 +110,17 @@ export const SettingsForm = () => {
         }
     }, [requestedSection]);
 
-    const currentSection = useCurrentSection();
+    const [currentSection, chooseSection] = useCurrentSection();
 
     const links = SECTIONS.map(({ id, title }) => (
         <SectionLink
             key={id}
             type="button"
             aria-current={currentSection === id ? 'page' : undefined}
-            onClick={() => goToSection(id)}
+            onClick={() => {
+                chooseSection(id);
+                goToSection(id);
+            }}
         >
             {title}
         </SectionLink>
@@ -138,21 +156,18 @@ export const SettingsForm = () => {
                     w="12rem"
                     flexShrink={0}
                 >
-                    <PageTitle px={2.5} mb={3} />
                     <VStack gap={0.5} alignItems="stretch">
                         {links}
                     </VStack>
-                    <Box px={2.5} pt={4}>
+                    {/* Set apart from the links by a line: it is a fact about the app, not a place to go. */}
+                    <Box px={2.5} pt={3} mt={4} borderTopWidth="1px" borderColor="border">
                         <AppVersion />
                     </Box>
                 </Box>
                 <VStack gap={8} alignItems="stretch" flex="1" minW={0} maxW="48rem" pb={12}>
-                    <Box mb={-4}>
-                        <PageTitle display={{ base: 'block', lg: 'none' }} px={1} mb={1} />
-                        <Text color="fg.muted" px={1} lineHeight="1.75rem">
-                            Changes are saved as you make them.
-                        </Text>
-                    </Box>
+                    <Text color="fg.muted" px={1} mb={-4} lineHeight="1.75rem">
+                        Changes are saved as you make them.
+                    </Text>
                     <AppForm />
                     <WorkForm />
                     <DataForm />

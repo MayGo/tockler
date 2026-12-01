@@ -37,7 +37,8 @@ const domainPadding: DomainPaddingPropType = { y: 0, x: 10 };
 // Victory pins a brush edge that lies outside the view this close to the chart's side.
 const EDGE_HANDLE_MARGIN = CHART_PADDING.left + 12;
 
-const FOCUSED_STROKE = { light: '#d97706', dark: '#fbbf24' };
+// The same outline as the bar whose editor is open: one way of saying "this one" in the chart.
+const FOCUSED_STROKE = { light: '#1B1B24', dark: '#FFFFFF' };
 
 const taskCorner = ({ datum }: CallbackArgs) => (datum?.taskName === TrackItemType.LogTrackItem ? 6 : 0);
 
@@ -224,7 +225,8 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
 
     const isOpenedItem = (item: ITrackItem) =>
         focusedItemId != null && item.id === focusedItemId && item.taskName === TrackItemType.AppTrackItem;
-    const matched = matchesLast([...statusItems, ...logItems, ...appItems], keyword);
+    // Tasks, then status, then apps: the order of the rows on screen, which is the order a screen reader meets them.
+    const matched = matchesLast([...logItems, ...statusItems, ...appItems], keyword);
     // The opened item is drawn last, so its outline is not covered by its neighbours.
     const timelineData = [...matched.filter((item) => !isOpenedItem(item)), ...matched.filter(isOpenedItem)];
 
@@ -370,10 +372,10 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                                 // Recorded items cannot be resized, so they get no draft over their bar.
                                 display:
                                     selectedTimelineItem?.taskName === TrackItemType.LogTrackItem ? undefined : 'none',
-                                fillOpacity: 0.35,
+                                fillOpacity: 0.55,
                                 strokeDasharray: '5 3',
                                 cursor: 'move',
-                                strokeWidth: 1.5,
+                                strokeWidth: 2,
                             }}
                             handleComponent={
                                 <BrushHandle

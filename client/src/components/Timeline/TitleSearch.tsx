@@ -1,6 +1,7 @@
 import { IconButton, Input, InputGroup, useBreakpointValue } from '@chakra-ui/react';
 import { ChangeEvent, memo, useState } from 'react';
-import { AiOutlineClose, AiOutlineSearch } from 'react-icons/ai';
+import { AiOutlineClose } from 'react-icons/ai';
+import { LuListFilter } from 'react-icons/lu';
 import { useDebouncedCallback } from 'use-debounce';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { Tooltip } from '../ui/tooltip';
@@ -40,9 +41,9 @@ export const TitleSearch = memo(() => {
 
     if (isCollapsed) {
         return (
-            <Tooltip content="Filter by title">
+            <Tooltip content="Filter the items in view by title">
                 <IconButton variant="outline" aria-label="Filter by title" onClick={() => setIsOpen(true)}>
-                    <AiOutlineSearch />
+                    <LuListFilter />
                 </IconButton>
             </Tooltip>
         );
@@ -53,7 +54,7 @@ export const TitleSearch = memo(() => {
             flex="1 1 7rem"
             maxW={{ base: 'none', lg: '16rem' }}
             data-filter-open={isWide ? undefined : ''}
-            startElement={<AiOutlineSearch />}
+            startElement={<LuListFilter />}
             startElementProps={{ color: 'fg.muted', fontSize: 'sm' }}
             endElement={
                 value ? (

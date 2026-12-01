@@ -9,7 +9,8 @@ export const CloseButton = (props: CloseButtonProps) => {
         closeButton: {
             top: 2,
             right: 2,
-            size: 'xs',
+            size: 'sm',
+            color: 'fg',
             variant: 'ghost',
             'aria-label': 'Close calendar',
             zIndex: 1,

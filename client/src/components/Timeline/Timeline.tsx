@@ -321,7 +321,7 @@ export const BarClusterPanel = () => {
                     <LuZoomIn />
                     Zoom in on these
                 </Button>
-                <Button variant="ghost" onClick={() => setBarCluster(null)}>
+                <Button variant="outline" onClick={() => setBarCluster(null)}>
                     Close
                 </Button>
             </Flex>

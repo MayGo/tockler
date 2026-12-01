@@ -134,7 +134,7 @@ const YearChart = () => {
                         dependentAxis
                         tickCount={4}
                         crossAxis={false}
-                        tickFormat={(hours: number) => `${Math.round(hours)} h`}
+                        tickFormat={(hours: number) => `${Math.round(hours)}h`}
                     />
                     <VictoryAxis
                         tickValues={months.map((m) => m.month)}
@@ -243,9 +243,11 @@ export const LineChart = () => {
     };
 
     const onlineDomain: ForAxes<DomainTuple> = { x: xDomain, y: [0, 1] };
-    // An hour of room either side of the earliest start and the latest end, on whole hours.
-    const spanStart = Math.max(Math.floor(Math.min(...onlineTimesValues.map((d) => hourOfDay(d.beginDate))) - 1), 0);
-    const spanEnd = Math.min(Math.ceil(Math.max(...onlineTimesValues.map((d) => hourOfDay(d.endDate))) + 1), 24);
+    // Room either side of the earliest start and the latest end, on even hours so the labels read 08:00, 10:00.
+    const earliest = Math.min(...onlineTimesValues.map((d) => hourOfDay(d.beginDate)));
+    const latest = Math.max(...onlineTimesValues.map((d) => hourOfDay(d.endDate)));
+    const spanStart = Math.max(Math.floor((earliest - 0.5) / 2) * 2, 0);
+    const spanEnd = Math.min(Math.ceil((latest + 0.5) / 2) * 2, 24);
     const spanStep = spanEnd - spanStart > 12 ? 4 : 2;
     const spanTicks = Array.from(
         { length: Math.floor((spanEnd - spanStart) / spanStep) + 1 },
@@ -339,7 +341,8 @@ export const LineChart = () => {
                         cornerRadius={2}
                         y0={(d) => hourOfDay(d.beginDate)}
                         y={(d) => Math.max(hourOfDay(d.endDate), hourOfDay(d.beginDate) + 0.15)}
-                        style={{ data: { fill: COLORS.green, fillOpacity: 0.8, stroke: ONLINE_EDGE, strokeWidth: 1 } }}
+                        // A span of the day, not an amount of online time, so it does not use the Online green.
+                        style={{ data: { fill: 'var(--chakra-colors-fg-subtle)', fillOpacity: 0.7 } }}
                     />
                 </VictoryChart>
             </Panel>

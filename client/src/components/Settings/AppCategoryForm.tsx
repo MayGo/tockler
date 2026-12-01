@@ -150,7 +150,7 @@ export const AppCategoryForm = () => {
                     <Text fontWeight="medium" role="status">
                         {pluralizeApps(selectedVisible.length)} ticked
                     </Text>
-                    <Button variant="ghost" size="xs" onClick={() => setSelected(new Set())}>
+                    <Button variant="outline" onClick={() => setSelected(new Set())}>
                         Clear
                     </Button>
                     <Box flex="1" />

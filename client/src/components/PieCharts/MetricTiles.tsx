@@ -33,19 +33,26 @@ export const MetricTiles = memo(() => {
     const sleepItem: ITrackItem | undefined = maxBy(onlineItems, (c: ITrackItem) => c.endDate);
 
     const clock = (ms: number) => (ms > 0 ? formatClock(ms) : NO_VALUE);
-    const time = (ms: number) => DateTime.fromMillis(ms).toFormat(TIME_FORMAT_SHORT);
+    const isOneDay = timerange[0].hasSame(timerange[1], 'day');
+    // Over several days a time needs its day to mean anything.
+    const time = (ms: number) =>
+        DateTime.fromMillis(ms).toFormat(isOneDay ? TIME_FORMAT_SHORT : `d LLL ${TIME_FORMAT_SHORT}`);
 
     return (
         <Flex columnGap={5} rowGap={1} flexWrap="wrap" alignItems="baseline">
             <Text fontWeight="medium" color="fg.muted" whiteSpace="nowrap" id="day-totals-label">
-                {timerange[0].hasSame(timerange[1], 'day') ? 'Whole day' : 'Whole range'}:
+                {isOneDay ? 'Whole day' : 'Whole range'}:
             </Text>
             <Flex as="dl" display="contents" m={0} aria-labelledby="day-totals-label">
                 <Metric title="Online" value={clock(onlineTotal)} />
                 <Metric title="Tasks" value={clock(tasksTotal)} />
                 <Metric
-                    title="Online hours"
-                    value={wakeItem && sleepItem ? `${time(wakeItem.beginDate)}–${time(sleepItem.endDate)}` : NO_VALUE}
+                    title={isOneDay ? 'Online hours' : 'First and last online'}
+                    value={
+                        wakeItem && sleepItem
+                            ? `${time(wakeItem.beginDate)}${isOneDay ? '–' : ' – '}${time(sleepItem.endDate)}`
+                            : NO_VALUE
+                    }
                 />
             </Flex>
         </Flex>

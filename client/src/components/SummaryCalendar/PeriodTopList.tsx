@@ -1,6 +1,6 @@
 import { Box, Flex, Grid, Heading, IconButton, Text } from '@chakra-ui/react';
 import { useContext, useEffect, useState } from 'react';
-import { LuSearch } from 'react-icons/lu';
+import { LuList } from 'react-icons/lu';
 import { useNavigate } from 'react-router-dom';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { Logger } from '../../logger';
@@ -77,17 +77,18 @@ const TopList = ({ title, noun, emptyText, taskName, groups, onSearch }: TopList
                                 >
                                     {formatShare(total > 0 ? group.duration / total : 0)}
                                 </Text>
-                                <Tooltip content="Find these items in Search" positioning={{ placement: 'left' }}>
+                                <Tooltip content="List these items in Search" positioning={{ placement: 'left' }}>
                                     <IconButton
                                         variant="ghost"
                                         size="xs"
                                         h={6}
                                         minW={6}
-                                        color="fg.muted"
-                                        aria-label={`Find these items in Search: ${group.app}`}
+                                        color="fg"
+                                        css={{ '& svg': { width: '1rem', height: '1rem' } }}
+                                        aria-label={`List these items in Search: ${group.app}`}
                                         onClick={() => onSearch(taskName, group.app)}
                                     >
-                                        <LuSearch />
+                                        <LuList />
                                     </IconButton>
                                 </Tooltip>
                             </Flex>
@@ -164,8 +165,14 @@ export const PeriodTopList = () => {
 
     return (
         <Grid
-            templateColumns={{ base: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))', xl: 'minmax(0, 1fr)' }}
-            gap={6}
+            // Side by side, except in the narrow column the month view gives the lists in a wide window.
+            templateColumns={{
+                base: 'minmax(0, 1fr)',
+                md: 'repeat(2, minmax(0, 1fr))',
+                xl: unit === 'month' ? 'minmax(0, 1fr)' : 'repeat(2, minmax(0, 1fr))',
+            }}
+            columnGap={10}
+            rowGap={6}
         >
             <TopList
                 title="Most used apps"

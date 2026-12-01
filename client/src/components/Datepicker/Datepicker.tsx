@@ -1,6 +1,6 @@
 import { Box, Flex, HStack, Stack, useBreakpointValue } from '@chakra-ui/react';
 import { END_DATE, MonthType, START_DATE, useDatepicker, UseDatepickerProps } from '@datepicker-react/hooks';
-import { forwardRef, ReactNode, Ref, useImperativeHandle, useRef } from 'react';
+import { forwardRef, ReactNode, Ref, useEffect, useImperativeHandle, useRef } from 'react';
 import { ActionButton, CloseButton, Month, ResetDatesButton, SelectedDate } from './components';
 import { DatepickerFormatProps, DatepickerProvider } from './context/DatepickerContext';
 import { StylesProvider, StylesProviderProps, useStyleProps } from './context/StylesContext';
@@ -8,6 +8,15 @@ import { DatepickerPhrases, datepickerPhrases } from './phrases';
 import { DatepickerComponentStyles } from './types';
 import { dayLabelFormatFn, defaultDisplayFormat, monthLabelFormatFn, weekdayLabelFormatFn } from './utils/formatters';
 import { ArrowForwardIcon } from '../ui/icons';
+
+// The month arrows are the size of a day cell, so they are as easy to hit as the days.
+const MONTH_BUTTON = {
+    size: 'sm',
+    h: 8,
+    minW: 8,
+    color: 'fg',
+    css: { '& svg': { width: '1.125rem', height: '1.125rem' } },
+} as const;
 
 export interface DatepickerElement {
     onDateSelect?: (date: Date) => void;
@@ -83,6 +92,21 @@ export const Datepicker = forwardRef((props: DatepickerProps, ref: Ref<Datepicke
             dp.onDateSelect(date);
         },
     }));
+
+    // With two months on show and the selected day in the latest month that can be picked, the second month
+    // would hold nothing but days that cannot be chosen. The calendar then opens one month back.
+    const { activeMonths, goToPreviousMonthsByOneMonth } = dp;
+    const openedRef = useRef(false);
+    useEffect(() => {
+        if (openedRef.current) {
+            return;
+        }
+        openedRef.current = true;
+        const lastMonth = activeMonths[activeMonths.length - 1];
+        if (activeMonths.length > 1 && maxBookingDate && lastMonth && lastMonth.date > maxBookingDate) {
+            goToPreviousMonthsByOneMonth();
+        }
+    }, [activeMonths, goToPreviousMonthsByOneMonth, maxBookingDate]);
 
     const monthGridRef = useRef<HTMLDivElement>(null);
 
@@ -222,7 +246,7 @@ export const Datepicker = forwardRef((props: DatepickerProps, ref: Ref<Datepicke
                         <Box position="absolute" top={0} left={0}>
                             <ActionButton
                                 direction="left"
-                                size="xs"
+                                {...MONTH_BUTTON}
                                 variant="ghost"
                                 onClick={_goToPreviousMonths}
                                 tooltipLabel="Previous month"
@@ -231,7 +255,7 @@ export const Datepicker = forwardRef((props: DatepickerProps, ref: Ref<Datepicke
                         <Box position="absolute" top={0} right={0}>
                             <ActionButton
                                 direction="right"
-                                size="xs"
+                                {...MONTH_BUTTON}
                                 variant="ghost"
                                 onClick={_goToNextMonths}
                                 tooltipLabel="Next month"

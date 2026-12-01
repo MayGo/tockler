@@ -303,7 +303,7 @@ export const DateRangeInput = (props: DateRangeInputProps) => {
                             }
                             footer={
                                 single ? (
-                                    <Button variant="ghost" onClick={startRange}>
+                                    <Button variant="outline" onClick={startRange}>
                                         {phrases.chooseRange}
                                     </Button>
                                 ) : undefined

@@ -40,7 +40,7 @@ const usePageTitle = () => {
 };
 
 // These pages show their own title; the others are named by the navigation and get a hidden one.
-const PAGES_WITH_OWN_TITLE = ['/app/settings'];
+const PAGES_WITH_OWN_TITLE: string[] = [];
 
 export function MainLayout() {
     const title = usePageTitle();

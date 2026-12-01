@@ -1,7 +1,7 @@
-import { Box, Button, Flex, IconButton, Text, VisuallyHidden } from '@chakra-ui/react';
+import { Box, Button, Flex, IconButton, Text } from '@chakra-ui/react';
 import { ColumnDef } from '@tanstack/react-table';
 import { DateTime } from 'luxon';
-import { LuInfo, LuPencil } from 'react-icons/lu';
+import { LuPencil } from 'react-icons/lu';
 import { TIME_FORMAT } from '../../constants';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { useMemo } from 'react';
@@ -38,7 +38,7 @@ const EditCell = ({ row }) => {
     const isTask = item.taskName === TrackItemType.LogTrackItem;
 
     return (
-        <Tooltip content={isTask ? 'Edit task' : 'Details and colour'}>
+        <Tooltip content={isTask ? 'Edit task' : 'Edit title and colour'}>
             <IconButton
                 variant="ghost"
                 size="xs"
@@ -47,10 +47,10 @@ const EditCell = ({ row }) => {
                 // A short window has 32px rows; the button shrinks with them.
                 color="fg"
                 css={ROW_ACTION_ICON}
-                aria-label={`${isTask ? 'Edit' : 'Details of'} ${item.app}, ${item.title || 'no title'}, ${DateTime.fromMillis(item.beginDate).toFormat(TIME_FORMAT)}`}
+                aria-label={`Edit ${item.app}, ${item.title || 'no title'}, ${DateTime.fromMillis(item.beginDate).toFormat(TIME_FORMAT)}`}
                 onClick={() => setSelectedTimelineItem(item)}
             >
-                {isTask ? <LuPencil /> : <LuInfo />}
+                <LuPencil />
             </IconButton>
         </Tooltip>
     );
@@ -59,13 +59,13 @@ const EditCell = ({ row }) => {
 const editColumn: ColumnDef<TrackItemTableFeatures, ITrackItem>[] = [
     {
         id: 'actions',
-        header: () => <VisuallyHidden>Actions</VisuallyHidden>,
+        header: 'Edit',
         enableColumnFilter: false,
         enableSorting: false,
         cell: EditCell,
-        size: 48,
-        minSize: 48,
-        maxSize: 48,
+        size: 56,
+        minSize: 56,
+        maxSize: 56,
     },
 ];
 

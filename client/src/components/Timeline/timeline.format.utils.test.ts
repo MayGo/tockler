@@ -31,6 +31,12 @@ describe('visibleRangeLabel', () => {
         expect(visibleRangeLabel([at('2025-10-24T15:52:00'), at('2025-10-24T17:52:00')])).toBe('15:52–17:52');
     });
 
+    it('names the day of a one-day range when several days are loaded', () => {
+        expect(visibleRangeLabel([at('2025-10-22T00:00:00'), at('2025-10-22T23:59:00')], true)).toBe(
+            '22 Oct 00:00–23:59',
+        );
+    });
+
     it('gives each end its date when the range crosses days', () => {
         expect(visibleRangeLabel([at('2025-10-20T15:52:00'), at('2025-10-22T17:52:00')])).toBe(
             '20 Oct 15:52 – 22 Oct 17:52',

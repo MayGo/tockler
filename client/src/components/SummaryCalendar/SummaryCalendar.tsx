@@ -43,8 +43,9 @@ const Row = ({ color, label, value }: { color: string; label: string; value: str
 const Figure = ({ label, value, detail, color }: { label: string; value: string; detail?: string; color?: string }) => (
     <Box minW={0}>
         <Flex as="dt" alignItems="center" gap={1.5} textStyle="xs" color="fg.muted" whiteSpace="nowrap">
-            {color && <Dot color={color} />}
             {label}
+            {/* After the label, so every label starts at the same edge as its figure. */}
+            {color && <Dot color={color} />}
         </Flex>
         <Flex as="dd" m={0} alignItems="baseline" gap={1.5} whiteSpace="nowrap">
             <Text as="span" textStyle="lg" fontWeight="semibold" fontVariantNumeric="tabular-nums">
@@ -250,7 +251,7 @@ export const SummaryCalendar = () => {
                             value={duration(figures.average)}
                             detail={
                                 isMonthMode && workdayMs > 0 && figures.recorded > 0
-                                    ? `of ${workSettings.hoursToWork} h planned`
+                                    ? `of ${workSettings.hoursToWork}h planned`
                                     : undefined
                             }
                         />

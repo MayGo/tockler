@@ -83,6 +83,11 @@ const COLUMN_NAMES = {
 // Below this table width the begin and end times share one column, which leaves room for the title.
 const COMPACT_BELOW = { oneDay: 780, manyDays: 900 };
 
+// Title and URL share the width the other columns leave over, up to these widths in pixels.
+const FLEXIBLE_MAX: Record<string, number> = { title: 576, url: 320 };
+// Less spare width than this is not worth an empty column.
+const MIN_SPARE = 24;
+
 // The smallest page size on offer: a list no longer than this never needs paging.
 const SMALLEST_PAGE = 10;
 
@@ -141,6 +146,7 @@ export const ItemsTable = ({
     const [wrapperRef, { width: wrapperWidth }] = useMeasure();
     const isCompact = (wrapperWidth ?? Infinity) < (isOneDay ? COMPACT_BELOW.oneDay : COMPACT_BELOW.manyDays);
     const names = COLUMN_NAMES[itemKind];
+    const tableWidth = wrapperWidth ?? 0;
     const dateToValue = useCallback(
         ({ cell }) => {
             const value = cell.getValue() as number;
@@ -191,7 +197,7 @@ export const ItemsTable = ({
                     Filter: SelectColumnFilter,
                 },
                 cell: (info) => (
-                    <Flex alignItems="center" gap={2} minW={0}>
+                    <Flex alignItems="center" gap={isCompact ? 1.5 : 2} minW={0}>
                         <Box
                             w="10px"
                             h="10px"
@@ -204,7 +210,8 @@ export const ItemsTable = ({
                         <OverflowTextCell value={info.getValue() as string} />
                     </Flex>
                 ),
-                size: isCompact ? 184 : 216,
+                // Wide enough in a narrow table for the swatch, the icon and a name the length of “Visual Studio Code”.
+                size: isCompact ? 192 : 216,
                 minSize: 120,
                 maxSize: 216,
             },
@@ -212,7 +219,12 @@ export const ItemsTable = ({
                 header: names.title,
                 accessorKey: 'title',
                 cell: (info) => (
-                    <OverflowTextCell value={info.getValue() as string} highlight={highlightText} lines={1} />
+                    // A narrow table has room for about 35 characters a line; two lines keep most titles whole.
+                    <OverflowTextCell
+                        value={info.getValue() as string}
+                        highlight={highlightText}
+                        lines={isCompact ? 2 : 1}
+                    />
                 ),
                 // The page's own title filter narrows the list; the table has no second one.
                 enableColumnFilter: false,
@@ -309,10 +321,8 @@ export const ItemsTable = ({
                                       title={`${format(beginDate, DATE_TIME_DISPLAY_FORMAT)} – ${format(endDate, TIME_FORMAT)}`}
                                   >
                                       {day}
-                                      {/* One format down the column; an item inside one minute shows that minute. */}
-                                      {format(beginDate, 'HH:mm') === format(endDate, 'HH:mm')
-                                          ? format(beginDate, 'HH:mm')
-                                          : `${format(beginDate, 'HH:mm')}–${format(endDate, 'HH:mm')}`}
+                                      {/* One format down the column, also for an item inside one minute. */}
+                                      {`${format(beginDate, 'HH:mm')}–${format(endDate, 'HH:mm')}`}
                                   </span>
                               );
                           },
@@ -460,6 +470,21 @@ export const ItemsTable = ({
 
     const isFiltered = columnFilters.length > 0;
     const visibleRows = table.getRowModel().rows;
+
+    // In a wide window the title stops at a readable width, so the times stay near the text they belong to.
+    // The width left over goes to an empty column before the row action.
+    const leafColumns = table.getAllLeafColumns();
+    const fixedWidth = leafColumns
+        .filter((column) => !FLEXIBLE_MAX[column.id])
+        .reduce((total, column) => total + column.getSize(), 0);
+    const flexibleMax = leafColumns.reduce((total, column) => total + (FLEXIBLE_MAX[column.id] ?? 0), 0);
+    const hasSpareWidth = tableWidth - fixedWidth > flexibleMax + MIN_SPARE;
+    const spareBefore = hasSpareWidth
+        ? leafColumns.some((column) => column.id === 'actions')
+            ? 'actions'
+            : null
+        : null;
+    const spareAtEnd = hasSpareWidth && spareBefore === null;
     const listedCount = table.getFilteredRowModel().rows.length;
 
     return (
@@ -499,42 +524,58 @@ export const ItemsTable = ({
                                     const sorted = header.column.getIsSorted();
                                     const label = flexRender(header.column.columnDef.header, header.getContext());
                                     // Title and URL share whatever width the fixed columns leave over.
-                                    const isFlexible = header.column.id === 'title' || header.column.id === 'url';
+                                    const flexibleMax = FLEXIBLE_MAX[header.column.id];
+                                    const width = flexibleMax
+                                        ? hasSpareWidth
+                                            ? flexibleMax
+                                            : undefined
+                                        : header.column.getSize();
                                     return (
-                                        <Table.ColumnHeader
-                                            key={header.id}
-                                            aria-sort={sorted ? SORT_LABELS[sorted] : undefined}
-                                            textAlign={header.column.columnDef.meta?.align}
-                                            style={isFlexible ? undefined : { width: header.column.getSize() }}
-                                        >
-                                            {header.column.id === 'selection' &&
-                                            visibleRows.length === 0 ? null : header.column.id === 'selection' ||
-                                              !header.column.getCanSort() ? (
-                                                label
-                                            ) : (
-                                                <SortButton
-                                                    type="button"
-                                                    data-align={header.column.columnDef.meta?.align}
-                                                    onClick={header.column.getToggleSortingHandler()}
-                                                    title={`Sort by ${String(header.column.columnDef.header).toLowerCase()}`}
-                                                >
-                                                    {label}
-                                                    {sorted === 'asc' && <TriangleUpIcon boxSize={2.5} aria-hidden />}
-                                                    {sorted === 'desc' && (
-                                                        <TriangleDownIcon boxSize={2.5} aria-hidden />
-                                                    )}
-                                                </SortButton>
+                                        <React.Fragment key={header.id}>
+                                            {spareBefore === header.column.id && (
+                                                <Table.ColumnHeader aria-hidden p={0} />
                                             )}
-                                        </Table.ColumnHeader>
+                                            <Table.ColumnHeader
+                                                aria-sort={sorted ? SORT_LABELS[sorted] : undefined}
+                                                textAlign={header.column.columnDef.meta?.align}
+                                                style={width === undefined ? undefined : { width }}
+                                            >
+                                                {header.column.id === 'selection' &&
+                                                visibleRows.length === 0 ? null : header.column.id === 'selection' ||
+                                                  !header.column.getCanSort() ? (
+                                                    label
+                                                ) : (
+                                                    <SortButton
+                                                        type="button"
+                                                        data-align={header.column.columnDef.meta?.align}
+                                                        onClick={header.column.getToggleSortingHandler()}
+                                                        title={`Sort by ${String(header.column.columnDef.header).toLowerCase()}`}
+                                                    >
+                                                        {label}
+                                                        {sorted === 'asc' && (
+                                                            <TriangleUpIcon boxSize={2.5} aria-hidden />
+                                                        )}
+                                                        {sorted === 'desc' && (
+                                                            <TriangleDownIcon boxSize={2.5} aria-hidden />
+                                                        )}
+                                                    </SortButton>
+                                                )}
+                                            </Table.ColumnHeader>
+                                        </React.Fragment>
                                     );
                                 })}
+                                {spareAtEnd && <Table.ColumnHeader aria-hidden p={0} />}
                             </Table.Row>
                         ))}
                     </Table.Header>
                     <Table.Body>
                         {visibleRows.length === 0 && (
                             <Table.Row>
-                                <Table.Cell colSpan={table.getLeafHeaders().length} textAlign="center" py={10}>
+                                <Table.Cell
+                                    colSpan={table.getLeafHeaders().length + (hasSpareWidth ? 1 : 0)}
+                                    textAlign="center"
+                                    py={10}
+                                >
                                     <Text fontWeight="medium">
                                         {isFiltered || data.length > 0 ? 'No items match the filters' : emptyTitle}
                                     </Text>
@@ -584,19 +625,22 @@ export const ItemsTable = ({
                                 }}
                             >
                                 {row.getAllCells().map((cell) => (
-                                    <Table.Cell
-                                        key={cell.id}
-                                        whiteSpace="nowrap"
-                                        // The action button is taller than a line of text; less padding keeps the row height.
-                                        py={cell.column.id === 'actions' ? 1 : undefined}
-                                        textAlign={cell.column.columnDef.meta?.align}
-                                        fontVariantNumeric={
-                                            NUMERIC_COLUMNS.has(cell.column.id) ? 'tabular-nums' : undefined
-                                        }
-                                    >
-                                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                                    </Table.Cell>
+                                    <React.Fragment key={cell.id}>
+                                        {spareBefore === cell.column.id && <Table.Cell aria-hidden p={0} />}
+                                        <Table.Cell
+                                            whiteSpace="nowrap"
+                                            // The action button is taller than a line of text; less padding keeps the row height.
+                                            py={cell.column.id === 'actions' ? 1 : undefined}
+                                            textAlign={cell.column.columnDef.meta?.align}
+                                            fontVariantNumeric={
+                                                NUMERIC_COLUMNS.has(cell.column.id) ? 'tabular-nums' : undefined
+                                            }
+                                        >
+                                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                                        </Table.Cell>
+                                    </React.Fragment>
                                 ))}
+                                {spareAtEnd && <Table.Cell aria-hidden p={0} />}
                             </Table.Row>
                         ))}
                     </Table.Body>

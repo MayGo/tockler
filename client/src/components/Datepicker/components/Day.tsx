@@ -41,6 +41,7 @@ export function Day({ day, date }: DayProps) {
         onDayRender,
         startDate,
         endDate,
+        activeMonths,
     } = useDatepickerContext();
 
     const dayProps = useDay({
@@ -67,6 +68,22 @@ export function Day({ day, date }: DayProps) {
         isWithinHoverRange,
         disabledDate,
     } = dayProps;
+
+    // The library makes every day a tab stop while no day has focus, e.g. after the months change. One day is
+    // enough to enter the grid, and the arrow keys move from there: the selected day when it is on show,
+    // otherwise the first day of the first month.
+    const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
+    const firstMonth = activeMonths[0];
+    const selectedIsShown =
+        !!startDate &&
+        activeMonths.some((month) => month.year === startDate.getFullYear() && month.month === startDate.getMonth());
+    const isEntryDay =
+        selectedIsShown && startDate
+            ? sameDay(date, startDate)
+            : date.getDate() === 1 &&
+              !!firstMonth &&
+              date.getMonth() === firstMonth.month &&
+              date.getFullYear() === firstMonth.year;
 
     const styleProps = useStyleProps<DayStyles>({
         day: {
@@ -177,7 +194,7 @@ export function Day({ day, date }: DayProps) {
                 onClick={onClick}
                 onKeyDown={onKeyDown}
                 onMouseEnter={onMouseEnter}
-                tabIndex={tabIndex}
+                tabIndex={focusedDate === null ? (isEntryDay ? 0 : -1) : tabIndex}
                 ref={dayRef}
                 disabled={disabledDate}
                 data-testid="Day"

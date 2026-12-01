@@ -69,7 +69,7 @@ export const formatToHours = (max: number) => (t: number) => {
     if (max < HOUR_MS) {
         return `${Math.round(ms / MINUTE_MS)} m`;
     }
-    return `${Math.round((ms / HOUR_MS) * 10) / 10} h`;
+    return `${Math.round((ms / HOUR_MS) * 10) / 10}h`;
 };
 
 export const formatToDay = (t: DateTime) => toInteger(t.toFormat('dd'));

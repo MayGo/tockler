@@ -87,14 +87,13 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
     const [startDate, , , , endDate] = getQuarters(DateTime.now(), mode);
 
     // The 12-hour dial is laid out like a clock face: 12 at the top, whichever twelve hours it covers. The
-    // period starts part of the way round, and that point carries both its first and its last hour.
+    // period starts part of the way round. That point is both its first and its last hour; the label there is
+    // the hour the dial runs up to, and the line under the dial gives the whole period.
     const dialOffset = mode === CLOCK_MODE.HOURS_12 ? ((startDate.hour % 12) / 12) * 360 : 0;
     const labelAt = (screenAngle: number) => {
         const turned = (((screenAngle - dialOffset) % 360) + 360) % 360;
         if (turned === 0) {
-            return mode === CLOCK_MODE.HOURS_12
-                ? `${hourLabel(startDate)} · ${hourLabel(endDate)}`
-                : hourLabel(startDate);
+            return hourLabel(mode === CLOCK_MODE.HOURS_12 ? endDate : startDate);
         }
         return hourLabel(startDate.plus({ hours: (turned / 360) * mode }));
     };
@@ -127,8 +126,9 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
         x: centre + radius * Math.sin(nowAngle),
         y: centre - radius * Math.cos(nowAngle),
     });
-    const nowInner = nowPoint(innerWidth / 2 - 1);
-    const nowOuter = nowPoint(width / 2 - 1);
+    // The hand reaches past both edges of the ring, so it reads as a hand and not as a gap between periods.
+    const nowInner = nowPoint(innerWidth / 2 - 4);
+    const nowOuter = nowPoint(width / 2 + 3);
 
     // The dial as text, for screen readers.
     const onlinePeriods = pieData
@@ -191,21 +191,22 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
                             zIndex={11}
                             pointerEvents="none"
                         >
-                            <svg width={width} height={width} aria-hidden>
+                            <svg width={width} height={width} overflow="visible" aria-hidden>
                                 <line
                                     x1={nowInner.x}
                                     y1={nowInner.y}
                                     x2={nowOuter.x}
                                     y2={nowOuter.y}
                                     stroke="var(--chakra-colors-bg)"
-                                    strokeWidth={5}
+                                    strokeWidth={7}
                                 />
+                                {/* The same purple as the "now" line on the timeline. */}
                                 <line
                                     x1={nowInner.x}
                                     y1={nowInner.y}
                                     x2={nowOuter.x}
                                     y2={nowOuter.y}
-                                    stroke="var(--chakra-colors-fg)"
+                                    stroke={onlineSinceColor}
                                     strokeWidth={3}
                                     strokeLinecap="round"
                                 />
@@ -254,9 +255,10 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
             <QuarterLabel>{labelAt(180)}</QuarterLabel>
             {nowFraction >= 0 && nowFraction <= 1 && (
                 <HStack gap={1.5} mt={-1} aria-hidden>
-                    <Box w="2px" h="10px" bg="fg" borderRadius="full" />
+                    <Box w="3px" h="10px" bg="brand.solid" borderRadius="full" />
                     <Text textStyle="xs" color="fg.muted">
-                        Now {DateTime.now().toFormat('HH:mm')}
+                        Now {DateTime.now().toFormat('HH:mm')} · dial shows {hourLabel(startDate)}–
+                        {mode === CLOCK_MODE.HOURS_24 ? '24:00' : hourLabel(endDate)}
                     </Text>
                 </HStack>
             )}

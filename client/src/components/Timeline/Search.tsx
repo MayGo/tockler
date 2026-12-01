@@ -108,6 +108,10 @@ export const Search = memo(() => {
         loadTimerange([beginDate, endDate]);
     };
 
+    const isOneDay = timerange[0].hasSame(timerange[1], 'day');
+    const showsToday = isOneDay && timerange[0].hasSame(DateTime.now(), 'day');
+    const showsYesterday = isOneDay && timerange[0].hasSame(getDayBefore(DateTime.now()), 'day');
+
     return (
         <HStack gap={2} flexWrap="wrap" role="group" aria-label="Date">
             <HStack gap={1.5}>
@@ -130,11 +134,17 @@ export const Search = memo(() => {
             </HStack>
             <HStack gap={1.5}>
                 {/* In a narrow window the arrow beside the dates does the same. */}
-                <Button onClick={selectYesterday} variant="outline" display={{ base: 'none', lg: 'inline-flex' }}>
+                {/* Like the range presets, the button for the day on show is drawn pressed. */}
+                <Button
+                    onClick={selectYesterday}
+                    variant={showsYesterday ? 'subtle' : 'outline'}
+                    aria-pressed={showsYesterday}
+                    display={{ base: 'none', lg: 'inline-flex' }}
+                >
                     Yesterday
                 </Button>
-                <Tooltip content="Go to today" positioning={{ placement: 'bottom' }}>
-                    <Button onClick={selectToday} variant="outline">
+                <Tooltip content={showsToday ? 'Showing today' : 'Go to today'} positioning={{ placement: 'bottom' }}>
+                    <Button onClick={selectToday} variant={showsToday ? 'subtle' : 'outline'} aria-pressed={showsToday}>
                         Today
                     </Button>
                 </Tooltip>
@@ -154,7 +164,7 @@ export const Search = memo(() => {
                             {!liveView && (
                                 <Text as="span" color="fg.muted" fontWeight="normal">
                                     {' '}
-                                    · paused
+                                    · off
                                 </Text>
                             )}
                         </Switch>

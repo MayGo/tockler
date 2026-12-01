@@ -1,11 +1,11 @@
-import { IconButton, VisuallyHidden } from '@chakra-ui/react';
+import { IconButton } from '@chakra-ui/react';
 
 import { Tooltip } from '../ui/tooltip';
 import { SHORT_WINDOW } from '../../theme/theme.utils';
 import { ColumnDef } from '@tanstack/react-table';
 import { DateTime } from 'luxon';
 import { memo, useContext } from 'react';
-import { LuArrowUpRight } from 'react-icons/lu';
+import { LuChartGantt } from 'react-icons/lu';
 import { useNavigate } from 'react-router-dom';
 
 import { ITrackItem } from '../../@types/ITrackItem';
@@ -65,7 +65,7 @@ const ActionCell = ({ cell }) => {
                 aria-label={`Show on timeline: ${title || 'no title'}`}
                 onClick={() => goToTimelinePage({ id, beginDate, endDate, title })}
             >
-                <LuArrowUpRight />
+                <LuChartGantt />
             </IconButton>
         </Tooltip>
     );
@@ -74,12 +74,14 @@ const ActionCell = ({ cell }) => {
 const extraColumns: ColumnDef<TrackItemTableFeatures, ITrackItem>[] = [
     {
         id: 'actions',
-        header: () => <VisuallyHidden>Actions</VisuallyHidden>,
+        // The column's one action: show the item on its day in the timeline.
+        header: 'Open',
         enableColumnFilter: false,
+        enableSorting: false,
         cell: ActionCell,
-        size: 48,
-        minSize: 48,
-        maxSize: 48,
+        size: 56,
+        minSize: 56,
+        maxSize: 56,
     },
 ];
 
