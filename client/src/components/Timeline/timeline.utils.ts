@@ -154,8 +154,14 @@ export const getRecordedRange = (
     }
     const lastMs = now >= dayStart && now <= dayEnd ? Math.max(last.endDate, now.toMillis()) : last.endDate;
     const start = DateTime.max(DateTime.fromMillis(first.beginDate).startOf('hour'), dayStart);
-    // One millisecond back, so an item ending on the hour does not add an empty hour.
-    const end = DateTime.min(DateTime.fromMillis(lastMs - 1).endOf('hour'), dayEnd);
+    // Up to the next full hour, as the axis shows it. One millisecond back first, so an item ending on the hour
+    // does not add an empty hour. The last hour of a day ends with the day.
+    const end = DateTime.min(
+        DateTime.fromMillis(lastMs - 1)
+            .startOf('hour')
+            .plus({ hours: 1 }),
+        dayEnd,
+    );
     return end > start ? [start, end] : null;
 };
 
@@ -213,4 +219,127 @@ export const getBarCluster = (
         .sort((first, second) => first.beginDate - second.beginDate);
 
     return cluster.length > 1 ? cluster : null;
+};
+
+/** A stretch of the App lane drawn as one block: the app with the most time in it, and everything it stands for. */
+export interface AppBlock extends ITrackItem {
+    /** The recorded items inside the block, in time order. */
+    blockItems: ITrackItem[];
+    /** Time per app inside the block, largest first. */
+    blockShares: { app: string; color?: string; ms: number }[];
+}
+
+export const isAppBlock = (item: Partial<AppBlock> | null | undefined): item is AppBlock =>
+    !!item && Array.isArray(item.blockItems);
+
+// Block lengths to choose from, in minutes.
+const BLOCK_STEPS_MIN = [1, 2, 5, 10, 15, 30, 60, 120, 180, 360];
+/** A block is at least this wide on screen, so it can be seen, pointed at and often labelled. */
+const MIN_BLOCK_PX = 14;
+/** With fewer bars than this, or with most of them as wide as a block, the lane shows the items themselves. */
+const FEW_ITEMS = 12;
+const SLIVER_SHARE = 0.5;
+/** A step with less recorded time than this share of it stays empty: a gap is not painted over. */
+const MIN_FILL = 0.1;
+/** Blocks of one app this close together are drawn as one. */
+const RUN_JOIN_MS = 2000;
+
+/**
+ * The App lane for a zoom at which its bars would be slivers a few pixels wide: fixed steps of time, each coloured
+ * by the app with the most time in it, with neighbouring steps of one app joined into one block. Null when the
+ * items themselves are wide enough to read; the lane draws those then.
+ */
+export const getAppBlocks = (
+    appItems: ITrackItem[],
+    [rangeStart, rangeEnd]: [number, number],
+    plotWidth: number,
+): AppBlock[] | null => {
+    const rangeMs = rangeEnd - rangeStart;
+    if (plotWidth <= 0 || rangeMs <= 0) {
+        return null;
+    }
+    const msPerPx = rangeMs / plotWidth;
+    const inView = appItems
+        .filter((item) => item.endDate > rangeStart && item.beginDate < rangeEnd)
+        .sort((first, second) => first.beginDate - second.beginDate);
+    const slivers = inView.filter(
+        (item) => Math.min(item.endDate, rangeEnd) - Math.max(item.beginDate, rangeStart) < MIN_BLOCK_PX * msPerPx,
+    );
+    if (inView.length < FEW_ITEMS || slivers.length < inView.length * SLIVER_SHARE) {
+        return null;
+    }
+
+    const stepMin =
+        BLOCK_STEPS_MIN.find((minutes) => (minutes * 60_000) / msPerPx >= MIN_BLOCK_PX) ??
+        BLOCK_STEPS_MIN[BLOCK_STEPS_MIN.length - 1] ??
+        60;
+    const stepMs = stepMin * 60_000;
+    // Steps are counted from local midnight, so blocks start on round times.
+    const dayStart = DateTime.fromMillis(rangeStart).startOf('day').toMillis();
+    const firstStep = dayStart + Math.floor((rangeStart - dayStart) / stepMs) * stepMs;
+
+    const blocks: AppBlock[] = [];
+    let cursor = 0;
+    for (let stepStart = firstStep; stepStart < rangeEnd; stepStart += stepMs) {
+        const from = Math.max(stepStart, rangeStart);
+        const to = Math.min(stepStart + stepMs, rangeEnd);
+        while (cursor < inView.length && (inView[cursor]?.endDate ?? 0) <= from) {
+            cursor += 1;
+        }
+        const inside = inView.slice(cursor).filter((item) => item.beginDate < to && item.endDate > from);
+        if (inside.length === 0) {
+            continue;
+        }
+        const perApp = new Map<string, { app: string; color?: string; ms: number }>();
+        let filled = 0;
+        for (const item of inside) {
+            const ms = Math.min(item.endDate, to) - Math.max(item.beginDate, from);
+            filled += ms;
+            const entry = perApp.get(item.app) ?? { app: item.app, color: item.color, ms: 0 };
+            entry.ms += ms;
+            perApp.set(item.app, entry);
+        }
+        if (filled < stepMs * MIN_FILL) {
+            continue;
+        }
+        const shares = [...perApp.values()].sort((first, second) => second.ms - first.ms);
+        const top = shares[0];
+        if (!top) {
+            continue;
+        }
+        const begin = Math.max(from, Math.min(...inside.map((item) => item.beginDate)));
+        const end = Math.min(to, Math.max(...inside.map((item) => item.endDate)));
+        const previous = blocks[blocks.length - 1];
+        // The same app right after the block before it: one longer block.
+        if (previous && previous.app === top.app && begin - previous.endDate < RUN_JOIN_MS) {
+            previous.endDate = end;
+            for (const item of inside) {
+                if (!previous.blockItems.includes(item)) {
+                    previous.blockItems.push(item);
+                }
+            }
+            for (const share of shares) {
+                const known = previous.blockShares.find((entry) => entry.app === share.app);
+                if (known) {
+                    known.ms += share.ms;
+                } else {
+                    previous.blockShares.push({ ...share });
+                }
+            }
+            previous.blockShares.sort((first, second) => second.ms - first.ms);
+            continue;
+        }
+        blocks.push({
+            // Negative, so a block is never taken for a recorded item.
+            id: -(blocks.length + 1),
+            app: top.app,
+            color: top.color,
+            taskName: TrackItemType.AppTrackItem,
+            beginDate: begin,
+            endDate: end,
+            blockItems: [...inside],
+            blockShares: shares.map((share) => ({ ...share })),
+        });
+    }
+    return blocks;
 };

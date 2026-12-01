@@ -9,7 +9,7 @@ import {
     VictoryStyleInterface,
 } from 'victory';
 import type { CallbackArgs } from 'victory';
-import { convertDate, TIME_FORMAT } from '../../constants';
+import { convertDate, TIME_FORMAT, TIME_FORMAT_SHORT } from '../../constants';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { Logger } from '../../logger';
 import { BarTooltipContent, BarWithTooltip, useBarTooltip } from './BarWithTooltip';
@@ -19,11 +19,11 @@ import { ITrackItem } from '../../@types/ITrackItem';
 import { useChartThemeState } from '../../routes/ChartThemeProvider';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { rangeToDomain } from '../../timeline.util';
-import { formatDurationInternal, ITEM_TYPES } from '../../utils';
+import { formatDurationCompact, formatDurationInternal, ITEM_TYPES } from '../../utils';
 import { BrushHandle } from './BrushHandle';
 import { axisTickCount, BAR_WIDTH, CHART_PADDING, CHART_SCALE } from './timeline.constants';
 import { axisLabelWidth, getDynamicTimeFormat } from './timeline.format.utils';
-import { getBarCluster, getTrackItemOrderFn } from './timeline.utils';
+import { getAppBlocks, getBarCluster, getTrackItemOrderFn, isAppBlock } from './timeline.utils';
 import { matchesLast, matchesTitleKeyword, titleHighlightBarStyle } from './titleSearch.utils';
 import { useTitleSearchMatches } from './useTitleSearchMatches';
 
@@ -151,6 +151,9 @@ const ClusterBand = ({ scale, from, to }: { scale?: any; from: number; to: numbe
     );
 };
 
+// A block's tooltip names this many apps; the rest are counted.
+const BLOCK_SHARES_SHOWN = 3;
+
 const EMPTY_ARRAY: ITrackItem[] = [];
 
 interface MainTimelineChartProps {
@@ -187,6 +190,19 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
             return;
         }
         Logger.debug('Selected item:', item);
+
+        // A block stands for several items: it opens them as a list. A block of one item opens that item.
+        if (isAppBlock(item)) {
+            const [only, ...others] = item.blockItems;
+            if (only && others.length === 0) {
+                setBarCluster(null);
+                setSelectedTimelineItem(only);
+            } else {
+                setSelectedTimelineItem(null);
+                setBarCluster(item.blockItems);
+            }
+            return;
+        }
 
         // At a wide zoom the recorded apps are slivers. Clicking one offers it and its neighbours as a list.
         if (item.taskName === TrackItemType.AppTrackItem) {
@@ -229,6 +245,23 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
     }, 200);
 
     const getTooltipLabel = (d): BarTooltipContent => {
+        if (isAppBlock(d)) {
+            const clock = (ms: number) => convertDate(ms).toFormat(TIME_FORMAT_SHORT);
+            const others = d.blockShares.length - BLOCK_SHARES_SHOWN;
+            return {
+                color: d.color,
+                app: d.app,
+                title: d.blockShares.length > 1 ? `Mostly ${d.app}` : d.app,
+                subtitle: `${d.blockItems.length} ${d.blockItems.length === 1 ? 'item' : 'items'}, ${clock(d.beginDate)} – ${clock(d.endDate)}`,
+                lines: [
+                    d.blockShares
+                        .slice(0, BLOCK_SHARES_SHOWN)
+                        .map((share) => `${share.app} ${formatDurationCompact(share.ms)}`)
+                        .join(' · ') + (others > 0 ? ` · ${others} more` : ''),
+                    'Click for the list, or zoom in to see each item',
+                ],
+            };
+        }
         const diff = convertDate(d.endDate).diff(convertDate(d.beginDate));
         const ago = convertDate(new Date()).diff(convertDate(d.endDate));
         const isStatus = d.taskName === TrackItemType.StatusTrackItem;
@@ -252,6 +285,10 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
     const getBarLabel = (d) => (d.taskName === TrackItemType.StatusTrackItem ? undefined : d.app);
 
     const getAriaLabel = (d) => {
+        if (isAppBlock(d)) {
+            const clock = (ms: number) => convertDate(ms).toFormat(TIME_FORMAT_SHORT);
+            return `App: mostly ${d.app}, ${d.blockItems.length} items, ${clock(d.beginDate)} to ${clock(d.endDate)}. Enter lists them.`;
+        }
         const lane = ITEM_TYPES[d.taskName] ?? 'Item';
         const name = d.taskName === TrackItemType.StatusTrackItem ? String(d.app).toLowerCase() : d.app;
         const beginTime = convertDate(d.beginDate).toFormat(TIME_FORMAT);
@@ -270,20 +307,25 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
         return <div>No data</div>;
     }
 
+    const [rangeStart, rangeEnd] = visibleTimerange || timerange;
+    const plotWidth = (width ?? 0) - Number(CHART_PADDING.left) - Number(CHART_PADDING.right);
+    // Zoomed far out, the apps would be slivers a few pixels wide. The lane then shows blocks of time, each in
+    // the colour of the app with the most time in it. A title filter marks single items, so it keeps them.
+    const appBlocks = keyword ? null : getAppBlocks(appItems, [rangeStart.toMillis(), rangeEnd.toMillis()], plotWidth);
+    const drawnAppItems: ITrackItem[] = appBlocks ?? appItems;
+
     const isOpenedItem = (item: ITrackItem) =>
         focusedItemId != null && item.id === focusedItemId && item.taskName === TrackItemType.AppTrackItem;
     // Tasks, then status, then apps: the order of the rows on screen, which is the order a screen reader meets them.
-    const matched = matchesLast([...logItems, ...statusItems, ...appItems], keyword);
+    const matched = matchesLast([...logItems, ...statusItems, ...drawnAppItems], keyword);
     // The opened item is drawn last, so its outline is not covered by its neighbours.
     const timelineData = [...matched.filter((item) => !isOpenedItem(item)), ...matched.filter(isOpenedItem)];
 
     Logger.debug(`Rendering ${timelineData.length} items`);
 
-    const [rangeStart, rangeEnd] = visibleTimerange || timerange;
-
     // Tab enters the chart at the first bar in view: a task if there is one, then status, then apps.
     const inView = (item: ITrackItem) => item.endDate > rangeStart.toMillis() && item.beginDate < rangeEnd.toMillis();
-    const tabStop = [logItems, statusItems, appItems]
+    const tabStop = [logItems, statusItems, drawnAppItems]
         .map((items) => items.filter(inView).sort((a, b) => a.beginDate - b.beginDate)[0])
         .find(Boolean);
 
@@ -307,7 +349,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
         }
         run = [];
     };
-    for (const item of appItems.filter(inView).sort((a, b) => a.beginDate - b.beginDate)) {
+    for (const item of drawnAppItems.filter(inView).sort((a, b) => a.beginDate - b.beginDate)) {
         const previous = run[run.length - 1];
         if (previous && (previous.app !== item.app || item.beginDate - previous.endDate > RUN_GAP_MS)) {
             closeRun();
@@ -323,7 +365,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
     const nowMs = Math.min(Date.now(), rangeEnd.toMillis());
 
     const countInView = (items: ITrackItem[]) => items.filter(inView).length;
-    const summary = `In view: ${countInView(logItems)} tasks, ${countInView(appItems)} app items and ${countInView(statusItems)} status periods.`;
+    const summary = `In view: ${countInView(logItems)} tasks, ${countInView(appItems)} app items${appBlocks ? ` shown as ${appBlocks.length} blocks` : ''} and ${countInView(statusItems)} status periods.`;
 
     // An edge outside the view has no handle; the times in the editor still change it.
     const startsBeforeView = !!selectedTimelineItem && selectedTimelineItem.beginDate < rangeStart.toMillis();
@@ -425,6 +467,10 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                 />
                 {showsNow && <NowLine now={nowMs} top={-2} bottom={82} />}
                 {clusterSpan && <ClusterBand from={clusterSpan[0]} to={clusterSpan[1]} />}
+                {/* An app item opened from the list or the table has no bar of its own among blocks. */}
+                {appBlocks && selectedTimelineItem?.taskName === TrackItemType.AppTrackItem && (
+                    <ClusterBand from={selectedTimelineItem.beginDate} to={selectedTimelineItem.endDate} />
+                )}
                 <VictoryAxis
                     tickValues={[3]}
                     tickFormat={['']}

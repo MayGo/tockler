@@ -27,9 +27,10 @@ export const BrushHandle = ({ smaller = false, x = 0, width = 0, hideBeforeX, hi
             height={height}
             rx={2}
             ry={2}
-            fill="#FFFFFF"
-            stroke="#5536C0"
-            strokeWidth={1}
+            // The panel's own surface with the accent as outline: white would be the brightest thing on a dark page.
+            fill="var(--chakra-colors-bg-panel)"
+            stroke="var(--chakra-colors-brand-focus-ring)"
+            strokeWidth={1.5}
             style={{ cursor: 'ew-resize' }}
         />
     );

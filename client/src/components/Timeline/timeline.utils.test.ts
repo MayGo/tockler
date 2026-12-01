@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ITrackItem } from '../../@types/ITrackItem';
 import {
     filterItems,
+    getAppBlocks,
     getBarCluster,
     getFollowingTimerange,
     getRecordedRange,
@@ -200,23 +201,23 @@ describe('getRecordedRange', () => {
             { beginDate: at('08:25:00'), endDate: at('12:10:00') },
             { beginDate: at('13:00:00'), endDate: at('17:16:00') },
         ];
-        expect(clock(getRecordedRange(items, bounds, day.plus({ days: 3 })))).toEqual(['08:00:00', '17:59:59']);
+        expect(clock(getRecordedRange(items, bounds, day.plus({ days: 3 })))).toEqual(['08:00:00', '18:00:00']);
     });
 
     it('reaches the current time when the day is today', () => {
         const items = [{ beginDate: at('08:25:00'), endDate: at('17:16:00') }];
         const now = DateTime.fromISO('2025-10-24T19:05:00');
-        expect(clock(getRecordedRange(items, bounds, now))).toEqual(['08:00:00', '19:59:59']);
+        expect(clock(getRecordedRange(items, bounds, now))).toEqual(['08:00:00', '20:00:00']);
     });
 
     it('does not add an hour after an item that ends on the hour', () => {
         const items = [{ beginDate: at('09:00:00'), endDate: at('11:00:00') }];
-        expect(clock(getRecordedRange(items, bounds, day.plus({ days: 3 })))).toEqual(['09:00:00', '10:59:59']);
+        expect(clock(getRecordedRange(items, bounds, day.plus({ days: 3 })))).toEqual(['09:00:00', '11:00:00']);
     });
 
     it('stays inside the day for an item that began the evening before', () => {
         const items = [{ beginDate: at('00:00:00') - 3_600_000, endDate: at('01:30:00') }];
-        expect(clock(getRecordedRange(items, bounds, day.plus({ days: 3 })))).toEqual(['00:00:00', '01:59:59']);
+        expect(clock(getRecordedRange(items, bounds, day.plus({ days: 3 })))).toEqual(['00:00:00', '02:00:00']);
     });
 
     it('is null for a day with nothing in it', () => {
@@ -232,17 +233,69 @@ describe('getFollowingTimerange', () => {
     const clock = (range: DateTime[]) => range.map((date) => date.toFormat('HH:mm:ss'));
 
     it('leaves a range alone that shows the day from its first item up to now', () => {
-        const allDay = [at('08:00:00'), at('17:59:59.999')];
+        const allDay = [at('08:00:00'), at('18:00:00')];
         expect(getFollowingTimerange(bounds, allDay, at('17:40:00'), items)).toBe(allDay);
     });
 
     it('lets that range grow when the hour turns', () => {
-        const allDay = [at('08:00:00'), at('17:59:59.999')];
-        expect(clock(getFollowingTimerange(bounds, allDay, at('18:00:05'), items))).toEqual(['08:00:00', '18:59:59']);
+        const allDay = [at('08:00:00'), at('18:00:00')];
+        expect(clock(getFollowingTimerange(bounds, allDay, at('18:00:05'), items))).toEqual(['08:00:00', '19:00:00']);
     });
 
     it('moves a shorter range along with the current time', () => {
         const twoHours = [at('15:10:00'), at('17:10:00')];
         expect(clock(getFollowingTimerange(bounds, twoHours, at('17:40:00'), items))).toEqual(['15:40:00', '17:40:00']);
+    });
+});
+
+describe('getAppBlocks', () => {
+    const at = (time: string) => DateTime.fromISO(`2025-10-24T${time}`).toMillis();
+    const range: [number, number] = [at('08:00:00'), at('18:00:00')];
+    // Two minutes of an editor, one of a browser, over and over for three hours, then a browser hour.
+    const items: ITrackItem[] = [];
+    for (let minute = 0; minute < 180; minute += 3) {
+        const start = at('09:00:00') + minute * 60_000;
+        items.push({
+            id: items.length + 1,
+            app: 'Editor',
+            color: '#3c8dd9',
+            beginDate: start,
+            endDate: start + 120_000,
+        });
+        items.push({
+            id: items.length + 1,
+            app: 'Browser',
+            color: '#e0a93f',
+            beginDate: start + 120_000,
+            endDate: start + 180_000,
+        });
+    }
+    items.push({ id: 999, app: 'Browser', color: '#e0a93f', beginDate: at('13:00:00'), endDate: at('14:00:00') });
+
+    it('leaves a lane alone whose bars are wide enough to pick', () => {
+        expect(getAppBlocks(items, [at('09:00:00'), at('09:30:00')], 1200)).toBeNull();
+    });
+
+    it('joins slivers into blocks of the app with the most time', () => {
+        const blocks = getAppBlocks(items, range, 600) ?? [];
+        expect(blocks.map((block) => block.app)).toEqual(['Editor', 'Browser']);
+        const [editor, browser] = blocks;
+        expect(DateTime.fromMillis(editor?.beginDate ?? 0).toFormat('HH:mm')).toBe('09:00');
+        expect(DateTime.fromMillis(editor?.endDate ?? 0).toFormat('HH:mm')).toBe('12:00');
+        expect(editor?.blockItems).toHaveLength(120);
+        expect(editor?.blockShares.map((share) => share.app)).toEqual(['Editor', 'Browser']);
+        expect(editor?.blockShares[0]?.ms).toBe(120 * 60_000);
+        expect(browser?.blockItems).toHaveLength(1);
+    });
+
+    it('does not paint over a gap', () => {
+        const blocks = getAppBlocks(items, range, 600) ?? [];
+        // Nothing between noon and one o'clock.
+        expect(blocks.some((block) => block.beginDate < at('13:00:00') && block.endDate > at('12:00:00'))).toBe(false);
+    });
+
+    it('gives blocks ids no recorded item has', () => {
+        const blocks = getAppBlocks(items, range, 600) ?? [];
+        expect(blocks.every((block) => block.id < 0)).toBe(true);
     });
 });

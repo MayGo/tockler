@@ -5,7 +5,7 @@ import { toaster } from '../ui/toaster';
 import { Tooltip } from '../ui/tooltip';
 import { OnDatesChangeProps } from '@datepicker-react/hooks';
 import { DateTime } from 'luxon';
-import { memo, useEffect, useRef } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { AiOutlineLeft, AiOutlineRight } from 'react-icons/ai';
 import { Logger } from '../../logger';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
@@ -28,11 +28,14 @@ export const Search = memo(() => {
     // pressed (dragging the range or working in the table pauses it), and never for the state at launch.
     const toggledByButtonRef = useRef(false);
     const previousLiveViewRef = useRef(liveView);
+    // When following stopped, for the note beside the switch.
+    const [pausedAt, setPausedAt] = useState<DateTime | null>(null);
     useEffect(() => {
         if (previousLiveViewRef.current === liveView) {
             return;
         }
         previousLiveViewRef.current = liveView;
+        setPausedAt(liveView ? null : DateTime.now());
         if (toggledByButtonRef.current) {
             toggledByButtonRef.current = false;
             return;
@@ -177,7 +180,7 @@ export const Search = memo(() => {
                     display={{ base: 'none', lg: 'block' }}
                     role="status"
                 >
-                    View held still
+                    {pausedAt ? `View paused at ${pausedAt.toFormat('HH:mm')}` : 'View paused'}
                 </Text>
             )}
         </HStack>

@@ -18,14 +18,28 @@ interface Anchor {
     x: number;
     top: number;
     bottom: number;
-    /** The lower edge of the chart the bar is in, time axis included. */
+    /** The bar's own left and right edges. */
+    left: number;
+    right: number;
+    /** The chart the bar is in, time axis included. */
+    chartTop: number;
     chartBottom: number;
+    chartLeft: number;
+    chartRight: number;
 }
+
+/**
+ * Where the card goes. `under-chart` keeps all of a chart with several lanes readable. `beside` puts it next to
+ * the bar inside the plot, for a chart with a heading above it and more content right under it.
+ */
+export type TooltipPlacement = 'under-chart' | 'beside';
 
 interface HoveredBar {
     anchor: Anchor;
     content: BarTooltipContent;
 }
+
+const TOOLTIP_GAP = 10;
 
 const TOOLTIP_HALF_WIDTH = 150;
 // The tallest card: a name, two lines of title and two more lines.
@@ -33,21 +47,36 @@ const TOOLTIP_HEIGHT = 112;
 // The card clears the chart's own padding under the time axis.
 const GAP_UNDER_CHART = 12;
 
-const BarTooltip = ({ anchor, content }: HoveredBar) => {
+const position = (anchor: Anchor, placement: TooltipPlacement) => {
+    if (placement === 'beside') {
+        // To the right of the bar, or to its left when the chart ends before the card would.
+        const fitsRight =
+            anchor.right + TOOLTIP_GAP + TOOLTIP_HALF_WIDTH * 2 <= Math.min(anchor.chartRight, window.innerWidth);
+        const top = Math.max(anchor.chartTop + 4, Math.min(anchor.top, anchor.chartBottom - TOOLTIP_HEIGHT));
+        return fitsRight
+            ? { left: anchor.right + TOOLTIP_GAP, top, transform: 'none' }
+            : { left: anchor.left - TOOLTIP_GAP, top, transform: 'translate(-100%, 0)' };
+    }
     // Keep the card inside the window when the pointer is near either edge.
     const left = Math.min(Math.max(anchor.x, TOOLTIP_HALF_WIDTH + 8), window.innerWidth - TOOLTIP_HALF_WIDTH - 8);
     // Under the whole chart: the three lanes, the time axis and the controls above stay readable while a bar is
     // looked at. Only at the foot of the window, where there is no room, the card goes over the bar.
     const underChart = anchor.chartBottom + GAP_UNDER_CHART;
-    const placeBelow = underChart + TOOLTIP_HEIGHT <= window.innerHeight;
+    return underChart + TOOLTIP_HEIGHT <= window.innerHeight
+        ? { left, top: underChart, transform: 'translate(-50%, 0)' }
+        : { left, top: anchor.top - 8, transform: 'translate(-50%, -100%)' };
+};
+
+const BarTooltip = ({ anchor, content, placement }: HoveredBar & { placement: TooltipPlacement }) => {
+    const { left, top, transform } = position(anchor, placement);
 
     return createPortal(
         <Box
             role="tooltip"
             position="fixed"
             left={`${left}px`}
-            top={placeBelow ? `${underChart}px` : `${anchor.top - 8}px`}
-            transform={placeBelow ? 'translate(-50%, 0)' : 'translate(-50%, -100%)'}
+            top={`${top}px`}
+            transform={transform}
             maxW={`${TOOLTIP_HALF_WIDTH * 2}px`}
             minW="160px"
             bg="bg.panel"
@@ -89,11 +118,11 @@ const BarTooltip = ({ anchor, content }: HoveredBar) => {
  * The card for the bar under the pointer or keyboard focus. The chart owns this state, not the bars: live view
  * redraws the bars every few seconds, and a card kept by a bar would vanish with it.
  */
-export const useBarTooltip = () => {
+export const useBarTooltip = (placement: TooltipPlacement = 'under-chart') => {
     const [hovered, setHovered] = useState<HoveredBar | null>(null);
     const onHoverChange = useCallback((next: HoveredBar | null) => setHovered(next), []);
 
-    return { onHoverChange, tooltip: hovered ? <BarTooltip {...hovered} /> : null };
+    return { onHoverChange, tooltip: hovered ? <BarTooltip {...hovered} placement={placement} /> : null };
 };
 
 const DARK_TEXT = '#16161D';
@@ -123,8 +152,7 @@ const LABEL_FONT_SIZE = 12;
 const LABEL_PADDING = 6;
 // Inter at 11px averages about this many pixels per character.
 const CHARACTER_WIDTH = 6.9;
-const LONG_NAME = 16;
-const LONG_NAME_SHOWN = 12;
+const APP_NAME_SHOWN = 8;
 const TASK_NAME_SHOWN = 5;
 
 interface PropsI {
@@ -213,12 +241,18 @@ export const BarWithTooltip = ({
         const rect = element.getBoundingClientRect();
         const visibleLeft = Math.max(rect.left, 0);
         const visibleRight = Math.min(rect.right, window.innerWidth);
+        const chart = element.closest('svg')?.getBoundingClientRect();
         onHoverChange({
             anchor: {
                 x: clientX ?? (visibleLeft + visibleRight) / 2,
                 top: rect.top,
                 bottom: rect.bottom,
-                chartBottom: element.closest('svg')?.getBoundingClientRect().bottom ?? rect.bottom,
+                left: visibleLeft,
+                right: visibleRight,
+                chartTop: chart?.top ?? rect.top,
+                chartBottom: chart?.bottom ?? rect.bottom,
+                chartLeft: chart?.left ?? 0,
+                chartRight: chart?.right ?? window.innerWidth,
             },
             content: getTooltipLabel(datum),
         });
@@ -273,41 +307,55 @@ export const BarWithTooltip = ({
         const right = Math.min(rest.scale.y(spanEnd), plotRight);
         const available = right - left - LABEL_PADDING * 2;
         const characters = Math.floor(available / CHARACTER_WIDTH);
-        // An app's whole name, or nothing: a stub such as "Goo…" says less than the colour and the icon do. Only a
-        // long name with room for most of it is cut short. A task has no icon and few bars, so its name shows
-        // as soon as a handful of letters fit.
+        // A name is cut short only when enough of it stays to be read: "Google C…" says which app, "Goo…" does
+        // not. A task has no icon and few bars, so its name shows as soon as a handful of letters fit.
         const isTask = datum.taskName === TrackItemType.LogTrackItem;
-        const fitsCutShort = isTask
-            ? characters >= TASK_NAME_SHOWN
-            : text.length > LONG_NAME && characters >= LONG_NAME_SHOWN;
+        const fitsCutShort = characters >= (isTask ? TASK_NAME_SHOWN : APP_NAME_SHOWN);
         if (text.length <= characters || fitsCutShort) {
             const shown = text.length > characters ? `${text.slice(0, characters - 1)}…` : text;
+            // A label over several bars of one app gets a patch of their colour under it, so the lines between
+            // those bars do not show through the gaps of the text.
+            const backing =
+                span && !isDimmed?.(datum) ? (
+                    <rect
+                        x={left + LABEL_PADDING - 2}
+                        y={y - 8}
+                        width={shown.length * CHARACTER_WIDTH + 4}
+                        height={16}
+                        fill={datum.color}
+                        pointerEvents="none"
+                        aria-hidden
+                    />
+                ) : null;
             label = (
-                <text
-                    x={left + LABEL_PADDING}
-                    y={y}
-                    dy="0.35em"
-                    // As a style: the page's font size would win over the SVG attribute.
-                    style={{
-                        fontSize: LABEL_FONT_SIZE,
-                        fontWeight: 500,
-                        // A halo in the bar's colour: lines between neighbouring bars pass behind the text.
-                        ...(isDimmed?.(datum)
-                            ? {}
-                            : {
-                                  paintOrder: 'stroke',
-                                  stroke: datum.color,
-                                  strokeWidth: 3,
-                                  strokeLinejoin: 'round',
-                              }),
-                    }}
-                    fill={isDimmed?.(datum) ? 'var(--chakra-colors-fg)' : readableOn(datum.color)}
-                    fillOpacity={isDimmed?.(datum) ? 0.55 : 1}
-                    pointerEvents="none"
-                    aria-hidden
-                >
-                    {shown}
-                </text>
+                <>
+                    {backing}
+                    <text
+                        x={left + LABEL_PADDING}
+                        y={y}
+                        dy="0.35em"
+                        // As a style: the page's font size would win over the SVG attribute.
+                        style={{
+                            fontSize: LABEL_FONT_SIZE,
+                            fontWeight: 500,
+                            // A halo in the bar's colour: lines between neighbouring bars pass behind the text.
+                            ...(isDimmed?.(datum)
+                                ? {}
+                                : {
+                                      paintOrder: 'stroke',
+                                      stroke: datum.color,
+                                      strokeWidth: 3,
+                                      strokeLinejoin: 'round',
+                                  }),
+                        }}
+                        fill={isDimmed?.(datum) ? 'var(--chakra-colors-fg)' : readableOn(datum.color)}
+                        fillOpacity={isDimmed?.(datum) ? 0.55 : 1}
+                        pointerEvents="none"
+                        aria-hidden
+                    >
+                        {shown}
+                    </text>
+                </>
             );
         }
     }

@@ -44,6 +44,13 @@ function useSessions(items: ITrackItem[]) {
     return { currentSession, lastSession, sessionLengthMs, sessionIsOvertime: currentSession > sessionLengthMs };
 }
 
+// The newest online period reaches to within this of the current time while the computer is in use.
+const LIVE_WITHIN_MS = 90 * 1000;
+
+/** True while online time is still being added: the total may count up between refreshes. */
+const isOnlineNow = (items: ITrackItem[]) =>
+    items.some((item) => item.app === 'ONLINE' && Date.now() - item.endDate < LIVE_WITHIN_MS);
+
 const SummaryFigure = ({ label, color, children }: { label: string; color: string; children: ReactNode }) => (
     <HStack gap={1.5} whiteSpace="nowrap">
         <Box w="8px" h="8px" borderRadius="2px" bg={color} flexShrink={0} aria-hidden />
@@ -63,7 +70,7 @@ export const OnlineSummary = ({ items }: { items: ITrackItem[] }) => {
     return (
         <HStack gap={4} textStyle="xs">
             <SummaryFigure label="Online today" color={COLORS.green}>
-                <ShortTimeInterval totalMs={onlineToday} />
+                <ShortTimeInterval totalMs={onlineToday} ticking={isOnlineNow(items)} />
             </SummaryFigure>
             <SummaryFigure label="This session" color={sessionIsOvertime ? 'red.solid' : 'brand.solid'}>
                 <ShortTimeInterval totalMs={currentSession} />
@@ -155,7 +162,7 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
                     <ChartCircles
                         width={width}
                         innerWidth={innerWidth}
-                        onlineTimeMs={<ShortTimeInterval totalMs={onlineTimeMs} />}
+                        onlineTimeMs={<ShortTimeInterval totalMs={onlineTimeMs} ticking={isOnlineNow(items)} />}
                         lastSessionMs={lastSession}
                         currentSession={<ShortTimeInterval totalMs={currentSession} />}
                     />

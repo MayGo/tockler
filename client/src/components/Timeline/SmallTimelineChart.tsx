@@ -1,4 +1,4 @@
-import { Box, chakra } from '@chakra-ui/react';
+import { Box, chakra, useMediaQuery } from '@chakra-ui/react';
 import { DateTime } from 'luxon';
 import { memo, useEffect, useRef, useState } from 'react';
 import {
@@ -67,8 +67,16 @@ const EMPTY_ARRAY: ITrackItem[] = [];
 /** Selections shorter than this are slips of the pointer, not a range someone meant to pick. */
 const MIN_SELECTION_MS = 60 * 1000;
 
+const FULL_HEIGHT = 50;
+// Without hour labels of its own the strip needs only a little room under its bars.
+const SLIM_HEIGHT = 34;
+const SLIM_PADDING = { left: 20, top: 0, bottom: 4, right: 20 };
+
 export const SmallTimelineChart = memo(() => {
     const { chartTheme } = useChartThemeState();
+    // In a window under 1280px the strip is a plain minimap: the chart under it has the hour labels, and the range
+    // fields say where the marked part starts and ends. That gives the list below one more row.
+    const [isWideWindow] = useMediaQuery(['(min-width: 1280px)']);
 
     const [ref, { width }] = useMeasure();
 
@@ -135,6 +143,8 @@ export const SmallTimelineChart = memo(() => {
     const brushData = matchesLast([...statusTrackItems, ...logTrackItems, ...matchedAppItems], keyword);
 
     const isSingleDay = timerange[1].diff(timerange[0]).as('hours') <= 24;
+    // Several days keep their labels: they name the days.
+    const showsHourLabels = isWideWindow || !isSingleDay;
 
     const domain: ForAxes<DomainTuple> = {
         y: rangeToDomain(timerange),
@@ -208,10 +218,10 @@ export const SmallTimelineChart = memo(() => {
             <VictoryChart
                 key={brushVersion}
                 theme={chartTheme}
-                height={50}
+                height={showsHourLabels ? FULL_HEIGHT : SLIM_HEIGHT}
                 width={width ?? 0}
                 domainPadding={domainPaddingBrush}
-                padding={CHART_PADDING}
+                padding={showsHourLabels ? CHART_PADDING : SLIM_PADDING}
                 horizontal
                 scale={CHART_SCALE}
                 domain={domain}
@@ -241,10 +251,12 @@ export const SmallTimelineChart = memo(() => {
                     tickCount={axisTickCount(width, axisLabelWidth(timerange))}
                     // The overview always covers the loaded days, whatever the zoom of the chart above.
                     tickFormat={(timestamp: number) =>
-                        // Midnight at the end of a single day is that day's 24:00, not the next day's 00:00.
-                        isSingleDay && timestamp >= timerange[1].toMillis() - 60_000
-                            ? '24:00'
-                            : getDynamicTimeFormat(timestamp, timerange)
+                        !showsHourLabels
+                            ? ''
+                            : // Midnight at the end of a single day is that day's 24:00, not the next day's 00:00.
+                              isSingleDay && timestamp >= timerange[1].toMillis() - 60_000
+                              ? '24:00'
+                              : getDynamicTimeFormat(timestamp, timerange)
                     }
                 />
 

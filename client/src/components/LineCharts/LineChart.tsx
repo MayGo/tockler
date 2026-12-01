@@ -91,7 +91,7 @@ const YearChart = () => {
     const [ref, { width }] = useMeasure();
     const { onlineSummary, logSummary, selectedDate } = useContext(SummaryContext);
 
-    const { onHoverChange, tooltip } = useBarTooltip();
+    const { onHoverChange, tooltip } = useBarTooltip('beside');
 
     const months = Array.from({ length: 12 }, (_, index) => ({
         month: index + 1,
@@ -188,7 +188,7 @@ export const LineChart = () => {
 
     const { onlineTimesSummary, logSummary, selectedDate, selectedMode } = useContext(SummaryContext);
     const { workSettings } = useContext(RootContext);
-    const { onHoverChange, tooltip } = useBarTooltip();
+    const { onHoverChange, tooltip } = useBarTooltip('beside');
 
     if (selectedMode !== CALENDAR_MODE.MONTH) {
         return <YearChart />;
@@ -341,12 +341,11 @@ export const LineChart = () => {
                         cornerRadius={2}
                         y0={(d) => hourOfDay(d.beginDate)}
                         y={(d) => Math.max(hourOfDay(d.endDate), hourOfDay(d.beginDate) + 0.15)}
-                        // A span of the day, not an amount of online time: the Online green of the chart above,
-                        // a little lighter, with its edge. One family of charts, two measures.
+                        // The same Online green as in the chart above: one colour for one thing.
                         style={{
                             data: {
                                 fill: COLORS.green,
-                                fillOpacity: 0.75,
+                                fillOpacity: 1,
                                 stroke: chartTheme.isDark ? '#8FCB6B' : ONLINE_EDGE,
                                 strokeWidth: 1,
                             },
