@@ -1,7 +1,7 @@
 import { Box, Text, VisuallyHidden } from '@chakra-ui/react';
 import { isEndDate, isStartDate, useDay } from '@datepicker-react/hooks';
 import { DateTime } from 'luxon';
-import { LuArrowUpRight } from 'react-icons/lu';
+import { LuChevronRight } from 'react-icons/lu';
 import { useDatepickerContext } from '../context/DatepickerContext';
 import { CalendarDayVariant } from '../CalendarStyle';
 import { DayWrapper } from './DayWrapper';
@@ -114,7 +114,7 @@ export function MonthBox({
             {children}
             {srSuffix && <VisuallyHidden> {srSuffix}</VisuallyHidden>}
             <Box className="open-hint" position="absolute" top={2} right={2} color="fg.muted" aria-hidden>
-                <LuArrowUpRight />
+                <LuChevronRight />
             </Box>
         </DayWrapper>
     );

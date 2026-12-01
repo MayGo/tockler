@@ -178,7 +178,8 @@ export const Search = memo(() => {
                     textStyle="xs"
                     color="fg.muted"
                     whiteSpace="nowrap"
-                    display={{ base: 'none', lg: 'block' }}
+                    // Only where the row has room for it beside the filter field.
+                    display={{ base: 'none', xl: 'block' }}
                     role="status"
                 >
                     View paused at {(pausedAt ?? DateTime.now()).toFormat('HH:mm')}

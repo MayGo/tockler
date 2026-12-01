@@ -372,7 +372,10 @@ export const TimelineItemEdit = memo(() => {
                         <Text color="fg.muted" textStyle="xs" mt={2}>
                             {durationText}
                             {endsInFuture ? '. The end time is later than now.' : ''}
-                            {'. Drag the bar’s edges in the chart to adjust the times.'}
+                            {/* Where a new task's times come from, so the filled-in fields are not a riddle. */}
+                            {isCreating
+                                ? ': the visible range after its last task. Change the times here, or drag the bar’s edges in the chart.'
+                                : '. Drag the bar’s edges in the chart to adjust the times.'}
                             {overlapping &&
                                 ` Overlaps “${overlapping.app}” (${formatTime(overlapping.beginDate, TIME_FORMAT_SHORT)}–${formatTime(overlapping.endDate, TIME_FORMAT_SHORT)}); both are kept if you save.`}
                         </Text>

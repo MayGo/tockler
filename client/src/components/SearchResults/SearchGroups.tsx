@@ -1,4 +1,4 @@
-import { Box, Flex, IconButton, Table, Text } from '@chakra-ui/react';
+import { Box, Flex, IconButton, Table, Text, VisuallyHidden } from '@chakra-ui/react';
 import { DateTime } from 'luxon';
 import { useEffect, useState } from 'react';
 import { LuList } from 'react-icons/lu';
@@ -111,7 +111,10 @@ export const SearchGroups = ({
                             <Table.ColumnHeader w={{ base: '5rem', lg: '10rem', xl: '14rem' }}>
                                 Share
                             </Table.ColumnHeader>
-                            <Table.ColumnHeader w="3.5rem">Items</Table.ColumnHeader>
+                            {/* The buttons under it name themselves; a second "Items" beside the count would not. */}
+                            <Table.ColumnHeader w="3.5rem">
+                                <VisuallyHidden>List the items</VisuallyHidden>
+                            </Table.ColumnHeader>
                         </Table.Row>
                     </Table.Header>
                     <Table.Body>

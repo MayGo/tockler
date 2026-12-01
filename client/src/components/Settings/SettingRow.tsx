@@ -128,7 +128,7 @@ interface NumberWithUnitProps extends InputProps {
 
 /**
  * A short number field with its unit inside the box. Every field is one width and ends at the edge the switches
- * end at; the units start at one place inside it, whatever their length.
+ * end at; inside it the unit ends at one inset, whatever its length.
  */
 export const NumberWithUnit = forwardRef<HTMLInputElement, NumberWithUnitProps>(function NumberWithUnit(
     { unit, ...inputProps },
@@ -138,13 +138,21 @@ export const NumberWithUnit = forwardRef<HTMLInputElement, NumberWithUnitProps>(
         <InputGroup
             w="8.5rem"
             endElement={
-                <Text color="fg.muted" w="3.75rem" aria-hidden>
+                <Text color="fg.muted" aria-hidden>
                     {unit}
                 </Text>
             }
-            endElementProps={{ px: 0, pe: 1 }}
+            endElementProps={{ px: 0, pe: 3 }}
         >
-            <Input ref={ref} textAlign="right" inputMode="numeric" autoComplete="off" {...inputProps} pe="4.5rem" />
+            <Input
+                ref={ref}
+                textAlign="right"
+                inputMode="numeric"
+                autoComplete="off"
+                {...inputProps}
+                // The unit ends at one inset in every field and the number ends just before it.
+                pe={`calc(${unit.length}ch + 1.25rem)`}
+            />
         </InputGroup>
     );
 });

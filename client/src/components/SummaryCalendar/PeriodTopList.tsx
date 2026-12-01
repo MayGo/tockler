@@ -1,6 +1,6 @@
 import { Box, Button, Flex, Grid, Heading, IconButton, Text } from '@chakra-ui/react';
 import { useContext, useEffect, useState } from 'react';
-import { LuArrowUpRight } from 'react-icons/lu';
+import { LuSearch } from 'react-icons/lu';
 import { useNavigate } from 'react-router-dom';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { Logger } from '../../logger';
@@ -90,8 +90,8 @@ const TopList = ({ title, noun, emptyText, taskName, groups, onSearch, onShowAll
                                         aria-label={`Find these items in Search: ${group.app}`}
                                         onClick={() => onSearch(taskName, group.app)}
                                     >
-                                        {/* An arrow out of the page: the magnifier is the zoom control elsewhere. */}
-                                        <LuArrowUpRight />
+                                        {/* The Search page's icon, as in the header: where the button leads. */}
+                                        <LuSearch />
                                     </IconButton>
                                 </Tooltip>
                             </Flex>

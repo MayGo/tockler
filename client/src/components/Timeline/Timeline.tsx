@@ -9,11 +9,13 @@ import { findNeighbourDays, NeighbourDays } from '../../services/recordedDays';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { formatDurationInternal } from '../../utils';
 import { AppIcon } from '../AppIcon';
+import { Tooltip } from '../ui/tooltip';
 import { Loader } from './Loader';
 import { MainTimelineChart } from './MainTimelineChart';
 import { useCreateNewTask } from './NewLogButton';
 import { SmallTimelineChart } from './SmallTimelineChart';
 import { TimelineItemEdit } from './TimelineItemEdit';
+import { useGroupedSample } from './groupedKey';
 import { coversWholeRange } from './timeline.utils';
 import { IDLE_PATTERN_ID } from './titleSearch.utils';
 
@@ -70,17 +72,60 @@ const useStatusKey = () => {
     }));
 };
 
-/** What the Status lane's three looks mean. */
-export const StatusKey = () => (
-    <Flex as="ul" listStyleType="none" gap={3} aria-label="Status key" flexShrink={0}>
-        {useStatusKey().map(({ app, label, color }) => (
-            <Flex as="li" key={app} alignItems="center" gap={1.5} textStyle="xs" color="fg.muted">
-                <Box w="12px" h="8px" borderRadius="2px" aria-hidden css={statusSwatch(app, color)} />
-                {label}
-            </Flex>
-        ))}
-    </Flex>
-);
+const GROUPED_HELP =
+    'A block groups nearby items. Its colour is the app with the most time and the strip under it shows the others. Open a block to list its items, or zoom in.';
+
+/** What the Status lane's three looks mean and, while the App lane is grouped, what a block is. */
+export const StatusKey = () => {
+    const statusKey = useStatusKey();
+    const grouped = useGroupedSample();
+    return (
+        <Flex as="ul" listStyleType="none" gap={3} aria-label="Chart key" flexShrink={0} ml="auto">
+            {statusKey.map(({ app, label, color }) => (
+                <Flex as="li" key={app} alignItems="center" gap={1.5} textStyle="xs" color="fg.muted">
+                    <Box w="12px" h="8px" borderRadius="2px" aria-hidden css={statusSwatch(app, color)} />
+                    {label}
+                </Flex>
+            ))}
+            {grouped && (
+                <Box as="li" display="flex">
+                    <Tooltip content={GROUPED_HELP} positioning={{ placement: 'bottom-end' }}>
+                        <chakra.button
+                            type="button"
+                            display="inline-flex"
+                            alignItems="center"
+                            gap={1.5}
+                            textStyle="xs"
+                            color="fg.muted"
+                            cursor="help"
+                            borderRadius="sm"
+                            _focusVisible={{
+                                outline: '2px solid',
+                                outlineColor: 'brand.focusRing',
+                                outlineOffset: '2px',
+                            }}
+                        >
+                            {/* A block with its strip, in the colours of one on the chart. */}
+                            <Box
+                                w="14px"
+                                h="12px"
+                                borderRadius="2px"
+                                flexShrink={0}
+                                aria-hidden
+                                style={{
+                                    background: `linear-gradient(to bottom, ${grouped.main} 0 58%, transparent 58%), linear-gradient(to right, ${grouped.others[0]} 0 55%, ${grouped.others[1]} 55%)`,
+                                }}
+                            />
+                            <Box as="span" borderBottomWidth="1px" borderBottomStyle="dotted" borderColor="fg.subtle">
+                                Grouped
+                            </Box>
+                        </chakra.button>
+                    </Tooltip>
+                </Box>
+            )}
+        </Flex>
+    );
+};
 
 const ChartWell = ({ children, ...rest }) => (
     <Box

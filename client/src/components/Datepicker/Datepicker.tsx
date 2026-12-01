@@ -265,7 +265,7 @@ export const Datepicker = forwardRef((props: DatepickerProps, ref: Ref<Datepicke
 
                         <Flex {...styleProps.datepickerHeader} justifyContent="space-between" gap={4}>
                             <Flex alignItems="center" gap={1.5} textStyle="xs" color="fg.muted" whiteSpace="nowrap">
-                                <Box w="4px" h="4px" borderRadius="full" bg={COLORS.green} aria-hidden />
+                                <Box w="5px" h="5px" borderRadius="full" bg={COLORS.green} aria-hidden />
                                 Time recorded
                             </Flex>
                             {footer}

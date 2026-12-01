@@ -1,5 +1,5 @@
-import { Box, Flex, Text } from '@chakra-ui/react';
-import { memo } from 'react';
+import { Box } from '@chakra-ui/react';
+import { memo, useEffect } from 'react';
 import {
     DomainPaddingPropType,
     VictoryAxis,
@@ -22,6 +22,7 @@ import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { rangeToDomain } from '../../timeline.util';
 import { formatDurationCompact, formatDurationInternal, ITEM_TYPES } from '../../utils';
 import { BrushHandle } from './BrushHandle';
+import { GroupedSample, setGroupedSample } from './groupedKey';
 import { BAR_WIDTH, CHART_PADDING, CHART_SCALE } from './timeline.constants';
 import { getDynamicTimeFormat, timeAxisTicks } from './timeline.format.utils';
 import { getAppBlocks, getBarCluster, getTrackItemOrderFn, isAppBlock } from './timeline.utils';
@@ -41,6 +42,8 @@ const EDGE_HANDLE_MARGIN = CHART_PADDING.left + 12;
 // The same outline as the bar whose editor is open: one way of saying "this one" in the chart.
 const FOCUSED_STROKE = { light: '#1B1B24', dark: '#FFFFFF' };
 
+const NEUTRAL_SWATCH = '#8a8f98';
+
 const TASK_CORNER = 4;
 
 // A short task bar gets corners no larger than a quarter of its length, so it stays a bar and never a lozenge.
@@ -58,6 +61,84 @@ const taskCorner = ({ datum, scale }: CallbackArgs) => {
 
 // Bars of one app this close together read as one stretch of work.
 const RUN_GAP_MS = 2000;
+// Entries of one task closer than this on screen share a label.
+const TASK_RUN_GAP_PX = 6;
+const MINUTE_MS = 60 * 1000;
+// A stretch without status shorter than this on screen is not marked.
+const UNRECORDED_MIN_PX = 8;
+const UNRECORDED_LABEL = 'Not recorded';
+const UNRECORDED_LABEL_WIDTH = 76;
+const STATUS_LANE_CENTRE = 40;
+
+/** A dashed line where nothing was recorded, named on the line when it is long enough to carry the words. */
+const Unrecorded = ({ scale, spans }: { scale?: any; spans: [number, number][] }) => {
+    if (typeof scale?.y !== 'function') {
+        return null;
+    }
+    const clock = (ms: number) => convertDate(ms).toFormat(TIME_FORMAT_SHORT);
+    return (
+        <g aria-hidden>
+            {spans.map(([from, to]) => {
+                const left = Number(scale.y(from));
+                const right = Number(scale.y(to));
+                const width = right - left;
+                const isNamed = width >= UNRECORDED_LABEL_WIDTH + 32;
+                const centre = (left + right) / 2;
+                const line = {
+                    y1: STATUS_LANE_CENTRE,
+                    y2: STATUS_LANE_CENTRE,
+                    stroke: 'var(--chakra-colors-border-control)',
+                    strokeWidth: 1.5,
+                    strokeDasharray: '2 4',
+                };
+                return (
+                    <g key={from}>
+                        {isNamed ? (
+                            <>
+                                <line x1={left + 3} x2={centre - UNRECORDED_LABEL_WIDTH / 2 - 6} {...line} />
+                                <line x1={centre + UNRECORDED_LABEL_WIDTH / 2 + 6} x2={right - 3} {...line} />
+                                <text
+                                    x={centre}
+                                    y={STATUS_LANE_CENTRE}
+                                    dy="0.35em"
+                                    textAnchor="middle"
+                                    style={{ fontSize: 12 }}
+                                    fill="var(--chakra-colors-fg-muted)"
+                                >
+                                    {UNRECORDED_LABEL}
+                                </text>
+                            </>
+                        ) : (
+                            <line x1={left + 3} x2={right - 3} {...line} />
+                        )}
+                        {/* The pointer gets the times from the lane's whole height, not only from the thin line. */}
+                        <rect
+                            x={left}
+                            y={STATUS_LANE_CENTRE - STATUS_BAR_WIDTH / 2}
+                            width={Math.max(width, 0)}
+                            height={STATUS_BAR_WIDTH}
+                            fill="transparent"
+                        >
+                            <title>{`Nothing recorded ${clock(from)}–${clock(to)}`}</title>
+                        </rect>
+                    </g>
+                );
+            })}
+        </g>
+    );
+};
+
+/** Tells the key beside the chart whether the App lane is grouped, and in which colours. */
+const GroupedKeySource = ({ sample }: { sample: GroupedSample | null }) => {
+    const main = sample?.main;
+    const first = sample?.others[0];
+    const second = sample?.others[1];
+    useEffect(() => {
+        setGroupedSample(main && first && second ? { main, others: [first, second] } : null);
+        return () => setGroupedSample(null);
+    }, [main, first, second]);
+    return null;
+};
 
 const STATUS_BAR_WIDTH = 12;
 
@@ -411,14 +492,36 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
         }
         run = [];
     };
-    for (const item of drawnAppItems.filter(inView).sort((a, b) => a.beginDate - b.beginDate)) {
-        const previous = run[run.length - 1];
-        if (previous && (previous.app !== item.app || item.beginDate - previous.endDate > RUN_GAP_MS)) {
-            closeRun();
+    const addRuns = (items: ITrackItem[], gapMs: number) => {
+        for (const item of items.filter(inView).sort((a, b) => a.beginDate - b.beginDate)) {
+            const previous = run[run.length - 1];
+            if (previous && (previous.app !== item.app || item.beginDate - previous.endDate > gapMs)) {
+                closeRun();
+            }
+            run.push(item);
         }
-        run.push(item);
+        closeRun();
+    };
+    addRuns(drawnAppItems, RUN_GAP_MS);
+    // Entries of one task a few pixels apart share a label too, so "Tockler" is written once across both and
+    // not cut to nothing in each.
+    const rangeMs = rangeEnd.toMillis() - rangeStart.toMillis();
+    addRuns(logItems, Math.max(RUN_GAP_MS, plotWidth > 0 ? (rangeMs * TASK_RUN_GAP_PX) / plotWidth : 0));
+
+    // Stretches of the past with no status at all: Tockler was not running, or the computer was off.
+    const recordedUntil = Math.min(rangeEnd.toMillis(), Date.now());
+    const shortestGapMs = Math.max(MINUTE_MS, plotWidth > 0 ? (rangeMs * UNRECORDED_MIN_PX) / plotWidth : 0);
+    const unrecorded: [number, number][] = [];
+    let recordedTo = rangeStart.toMillis();
+    for (const item of statusItems.filter(inView).sort((a, b) => a.beginDate - b.beginDate)) {
+        if (item.beginDate - recordedTo >= shortestGapMs) {
+            unrecorded.push([recordedTo, Math.min(item.beginDate, recordedUntil)]);
+        }
+        recordedTo = Math.max(recordedTo, item.endDate);
     }
-    closeRun();
+    if (recordedUntil - recordedTo >= shortestGapMs) {
+        unrecorded.push([recordedTo, recordedUntil]);
+    }
 
     // A range that follows the clock ends at the time of its last update, a few seconds back: the line stays at
     // the right edge for that long.
@@ -550,6 +653,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                         }
                     />
                 )}
+                {unrecorded.length > 0 && <Unrecorded spans={unrecorded} />}
                 {clusterSpan && <ClusterBand from={clusterSpan[0]} to={clusterSpan[1]} />}
                 {/* An app item opened from the list or the table has no bar of its own among blocks. */}
                 {appBlocks && selectedTimelineItem?.taskName === TrackItemType.AppTrackItem && (
@@ -612,25 +716,21 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                     <DraftLabel from={selectedTimelineItem.beginDate} to={selectedTimelineItem.endDate} />
                 )}
             </VictoryChart>
-            {sampleBlock && (
-                // The key for the grouped App lane, shown only while it is grouped.
-                <Flex alignItems="center" gap={2} pl="20px" pr={2} pb={1} textStyle="xs" color="fg.muted">
-                    <Box
-                        w="16px"
-                        h="12px"
-                        borderRadius="2px"
-                        flexShrink={0}
-                        aria-hidden
-                        style={{
-                            background: `linear-gradient(to bottom, ${sampleBlock.color ?? '#8a8f98'} 0 58%, transparent 58%), linear-gradient(to right, ${sampleBlock.blockShares[1]?.color ?? '#8a8f98'} 0 55%, ${sampleBlock.blockShares[2]?.color ?? sampleBlock.blockShares[1]?.color ?? '#8a8f98'} 55%)`,
-                        }}
-                    />
-                    <Text>
-                        A block groups nearby items: its colour is the app with the most time, the strip shows the
-                        others. Click it for the list, or zoom in.
-                    </Text>
-                </Flex>
-            )}
+            <GroupedKeySource
+                sample={
+                    sampleBlock
+                        ? {
+                              main: sampleBlock.color ?? NEUTRAL_SWATCH,
+                              others: [
+                                  sampleBlock.blockShares[1]?.color ?? NEUTRAL_SWATCH,
+                                  sampleBlock.blockShares[2]?.color ??
+                                      sampleBlock.blockShares[1]?.color ??
+                                      NEUTRAL_SWATCH,
+                              ],
+                          }
+                        : null
+                }
+            />
         </Box>
     );
 });

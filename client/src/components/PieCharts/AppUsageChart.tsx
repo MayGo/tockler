@@ -150,14 +150,14 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
                                     key={row.name}
                                     alignItems="center"
                                     gap={1.5}
-                                    // One share in a narrow window, two at the default size, three when wide: the
-                                    // strip must never run into the task total beside it.
+                                    // One share up to the default size, two when wide, three when very wide: the
+                                    // strip must never run into the tasks named beside it.
                                     display={
                                         index === 0
                                             ? 'flex'
                                             : index === 1
-                                              ? { base: 'none', lg: 'flex' }
-                                              : { base: 'none', xl: 'flex' }
+                                              ? { base: 'none', xl: 'flex' }
+                                              : { base: 'none', '2xl': 'flex' }
                                     }
                                 >
                                     <Box
@@ -176,7 +176,7 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
                             ))}
                         </Flex>
                         {rows.length > 1 && (
-                            <Text color="fg.muted" whiteSpace="nowrap" display={{ base: 'block', lg: 'none' }}>
+                            <Text color="fg.muted" whiteSpace="nowrap" display={{ base: 'block', xl: 'none' }}>
                                 +{rows.length - 1} more
                             </Text>
                         )}
@@ -184,13 +184,13 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
                             <Text
                                 color="fg.muted"
                                 whiteSpace="nowrap"
-                                display={{ base: 'none', lg: 'block', xl: 'none' }}
+                                display={{ base: 'none', xl: 'block', '2xl': 'none' }}
                             >
                                 +{rows.length - 2} more
                             </Text>
                         )}
                         {rows.length > 3 && (
-                            <Text color="fg.muted" whiteSpace="nowrap" display={{ base: 'none', xl: 'block' }}>
+                            <Text color="fg.muted" whiteSpace="nowrap" display={{ base: 'none', '2xl': 'block' }}>
                                 +{rows.length - 3} more
                             </Text>
                         )}

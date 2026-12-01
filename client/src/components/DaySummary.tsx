@@ -10,6 +10,9 @@ import { SHORT_WINDOW, SHORT_WINDOW_QUERY } from '../theme/theme.utils';
 
 const STORAGE_KEY = 'tockler_day_summary';
 
+/** Tasks named in the folded strip; the rest are counted. */
+const TASKS_NAMED = 2;
+
 const readChoice = (): boolean | null => {
     try {
         const stored = localStorage.getItem(STORAGE_KEY);
@@ -92,9 +95,38 @@ export const DaySummary = () => {
                     >
                         <Text fontWeight="semibold">Tasks</Text>
                         <Text fontVariantNumeric="tabular-nums">{formatDurationCompact(tasksMs)}</Text>
-                        <Text color="fg.muted" textStyle="xs" display={{ base: 'none', lg: 'block' }}>
-                            {taskTotals.length === 1 ? '1 task' : `${taskTotals.length} tasks`}
-                        </Text>
+                        {/* The tasks by name and colour, as the apps are beside them: the key to the Task lane
+                            while the full list is folded away. */}
+                        <Flex
+                            as="ul"
+                            listStyleType="none"
+                            alignItems="center"
+                            gap={3}
+                            ml={1.5}
+                            display={{ base: 'none', lg: 'flex' }}
+                            aria-label="Tasks in the visible range"
+                        >
+                            {taskTotals.slice(0, TASKS_NAMED).map((task) => (
+                                <Flex as="li" key={task.app} alignItems="center" gap={1.5} minW={0}>
+                                    <Box
+                                        w="10px"
+                                        h="10px"
+                                        borderRadius="2px"
+                                        flexShrink={0}
+                                        bg={task.color || 'border.emphasized'}
+                                        aria-hidden
+                                    />
+                                    <Text maxW="7rem" truncate>
+                                        {task.app}
+                                    </Text>
+                                </Flex>
+                            ))}
+                            {taskTotals.length > TASKS_NAMED && (
+                                <Text as="li" color="fg.muted">
+                                    +{taskTotals.length - TASKS_NAMED} more
+                                </Text>
+                            )}
+                        </Flex>
                     </Flex>
                     {toggleButton}
                 </Flex>

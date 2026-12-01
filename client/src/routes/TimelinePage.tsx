@@ -125,12 +125,11 @@ export function TimelinePage() {
                         <NewLogButton quiet={isEmptyDay} />
                     </Flex>
                 </Flex>
-                {/* Top to bottom: the whole day, then the part of it on show, then that part in detail. */}
+                {/* The range controls and the key for both charts, then the whole day, then the range in detail.
+                    The overview folds away when the whole day is in view; with the controls above it, the
+                    button that was pressed stays under the pointer. */}
                 {!isEmptyDay && (
                     <>
-                        <Box mt={2}>
-                            <DayOverview />
-                        </Box>
                         <Flex
                             mt={2}
                             columnGap={4}
@@ -142,6 +141,9 @@ export function TimelinePage() {
                             <VisibleRange />
                             <StatusKey />
                         </Flex>
+                        <Box mt={2}>
+                            <DayOverview />
+                        </Box>
                     </>
                 )}
                 <Box mt={2}>

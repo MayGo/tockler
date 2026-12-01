@@ -5,7 +5,7 @@ import { SHORT_WINDOW } from '../../theme/theme.utils';
 import { ColumnDef } from '@tanstack/react-table';
 import { DateTime } from 'luxon';
 import { memo, useContext } from 'react';
-import { LuCalendarClock } from 'react-icons/lu';
+import { LuChartGantt } from 'react-icons/lu';
 import { useNavigate } from 'react-router-dom';
 
 import { ITrackItem } from '../../@types/ITrackItem';
@@ -71,7 +71,8 @@ const ActionCell = ({ cell }) => {
                 aria-label={`Show on timeline: ${title || 'no title'}, ${DateTime.fromMillis(beginDate).toFormat('d MMM, HH:mm:ss')}`}
                 onClick={() => goToTimelinePage({ id, beginDate, endDate, title })}
             >
-                <LuCalendarClock />
+                {/* The Timeline page's own icon, as in the header: a jump to a page carries that page's icon. */}
+                <LuChartGantt />
             </IconButton>
         </Tooltip>
     );

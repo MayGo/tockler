@@ -20,7 +20,7 @@ import { CALENDAR_MODE, DAY_MONTH_FORMAT } from '../../SummaryContext.util';
 import { RootContext } from '../../RootContext';
 import { SummaryContext } from '../../SummaryContext';
 import { formatDurationCompact } from '../../utils';
-import { BarTooltipContent, BarWithTooltip, useBarTooltip } from '../Timeline/BarWithTooltip';
+import { BarTooltipContent, BarWithTooltip, HOVERABLE_BAR_CLASS, useHoveredBar } from '../Timeline/BarWithTooltip';
 import { dateToDayLabel, formatToHours, onlineAxisTicks } from './LineChart.util';
 
 const scale: { x: 'time'; y: 'linear' } = { x: 'time', y: 'linear' };
@@ -39,8 +39,10 @@ const getXAxisDay = (d) => convertDate(d.beginDate).startOf('day').valueOf();
 
 const ONLINE_EDGE = '#2F6A17';
 const onlineStyle = { data: { fill: COLORS.green, stroke: ONLINE_EDGE, strokeWidth: 1 } };
-const TASKS_EDGE = '#96407A';
-const tasksStyle = { data: { fill: COLORS.tasks, stroke: TASKS_EDGE, strokeWidth: 1 } };
+const tasksStyle = { data: { fill: COLORS.tasks, stroke: COLORS.tasksEdge, strokeWidth: 1 } };
+
+// The bar under the pointer darkens, so it is clear which day the card is about.
+const HOVERED_BAR = { [`& .${HOVERABLE_BAR_CLASS}:hover`]: { filter: 'brightness(0.78)' } };
 
 const SeriesKey = () => (
     <Flex as="ul" listStyleType="none" gap={4} textStyle="xs" color="fg.muted" aria-label="Key">
@@ -55,27 +57,50 @@ const SeriesKey = () => (
     </Flex>
 );
 
+/**
+ * The values of the bar under the pointer, written where the key is. A floating card would cover either the
+ * heading or the bars beside the one it describes.
+ */
+const Readout = ({ content }: { content: BarTooltipContent }) => (
+    <Flex alignItems="center" columnGap={3} textStyle="xs" whiteSpace="nowrap" minW={0} overflow="hidden">
+        <Text fontWeight="semibold">{content.title}</Text>
+        {content.lines?.map((line) =>
+            typeof line === 'string' ? (
+                <Text key={line} color="fg.muted" fontVariantNumeric="tabular-nums">
+                    {line}
+                </Text>
+            ) : (
+                <Flex key={line.text} alignItems="center" gap={1.5} fontVariantNumeric="tabular-nums">
+                    <Box w="10px" h="10px" borderRadius="2px" bg={line.color} flexShrink={0} aria-hidden />
+                    {line.text}
+                </Flex>
+            ),
+        )}
+    </Flex>
+);
+
 interface PanelProps {
     title: string;
     description: string;
-    /** Shown to the right of the heading, e.g. the key for the series. */
+    /** The line under the heading: the key for the series, or the values of the bar pointed at. */
     extra?: ReactNode;
     children: ReactNode;
 }
 
 const Panel = ({ title, description, extra, children }: PanelProps) => (
     <Box as="figure" m={0}>
-        <Flex as="figcaption" mb={2} alignItems="flex-end" justifyContent="space-between" gap={4} flexWrap="wrap">
-            <Box>
-                <Heading as="h2" size="md">
-                    {title}
-                </Heading>
-                <Text color="fg.muted" textStyle="xs">
-                    {description}
-                </Text>
-            </Box>
-            {extra}
-        </Flex>
+        <Box as="figcaption" mb={2}>
+            <Heading as="h2" size="md">
+                {title}
+            </Heading>
+            <Text color="fg.muted" textStyle="xs">
+                {description}
+            </Text>
+            {/* One line kept for the key and, while a bar is pointed at, its values: the chart never moves. */}
+            <Flex minH="1.25rem" mt={1.5} alignItems="center">
+                {extra}
+            </Flex>
+        </Box>
         <Box bg="bg.subtle" borderRadius="md" py={1}>
             {children}
         </Box>
@@ -91,7 +116,7 @@ const YearChart = () => {
     const [ref, { width }] = useMeasure();
     const { onlineSummary, logSummary, selectedDate } = useContext(SummaryContext);
 
-    const { onHoverChange, tooltip } = useBarTooltip('above');
+    const { onHoverChange, content: hoveredMonth } = useHoveredBar();
 
     const months = Array.from({ length: 12 }, (_, index) => ({
         month: index + 1,
@@ -115,12 +140,11 @@ const YearChart = () => {
     const barWidth = Math.min(Math.max(((chartWidth - padding.left - padding.right) / 12) * 0.5, 6), 44);
 
     return (
-        <Box ref={ref}>
-            {tooltip}
+        <Box ref={ref} css={HOVERED_BAR}>
             <Panel
                 title="Online and task time per month"
                 description={`Hours at the computer and hours logged to tasks in each month of ${selectedDate.year}.`}
-                extra={<SeriesKey />}
+                extra={hoveredMonth ? <Readout content={hoveredMonth} /> : <SeriesKey />}
             >
                 <VictoryChart
                     theme={chartTheme}
@@ -223,7 +247,8 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
 
     const { onlineTimesSummary, logSummary, selectedDate, selectedMode } = useContext(SummaryContext);
     const { workSettings } = useContext(RootContext);
-    const { onHoverChange, tooltip } = useBarTooltip('above');
+    const { onHoverChange, content: hoveredDay } = useHoveredBar();
+    const { onHoverChange: onSpanHoverChange, content: hoveredSpan } = useHoveredBar();
 
     if (selectedMode !== CALENDAR_MODE.MONTH) {
         return <YearChart />;
@@ -255,6 +280,10 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
             { text: `Tasks ${formatDurationCompact(tasksFor(d))}`, color: COLORS.tasks },
             `${formatTime(d.beginDate)} – ${formatTime(d.endDate)}`,
         ],
+    });
+    const spanReadoutFor = (d): BarTooltipContent => ({
+        title: convertDate(d.beginDate).toFormat('cccc, d MMMM'),
+        lines: [`${formatTime(d.beginDate)} – ${formatTime(d.endDate)}`],
     });
     const groupBarWidth = Math.max(barWidth / 2, 2);
     const tasksFor = (d) => logSummary[convertDate(d.beginDate).toFormat(DAY_MONTH_FORMAT)] ?? 0;
@@ -294,12 +323,11 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
     const spanDomain: ForAxes<DomainTuple> = { x: xDomain, y: [spanStart, spanEnd] };
 
     return (
-        <Box ref={ref} display="grid" gap={5}>
-            {tooltip}
+        <Box ref={ref} display="grid" gap={5} css={HOVERED_BAR}>
             <Panel
                 title="Online and task time per day"
                 description={`Time at the computer and time logged to tasks. The dashed line is your workday length, ${workSettings.hoursToWork} hours.`}
-                extra={<SeriesKey />}
+                extra={hoveredDay ? <Readout content={hoveredDay} /> : <SeriesKey />}
             >
                 <VictoryChart
                     theme={chartTheme}
@@ -354,6 +382,15 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
             <Panel
                 title="First and last online"
                 description="Each bar runs from the first to the last time the computer was in use that day."
+                extra={
+                    hoveredSpan ? (
+                        <Readout content={hoveredSpan} />
+                    ) : (
+                        <Text textStyle="xs" color="fg.muted">
+                            Point at a bar for its times.
+                        </Text>
+                    )
+                }
             >
                 <VictoryChart
                     theme={chartTheme}
@@ -376,6 +413,9 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
                     {dayAxis}
                     <VictoryBar
                         {...barProps}
+                        dataComponent={
+                            <BarWithTooltip getTooltipLabel={spanReadoutFor} onHoverChange={onSpanHoverChange} />
+                        }
                         cornerRadius={2}
                         y0={(d) => hourOfDay(d.beginDate)}
                         y={(d) => Math.max(hourOfDay(d.endDate), hourOfDay(d.beginDate) + 0.15)}

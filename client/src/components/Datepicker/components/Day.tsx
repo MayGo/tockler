@@ -227,11 +227,11 @@ export function Day({ day, date }: DayProps) {
                 {hasRecords && (
                     <Box
                         position="absolute"
-                        bottom="4px"
+                        bottom="3px"
                         left="50%"
-                        ml="-2px"
-                        w="4px"
-                        h="4px"
+                        ml="-2.5px"
+                        w="5px"
+                        h="5px"
                         borderRadius="full"
                         bg={isFirst || isLast ? 'white' : COLORS.green}
                         aria-hidden

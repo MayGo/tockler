@@ -30,19 +30,10 @@ interface Anchor {
     chartRight: number;
 }
 
-/**
- * Where the card goes. `under-chart` keeps all of a chart with several lanes readable. `beside` puts it next to
- * the bar inside the plot, for a chart with a heading above it and more content right under it. `above` puts it
- * over the bar, clear of the bars on either side, for a chart of many thin bars.
- */
-export type TooltipPlacement = 'under-chart' | 'beside' | 'above';
-
 interface HoveredBar {
     anchor: Anchor;
     content: BarTooltipContent;
 }
-
-const TOOLTIP_GAP = 10;
 
 const TOOLTIP_HALF_WIDTH = 150;
 // The tallest card: a name, two lines of title and two more lines.
@@ -50,24 +41,7 @@ const TOOLTIP_HEIGHT = 112;
 // The card clears the chart's own padding under the time axis.
 const GAP_UNDER_CHART = 12;
 
-const position = (anchor: Anchor, placement: TooltipPlacement) => {
-    if (placement === 'above') {
-        const centre = (anchor.left + anchor.right) / 2;
-        const left = Math.min(Math.max(centre, TOOLTIP_HALF_WIDTH / 2 + 8), window.innerWidth - TOOLTIP_HALF_WIDTH - 8);
-        // Under the bar's foot instead, when the window ends before the card would.
-        return anchor.top - TOOLTIP_GAP - TOOLTIP_HEIGHT >= 0
-            ? { left, top: anchor.top - TOOLTIP_GAP, transform: 'translate(-50%, -100%)' }
-            : { left, top: anchor.bottom + TOOLTIP_GAP, transform: 'translate(-50%, 0)' };
-    }
-    if (placement === 'beside') {
-        // To the right of the bar, or to its left when the chart ends before the card would.
-        const fitsRight =
-            anchor.right + TOOLTIP_GAP + TOOLTIP_HALF_WIDTH * 2 <= Math.min(anchor.chartRight, window.innerWidth);
-        const top = Math.max(anchor.chartTop + 4, Math.min(anchor.top, anchor.chartBottom - TOOLTIP_HEIGHT));
-        return fitsRight
-            ? { left: anchor.right + TOOLTIP_GAP, top, transform: 'none' }
-            : { left: anchor.left - TOOLTIP_GAP, top, transform: 'translate(-100%, 0)' };
-    }
+const position = (anchor: Anchor) => {
     // Keep the card inside the window when the pointer is near either edge.
     const left = Math.min(Math.max(anchor.x, TOOLTIP_HALF_WIDTH + 8), window.innerWidth - TOOLTIP_HALF_WIDTH - 8);
     // Under the whole chart: the three lanes, the time axis and the controls above stay readable while a bar is
@@ -78,8 +52,8 @@ const position = (anchor: Anchor, placement: TooltipPlacement) => {
         : { left, top: anchor.top - 8, transform: 'translate(-50%, -100%)' };
 };
 
-const BarTooltip = ({ anchor, content, placement }: HoveredBar & { placement: TooltipPlacement }) => {
-    const { left, top, transform } = position(anchor, placement);
+const BarTooltip = ({ anchor, content }: HoveredBar) => {
+    const { left, top, transform } = position(anchor);
 
     return createPortal(
         <Box
@@ -136,11 +110,23 @@ const BarTooltip = ({ anchor, content, placement }: HoveredBar & { placement: To
  * The card for the bar under the pointer or keyboard focus. The chart owns this state, not the bars: live view
  * redraws the bars every few seconds, and a card kept by a bar would vanish with it.
  */
-export const useBarTooltip = (placement: TooltipPlacement = 'under-chart') => {
+export const useBarTooltip = () => {
     const [hovered, setHovered] = useState<HoveredBar | null>(null);
     const onHoverChange = useCallback((next: HoveredBar | null) => setHovered(next), []);
 
-    return { onHoverChange, tooltip: hovered ? <BarTooltip {...hovered} placement={placement} /> : null };
+    return { onHoverChange, tooltip: hovered ? <BarTooltip {...hovered} /> : null };
+};
+
+export const HOVERABLE_BAR_CLASS = 'tockler-bar';
+
+/**
+ * The bar under the pointer, for a chart that writes its values in its own heading and floats no card: nothing
+ * then covers the bars beside it.
+ */
+export const useHoveredBar = () => {
+    const [hovered, setHovered] = useState<HoveredBar | null>(null);
+    const onHoverChange = useCallback((next: HoveredBar | null) => setHovered(next), []);
+    return { onHoverChange, content: hovered?.content ?? null };
 };
 
 const DARK_TEXT = '#16161D';
@@ -172,9 +158,10 @@ const LABEL_PADDING = 6;
 const CHARACTER_WIDTH = 6.9;
 const APP_NAME_SHOWN = 8;
 const MIX_STRIP_HEIGHT = 5;
-const TASK_NAME_SHOWN = 4;
-// A bar too short for its name still says what it is: a task by its initial, an app by its icon.
-const INITIAL_MIN_WIDTH = 14;
+// A task's name is cut short only while two letters of it and the ellipsis still fit: one letter does not tell
+// "Tockler" from "Travel". A shorter bar has its colour, its tooltip and the Tasks list.
+const TASK_NAME_SHOWN = 3;
+// An app block too short for its name shows the app's icon.
 const ICON_MIN_WIDTH = 24;
 const ICON_TILE = 18;
 const ICON_SIZE = 14;
@@ -394,21 +381,6 @@ export const BarWithTooltip = ({
         const centre = (left + right) / 2;
         if (!whole && !fitsCutShort && isDimmed?.(datum)) {
             label = null;
-        } else if (!whole && !fitsCutShort && isTask && width >= INITIAL_MIN_WIDTH) {
-            label = (
-                <text
-                    x={centre}
-                    y={y}
-                    dy="0.35em"
-                    textAnchor="middle"
-                    style={{ fontSize: LABEL_FONT_SIZE, fontWeight: 600 }}
-                    fill={readableOn(datum.color)}
-                    pointerEvents="none"
-                    aria-hidden
-                >
-                    {lastCandidate.trim().charAt(0).toUpperCase()}
-                </text>
-            );
         } else if (!whole && !fitsCutShort && appIcon && width >= ICON_MIN_WIDTH) {
             // A grouped bar has a strip along its foot; the icon sits in the part above it.
             const iconCentreY = mix && mix.length > 1 ? y - MIX_STRIP_HEIGHT / 2 : y;
@@ -491,7 +463,17 @@ export const BarWithTooltip = ({
     }
     return (
         <>
-            <Bar datum={datum} index={index} x={x} y={y} {...rest} {...keyboardProps} events={events} />
+            <Bar
+                datum={datum}
+                index={index}
+                x={x}
+                y={y}
+                {...rest}
+                {...keyboardProps}
+                // For a chart to style the bar under the pointer.
+                className={HOVERABLE_BAR_CLASS}
+                events={events}
+            />
             {draws === 'bar' ? null : mixStrip}
             {draws === 'bar' ? null : label}
         </>

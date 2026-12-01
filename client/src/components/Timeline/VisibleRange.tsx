@@ -25,6 +25,8 @@ interface Preset {
 }
 
 const DAY_FORMAT = 'ccc d LLL';
+const BUTTONS_WITHOUT_ROOM = '@media (min-width: 1064px) and (max-width: 1279.98px)';
+
 // Presets offered in the "More" select of a wide window.
 const MORE_PRESETS = new Set(['AM', 'PM', 'EVENING', 'HOUR']);
 // One outline around a row of options, like the other switches between views.
@@ -271,7 +273,15 @@ export const VisibleRange = memo(() => {
 
     return (
         <Flex alignItems="center" gap={2} flexWrap="wrap" role="group" aria-label="Visible range">
-            <Text textStyle="sm" color="fg.muted" pr={1} whiteSpace="nowrap">
+            <Text
+                textStyle="sm"
+                color="fg.muted"
+                pr={1}
+                whiteSpace="nowrap"
+                // With the presets as buttons, a window under 1280px has no room for the words and the chart
+                // key on one line. The fields and the group keep the name for screen readers.
+                css={{ [BUTTONS_WITHOUT_ROOM]: { display: 'none' } }}
+            >
                 Visible range
             </Text>
             <HStack gap={1.5}>
@@ -347,6 +357,15 @@ export const VisibleRange = memo(() => {
                         w="6.25rem"
                         aria-label="More ranges"
                         value={activeMore ?? ''}
+                        // A range chosen here is marked like a pressed button beside it.
+                        {...(activeMore
+                            ? {
+                                  bg: 'brand.subtle',
+                                  color: 'brand.fg',
+                                  borderColor: 'brand.border',
+                                  fontWeight: 'semibold',
+                              }
+                            : {})}
                         onChange={(event) => morePresets.find(({ id }) => id === event.target.value)?.onClick()}
                     >
                         <option value="">More</option>
