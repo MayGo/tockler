@@ -1,6 +1,6 @@
 import { DateTime } from 'luxon';
 import { describe, expect, it } from 'vitest';
-import { axisLabelWidth, getDynamicTimeFormat } from './timeline.format.utils';
+import { axisLabelWidth, getDynamicTimeFormat, visibleRangeLabel } from './timeline.format.utils';
 
 const at = (iso: string) => DateTime.fromISO(iso);
 
@@ -23,5 +23,17 @@ describe('axisLabelWidth', () => {
         const fiveMinutes = axisLabelWidth([at('2025-10-24T10:00:00'), at('2025-10-24T10:05:00')]);
 
         expect(fiveMinutes).toBeGreaterThan(day);
+    });
+});
+
+describe('visibleRangeLabel', () => {
+    it('gives the times alone within one day', () => {
+        expect(visibleRangeLabel([at('2025-10-24T15:52:00'), at('2025-10-24T17:52:00')])).toBe('15:52–17:52');
+    });
+
+    it('gives each end its date when the range crosses days', () => {
+        expect(visibleRangeLabel([at('2025-10-20T15:52:00'), at('2025-10-22T17:52:00')])).toBe(
+            '20 Oct 15:52 – 22 Oct 17:52',
+        );
     });
 });

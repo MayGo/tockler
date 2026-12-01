@@ -32,7 +32,6 @@ interface TopListProps {
 const TopList = ({ title, noun, emptyText, taskName, groups, onSearch }: TopListProps) => {
     const total = groups.reduce((sum, group) => sum + group.duration, 0);
     const shown = groups.slice(0, TOP_COUNT);
-    const longest = shown[0]?.duration ?? 0;
     const hidden = groups.length - shown.length;
 
     return (
@@ -92,15 +91,13 @@ const TopList = ({ title, noun, emptyText, taskName, groups, onSearch }: TopList
                                     </IconButton>
                                 </Tooltip>
                             </Flex>
-                            {/* Length against the longest row, so the ranking reads without the numbers. */}
+                            {/* The bar is the row's share of the total, the same scale as in Search. */}
                             <Box h="4px" mt={1} ml="18px" mr="5.25rem" borderRadius="full" bg="bg.muted" aria-hidden>
                                 <Box
                                     h="100%"
                                     borderRadius="full"
                                     bg={group.color || 'fg.subtle'}
-                                    style={{
-                                        width: `${longest > 0 ? Math.max((group.duration / longest) * 100, 1) : 0}%`,
-                                    }}
+                                    style={{ width: `${total > 0 ? Math.max((group.duration / total) * 100, 1) : 0}%` }}
                                 />
                             </Box>
                         </Box>

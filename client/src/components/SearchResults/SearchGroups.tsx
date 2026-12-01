@@ -1,7 +1,7 @@
 import { Box, Flex, IconButton, Table, Text, VisuallyHidden } from '@chakra-ui/react';
 import { DateTime } from 'luxon';
 import { useEffect, useState } from 'react';
-import { LuListFilter } from 'react-icons/lu';
+import { LuList } from 'react-icons/lu';
 import { DATE_TIME_DISPLAY_FORMAT_SHORT } from '../../constants';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { Logger } from '../../logger';
@@ -102,11 +102,15 @@ export const SearchGroups = ({
                             <Table.ColumnHeader w="5.5rem" textAlign="right">
                                 Items
                             </Table.ColumnHeader>
-                            <Table.ColumnHeader w="10rem">Last</Table.ColumnHeader>
+                            <Table.ColumnHeader w="10rem" display={WIDE_ONLY}>
+                                Last
+                            </Table.ColumnHeader>
                             <Table.ColumnHeader w="7rem" textAlign="right">
                                 Total time
                             </Table.ColumnHeader>
-                            <Table.ColumnHeader w={{ base: '6rem', lg: '14rem' }}>Share</Table.ColumnHeader>
+                            <Table.ColumnHeader w={{ base: '5rem', lg: '10rem', xl: '14rem' }}>
+                                Share
+                            </Table.ColumnHeader>
                             <Table.ColumnHeader w="3rem">
                                 <VisuallyHidden>Actions</VisuallyHidden>
                             </Table.ColumnHeader>
@@ -188,7 +192,7 @@ export const SearchGroups = ({
                                                 borderRadius="full"
                                                 bg="bg.muted"
                                                 overflow="hidden"
-                                                display={{ base: 'none', xl: 'block' }}
+                                                display={{ base: 'none', lg: 'block' }}
                                                 aria-hidden
                                             >
                                                 <Box
@@ -224,7 +228,7 @@ export const SearchGroups = ({
                                                 aria-label={`List these items: ${label}`}
                                                 onClick={() => onOpenGroup(group)}
                                             >
-                                                <LuListFilter />
+                                                <LuList />
                                             </IconButton>
                                         </Tooltip>
                                     </Table.Cell>

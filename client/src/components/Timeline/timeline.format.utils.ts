@@ -44,3 +44,9 @@ export const getDynamicTimeFormat = (timestamp: number, visibleTimerange?: DateT
         return dateTime.setLocale(locale).toLocaleString(DateTime.TIME_WITH_SECONDS);
     }
 };
+
+/** The visible range in words: times alone within one day, each end with its date across days. */
+export const visibleRangeLabel = ([start, end]: DateTime[]) =>
+    start.hasSame(end, 'day')
+        ? `${start.toFormat('HH:mm')}–${end.toFormat('HH:mm')}`
+        : `${start.toFormat('d MMM HH:mm')} – ${end.toFormat('d MMM HH:mm')}`;

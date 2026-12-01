@@ -13,7 +13,11 @@ export function SummaryPage() {
                     <SummaryCalendar />
                 </CardBox>
                 {/* The charts keep most of the width; what the time went to sits beside them when there is room. */}
-                <Grid templateColumns={{ base: 'minmax(0, 1fr)', xl: 'minmax(0, 2fr) minmax(0, 1fr)' }} gap={4}>
+                <Grid
+                    templateColumns={{ base: 'minmax(0, 1fr)', xl: 'minmax(0, 2fr) minmax(0, 1fr)' }}
+                    gap={4}
+                    alignItems="start"
+                >
                     <CardBox position="relative">
                         <LineChart />
                     </CardBox>

@@ -171,7 +171,7 @@ export const Timeline = memo(() => {
                         fontWeight="medium"
                         color="fg.muted"
                     >
-                        Day
+                        {timerange[0].hasSame(timerange[1], 'day') ? 'Day' : 'Days'}
                     </Text>
                     {isLoading && <Loader />}
                     <SmallTimelineChart />

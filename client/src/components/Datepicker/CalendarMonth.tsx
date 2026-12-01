@@ -18,7 +18,7 @@ export interface MonthProps {
 }
 
 const DAY_COLUMNS = 'repeat(7, minmax(0, 1fr))';
-// The week column is a little narrower than a day, and only there when the window has room for it.
+// The week column is a little narrower than a day. A narrow window shows the week's total under the week.
 const WITH_WEEK_COLUMN = { base: DAY_COLUMNS, lg: `${DAY_COLUMNS} minmax(0, 0.9fr)` };
 
 export const CalendarMonth = ({ year, month, dateCellRender, onDateClicked, weekCellRender }: MonthProps) => {

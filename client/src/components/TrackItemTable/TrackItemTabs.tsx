@@ -1,6 +1,6 @@
 import { Box, Flex, Tabs, Text } from '@chakra-ui/react';
 import { useRef } from 'react';
-import { TIME_FORMAT_SHORT } from '../../constants';
+import { visibleRangeLabel } from '../Timeline/timeline.format.utils';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { useStoreState } from '../../store/easyPeasy';
 import { HEADER_HEIGHT } from '../Header/Header';
@@ -35,8 +35,7 @@ export const TrackItemTabs = () => {
                 </Tabs.List>
                 <Box flex="1" />
                 <Text textStyle="xs" color="fg.muted" whiteSpace="nowrap">
-                    Items in the visible range, {visibleTimerange[0].toFormat(TIME_FORMAT_SHORT)}–
-                    {visibleTimerange[1].toFormat(TIME_FORMAT_SHORT)}
+                    Items in the visible range, {visibleRangeLabel(visibleTimerange)}
                 </Text>
                 {/* The table renders its actions here, next to the tabs. */}
                 <Box ref={resetButtonsRef} py={1} />

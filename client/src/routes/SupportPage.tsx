@@ -61,7 +61,7 @@ const ReportDetails = () => {
                 <HStack gap={2} flexWrap="wrap">
                     <Button variant="outline" onClick={copyDetails}>
                         {copied ? <LuCheck /> : <LuCopy />}
-                        {copied ? 'Copied' : 'Copy version and system'}
+                        {copied ? 'Copied' : 'Copy details'}
                     </Button>
                     <Button
                         variant="outline"
@@ -122,18 +122,16 @@ export function SupportPage() {
     };
 
     return (
-        // The page uses the window's width like the others: the form, and what goes with it beside it.
+        // The same reading width as Settings: the form on the left, what goes with it stacked beside it.
         <Grid
-            templateColumns={{
-                base: 'minmax(0, 1fr)',
-                lg: 'minmax(0, 3fr) minmax(0, 2fr)',
-                xl: 'minmax(0, 5fr) minmax(0, 3fr) minmax(0, 3fr)',
-            }}
+            templateColumns={{ base: 'minmax(0, 1fr)', lg: 'minmax(0, 3fr) minmax(0, 2fr)' }}
             gap={4}
             p={4}
+            maxW="66rem"
+            mx="auto"
             alignItems="start"
         >
-            <CardBox title="Contact" gridRow={{ lg: 'span 2', xl: 'auto' }}>
+            <CardBox title="Contact">
                 <form onSubmit={sendForm} noValidate>
                     <VStack gap={4} alignItems="stretch">
                         <Text color="fg.muted">
@@ -171,35 +169,37 @@ export function SupportPage() {
                     </VStack>
                 </form>
             </CardBox>
-            <CardBox title="Support the project">
-                <VStack gap={4} alignItems="flex-start">
-                    <Text color="fg.muted">
-                        Tockler is free and open source. A star on GitHub, a code contribution or a donation all help
-                        keep it going.
-                    </Text>
-                    <HStack gap={2}>
-                        <Button
-                            variant="outline"
-                            onClick={() =>
-                                window.electronBridge?.openUrlInExternalWindow('https://github.com/MayGo/tockler')
-                            }
-                        >
-                            <FaGithub />
-                            Open on GitHub
-                        </Button>
-                        <Button
-                            variant="outline"
-                            onClick={() =>
-                                window.electronBridge?.openUrlInExternalWindow('https://github.com/sponsors/MayGo')
-                            }
-                        >
-                            <FaRegHeart />
-                            Donate
-                        </Button>
-                    </HStack>
-                </VStack>
-            </CardBox>
-            <ReportDetails />
+            <VStack gap={4} alignItems="stretch" minW={0}>
+                <CardBox title="Support the project">
+                    <VStack gap={4} alignItems="flex-start">
+                        <Text color="fg.muted">
+                            Tockler is free and open source. A star on GitHub, a code contribution or a donation all
+                            help keep it going.
+                        </Text>
+                        <HStack gap={2}>
+                            <Button
+                                variant="outline"
+                                onClick={() =>
+                                    window.electronBridge?.openUrlInExternalWindow('https://github.com/MayGo/tockler')
+                                }
+                            >
+                                <FaGithub />
+                                Open on GitHub
+                            </Button>
+                            <Button
+                                variant="outline"
+                                onClick={() =>
+                                    window.electronBridge?.openUrlInExternalWindow('https://github.com/sponsors/MayGo')
+                                }
+                            >
+                                <FaRegHeart />
+                                Donate
+                            </Button>
+                        </HStack>
+                    </VStack>
+                </CardBox>
+                <ReportDetails />
+            </VStack>
         </Grid>
     );
 }

@@ -1,4 +1,4 @@
-import { Box, Flex, Text, VStack } from '@chakra-ui/react';
+import { Box, Flex, Grid, Text, VStack } from '@chakra-ui/react';
 import { DateTime } from 'luxon';
 import { useContext, useEffect } from 'react';
 import { RootContext } from '../../RootContext';
@@ -64,8 +64,16 @@ const NO_VALUE = '–';
 const duration = (ms: number) => (ms > 0 ? formatDurationCompact(ms) : NO_VALUE);
 
 const WeekTotal = ({ week, online, tasks }: { week: number; online: number; tasks: number }) => (
-    <VStack align="stretch" px={3} pt={2} pb={2} gap={0.5} textStyle="xs">
-        <Text color="fg.muted" fontWeight="medium" lineHeight="1.5rem">
+    <Flex
+        direction={{ base: 'row', lg: 'column' }}
+        alignItems={{ base: 'center', lg: 'stretch' }}
+        columnGap={4}
+        rowGap={0.5}
+        px={{ base: 2, lg: 3 }}
+        py={{ base: 1, lg: 2 }}
+        textStyle="xs"
+    >
+        <Text color="fg.muted" fontWeight="medium" lineHeight="1.5rem" whiteSpace="nowrap">
             Week {week}
         </Text>
         {online > 0 || tasks > 0 ? (
@@ -76,7 +84,7 @@ const WeekTotal = ({ week, online, tasks }: { week: number; online: number; task
         ) : (
             <Text color="fg.subtle">{NO_VALUE}</Text>
         )}
-    </VStack>
+    </Flex>
 );
 
 const CellContent = ({
@@ -185,6 +193,7 @@ export const SummaryCalendar = () => {
     const workdayMs = Number(workSettings.hoursToWork) * 60 * 60 * 1000;
     const figures = getPeriodFigures(onlineSummary, logSummary, isMonthMode ? workdayMs : 0);
     const unit = isMonthMode ? 'day' : 'month';
+    const figureCount = isMonthMode && workdayMs > 0 ? 6 : 5;
     const periodName = selectedDate.toFormat(isMonthMode ? 'MMMM yyyy' : 'yyyy');
     const longestLabel = figures.longestKey ? periodKeyLabel(figures.longestKey, selectedDate.year) : undefined;
 
@@ -217,14 +226,18 @@ export const SummaryCalendar = () => {
                 focusedDate={timerange[0].toJSDate()}
                 weekCellRender={weekCellRender}
                 belowToolbar={
-                    <Flex
+                    <Grid
                         as="dl"
                         m={0}
                         px={4}
                         pb={4}
-                        columnGap={{ base: 6, xl: 10 }}
+                        // Even rows at any width: three to a row, or all in one when the window is wide.
+                        templateColumns={{
+                            base: 'repeat(3, minmax(0, 1fr))',
+                            xl: `repeat(${figureCount}, minmax(0, 1fr))`,
+                        }}
+                        columnGap={6}
                         rowGap={3}
-                        flexWrap="wrap"
                         aria-label={`Figures for ${periodName}`}
                     >
                         <Figure
@@ -250,7 +263,7 @@ export const SummaryCalendar = () => {
                                 detail={figures.recorded > 0 ? `of ${figures.recorded}` : undefined}
                             />
                         )}
-                    </Flex>
+                    </Grid>
                 }
             />
             <Text textStyle="xs" color="fg.muted" px={4} py={2} borderTopWidth="1px" borderColor="border">

@@ -1,4 +1,4 @@
-import { Box, Button, Flex, Text, useMediaQuery, VStack } from '@chakra-ui/react';
+import { Box, Button, Flex, Text, VStack } from '@chakra-ui/react';
 import { LuArrowLeft } from 'react-icons/lu';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useEffect } from 'react';
@@ -14,7 +14,7 @@ import { TrackItemTabs } from '../components/TrackItemTable/TrackItemTabs';
 import { useInterval } from '../hooks/intervalHook';
 import { FromSearchState, RestoreSearchState } from '../components/SearchResults/searchReturn';
 import { useStoreActions, useStoreState } from '../store/easyPeasy';
-import { SHORT_WINDOW, VERY_SHORT_WINDOW_QUERY } from '../theme/theme.utils';
+import { SHORT_WINDOW } from '../theme/theme.utils';
 
 const BG_SYNC_DELAY_MS = 5000;
 
@@ -35,8 +35,6 @@ export function TimelinePage() {
     }, [fetchTimerange]);
 
     const isEmptyDay = useIsEmptyDay();
-    // In the smallest windows the list follows the timeline directly and the summaries come after it.
-    const [listFirst] = useMediaQuery([VERY_SHORT_WINDOW_QUERY]);
 
     const timerange = useStoreState((state) => state.timerange);
     const dayTitle = timerange[0].hasSame(timerange[1], 'day')
@@ -144,11 +142,10 @@ export function TimelinePage() {
             {/* A day with nothing recorded has one message, in the chart, and nothing below it. */}
             {!isEmptyDay && (
                 <>
-                    {!listFirst && <DaySummary />}
+                    <DaySummary />
                     <CardBox p={0}>
                         <TrackItemTabs />
                     </CardBox>
-                    {listFirst && <DaySummary />}
                 </>
             )}
         </VStack>

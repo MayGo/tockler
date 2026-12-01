@@ -29,11 +29,14 @@ export const calendarStyles = {
         bg: 'bg.canvas',
         ...cellStyle,
     },
-    // The total at the end of each week: figures to read, not a day to open.
+    // The total of each week: figures to read, not a day to open. A column after Sunday when the window has
+    // room for one, a line under the week when it does not.
     weekTotal: {
         bg: 'bg.subtle',
-        ...cellStyle,
-        display: { base: 'none', lg: 'block' },
+        width: '100%',
+        minWidth: 'unset',
+        gridColumn: { base: '1 / -1', lg: 'auto' },
+        minHeight: { base: 'unset', lg: cellStyle.minHeight },
     },
 } satisfies Record<string, SystemStyleObject>;
 

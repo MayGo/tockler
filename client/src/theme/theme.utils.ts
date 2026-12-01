@@ -16,6 +16,3 @@ export const newTaskColor = (position = 0): string => TASK_COLORS[position % TAS
  */
 export const SHORT_WINDOW_QUERY = '(max-height: 820px)';
 export const SHORT_WINDOW = `@media ${SHORT_WINDOW_QUERY}`;
-
-/** The smallest windows: the list of items comes straight after the timeline, ahead of the summaries. */
-export const VERY_SHORT_WINDOW_QUERY = '(max-height: 640px)';

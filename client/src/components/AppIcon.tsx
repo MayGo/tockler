@@ -1,5 +1,4 @@
 import { Box, Image } from '@chakra-ui/react';
-import { LuAppWindow } from 'react-icons/lu';
 import { useAppIcon, useHasAppIcons } from '../services/appIcons';
 
 interface AppIconProps {
@@ -10,7 +9,7 @@ interface AppIconProps {
 
 /**
  * The icon of a recorded app. Decorative: the app's name is always beside it.
- * While no app has an icon nothing is drawn; once some do, apps without one get a neutral mark
+ * While no app has an icon nothing is drawn; once some do, apps without one get their initial in a neutral tile
  * so the names in a list still start at the same place.
  */
 export const AppIcon = ({ app, size = 16 }: AppIconProps) => {
@@ -33,17 +32,22 @@ export const AppIcon = ({ app, size = 16 }: AppIconProps) => {
     if (!hasIcons) {
         return null;
     }
+    // The app's initial in a quiet tile reads as "no icon", where an empty frame would read as one that failed.
     return (
         <Box
             boxSize={`${size}px`}
             flexShrink={0}
-            color="fg.subtle"
-            display="inline-flex"
-            alignItems="center"
-            justifyContent="center"
+            borderRadius="4px"
+            bg="bg.muted"
+            color="fg.muted"
+            fontSize={`${Math.round(size * 0.625)}px`}
+            fontWeight="semibold"
+            lineHeight={`${size}px`}
+            textAlign="center"
+            textTransform="uppercase"
             aria-hidden
         >
-            <LuAppWindow size={Math.round(size * 0.875)} />
+            {(app ?? '').trim().charAt(0) || '?'}
         </Box>
     );
 };
