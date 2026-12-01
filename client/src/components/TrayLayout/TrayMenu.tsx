@@ -1,9 +1,10 @@
-import { Box, Button, Dialog, HStack, Portal } from '@chakra-ui/react';
+import { Box, Button, Dialog, HStack, IconButton, Portal } from '@chakra-ui/react';
 
 import { memo, useRef, useState } from 'react';
 import { AiOutlineArrowsAlt, AiOutlinePoweroff } from 'react-icons/ai';
 import { ElectronEventEmitter } from '../../services/ElectronEventEmitter';
 import { Header } from '../Header/Header';
+import { Tooltip } from '../ui/tooltip';
 
 export const TrayMenuPlain = () => {
     const [isQuitOpen, setIsQuitOpen] = useState(false);
@@ -26,10 +27,20 @@ export const TrayMenuPlain = () => {
                     Open Tockler
                 </Button>
                 <Box w="1px" h={5} bg="border" mx={1} aria-hidden />
-                <Button onClick={() => setIsQuitOpen(true)} variant="ghost" size="xs" h={7} aria-label="Quit Tockler">
-                    <AiOutlinePoweroff />
-                    Quit
-                </Button>
+                {/* Quitting stops all recording, so it is the quieter of the two and asks before it acts. */}
+                <Tooltip content="Quit Tockler…">
+                    <IconButton
+                        onClick={() => setIsQuitOpen(true)}
+                        variant="ghost"
+                        size="xs"
+                        h={7}
+                        color="fg.muted"
+                        css={{ '& svg': { width: '0.9375rem', height: '0.9375rem' } }}
+                        aria-label="Quit Tockler"
+                    >
+                        <AiOutlinePoweroff />
+                    </IconButton>
+                </Tooltip>
                 <Dialog.Root
                     open={isQuitOpen}
                     role="alertdialog"

@@ -1,5 +1,4 @@
 import { Box, Flex, Text } from '@chakra-ui/react';
-import { useColorModeValue } from '../ui/color-mode';
 import { COLORS } from '../../constants';
 import { shortTime } from '../../time.util';
 
@@ -41,10 +40,9 @@ export const ChartCircles = ({ width, innerWidth, onlineTimeMs, lastSessionMs, c
                 bottom={0}
                 right={0}
                 margin="auto"
-                boxShadow={useColorModeValue(
-                    'inset 0 0 0 1px var(--chakra-colors-border)',
-                    'inset 0 0 0 1px var(--chakra-colors-border)',
-                )}
+                // The empty part of the ring keeps a clear edge on both themes, so time away reads as a track
+                // and not as a hole.
+                boxShadow="inset 0 0 0 1px var(--chakra-colors-border-control)"
             />
 
             <Flex
@@ -58,7 +56,7 @@ export const ChartCircles = ({ width, innerWidth, onlineTimeMs, lastSessionMs, c
                 bottom={0}
                 right={0}
                 margin="auto"
-                borderColor="border"
+                borderColor="border.control"
                 borderWidth={1}
                 zIndex={1}
                 justifyContent="center"

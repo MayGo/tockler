@@ -144,7 +144,8 @@ export const Search = memo(() => {
                 >
                     Yesterday
                 </Button>
-                <Tooltip content={showsToday ? 'Showing today' : 'Go to today'} positioning={{ placement: 'bottom' }}>
+                {/* Pressed already says "showing today"; a tooltip there would only cover the chart. */}
+                <Tooltip content="Go to today" disabled={showsToday} positioning={{ placement: 'bottom' }}>
                     <Button onClick={selectToday} variant={showsToday ? 'subtle' : 'outline'} aria-pressed={showsToday}>
                         Today
                     </Button>

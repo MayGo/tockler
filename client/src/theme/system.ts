@@ -154,8 +154,17 @@ const textarea = defineRecipe({
     defaultVariants: { size: 'sm', variant: 'outline' },
 });
 
+/**
+ * Every part of a built-in component. A recipe here must name them all: a shorter list replaces the built-in one
+ * position by position, and the parts pushed out lose their styles. The dialog lost its positioner that way and
+ * opened below the page, out of sight.
+ */
+const partsOf = (component: keyof NonNullable<NonNullable<typeof defaultConfig.theme>['slotRecipes']>): string[] => [
+    ...new Set(defaultConfig.theme?.slotRecipes?.[component]?.slots ?? []),
+];
+
 const nativeSelect = defineSlotRecipe({
-    slots: ['root', 'field', 'indicator'],
+    slots: partsOf('nativeSelect'),
     base: {
         field: { borderRadius: 'md', ...fieldFocus },
         indicator: { color: 'fg.muted', _icon: { width: '1rem', height: '1rem' } },
@@ -185,7 +194,7 @@ const nativeSelect = defineSlotRecipe({
 
 // Label, control and messages stack as plain blocks.
 const field = defineSlotRecipe({
-    slots: ['root', 'label', 'errorText', 'helperText', 'requiredIndicator'],
+    slots: partsOf('field'),
     base: {
         root: { gap: '0' },
         label: {
@@ -228,7 +237,7 @@ const heading = defineRecipe({
 
 // Overlays keep the page's 16px text, a 1px border and a 6px radius, as in Chakra UI v2.
 const popover = defineSlotRecipe({
-    slots: ['content', 'header', 'body', 'footer', 'arrow', 'arrowTip'],
+    slots: partsOf('popover'),
     base: {
         content: {
             textStyle: 'sm',
@@ -242,7 +251,7 @@ const popover = defineSlotRecipe({
 });
 
 const menu = defineSlotRecipe({
-    slots: ['content', 'item'],
+    slots: partsOf('menu'),
     base: {
         content: {
             textStyle: 'sm',
@@ -266,7 +275,7 @@ const menu = defineSlotRecipe({
 });
 
 const dialog = defineSlotRecipe({
-    slots: ['content', 'header', 'body', 'footer'],
+    slots: partsOf('dialog'),
     base: {
         content: { textStyle: 'sm', bg: 'bg.panel', borderRadius: 'xl', boxShadow: 'xl' },
         header: { px: '5', pt: '5', pb: '2' },
@@ -276,7 +285,7 @@ const dialog = defineSlotRecipe({
 });
 
 const tooltip = defineSlotRecipe({
-    slots: ['content', 'arrow', 'arrowTip'],
+    slots: partsOf('tooltip'),
     base: {
         content: {
             '--tooltip-bg': { base: 'colors.gray.800', _dark: 'colors.gray.200' },
@@ -293,7 +302,7 @@ const tooltip = defineSlotRecipe({
 
 // The track plus its 2px padding, with a white thumb inside.
 const switchRecipe = defineSlotRecipe({
-    slots: ['root', 'label', 'control', 'thumb', 'indicator'],
+    slots: partsOf('switch'),
     variants: {
         variant: {
             solid: {
@@ -325,7 +334,7 @@ const switchRecipe = defineSlotRecipe({
 const alignWithHeader = { '&:not(:first-of-type)': { paddingInlineStart: '2' } };
 
 const table = defineSlotRecipe({
-    slots: ['root', 'header', 'body', 'row', 'columnHeader', 'cell', 'footer', 'caption'],
+    slots: partsOf('table'),
     base: {
         root: { tableLayout: 'fixed' },
         header: { bg: 'bg.subtle' },
@@ -360,7 +369,7 @@ const table = defineSlotRecipe({
 });
 
 const tabs = defineSlotRecipe({
-    slots: ['root', 'list', 'trigger', 'content', 'indicator', 'contentGroup'],
+    slots: partsOf('tabs'),
     base: {
         trigger: { fontWeight: 'medium', color: 'fg.muted', _selected: { color: 'fg' } },
     },
@@ -389,7 +398,7 @@ const tabs = defineSlotRecipe({
 
 // Section containers: a quiet surface with a hairline border.
 const card = defineSlotRecipe({
-    slots: ['root', 'header', 'body', 'footer', 'title', 'description'],
+    slots: partsOf('card'),
     base: {
         root: { bg: 'bg', borderRadius: 'lg', borderColor: 'border' },
     },
@@ -406,6 +415,8 @@ const config = defineConfig({
             fontSize: '0.875rem',
             lineHeight: '1.25rem',
             fontFeatureSettings: '"cv11", "ss03"',
+            // Wrapped text does not leave one short word alone on its last line.
+            textWrap: 'pretty',
         },
         '::selection': { bg: { base: 'brand.200', _dark: 'brand.800' } },
         // The bar under the pointer darkens a little, so it is clear what the tooltip describes.

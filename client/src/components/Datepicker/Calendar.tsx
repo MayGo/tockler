@@ -1,4 +1,4 @@
-import { Box, Button, ButtonGroup, Flex, HStack, IconButton } from '@chakra-ui/react';
+import { Box, Button, ButtonGroup, Flex, HStack, IconButton, Text } from '@chakra-ui/react';
 import { Tooltip } from '../ui/tooltip';
 import { useDatepicker } from '@datepicker-react/hooks';
 import { DateTime } from 'luxon';
@@ -102,6 +102,16 @@ export const Calendar = ({
         >
             <Box w="full">
                 <Flex justifyContent="space-between" alignItems="center" gap={3} flexWrap="wrap" p={4}>
+                    {/* What the page is about comes first, as on the timeline: the period, then how to change it. */}
+                    <Text as="h2" textStyle="lg" fontWeight="semibold" whiteSpace="nowrap" mr={1}>
+                        {/* A narrow window has room for the short month name beside the controls. */}
+                        <Box as="span" display={{ base: 'none', lg: 'inline' }}>
+                            {selectedDate.toFormat(isMonthView ? 'MMMM yyyy' : 'yyyy')}
+                        </Box>
+                        <Box as="span" display={{ base: 'inline', lg: 'none' }}>
+                            {selectedDate.toFormat(isMonthView ? 'MMM yyyy' : 'yyyy')}
+                        </Box>
+                    </Text>
                     <HStack gap={1.5}>
                         <Tooltip content={isMonthView ? 'Previous month' : 'Previous year'}>
                             <IconButton

@@ -37,7 +37,7 @@ export const useCreateNewTask = () => {
             title: '',
             taskName: TrackItemType.LogTrackItem,
             // The next colour of the set after the tasks already on this day.
-            color: newTaskColor(new Set(logItems.map((item) => item.app)).size),
+            color: newTaskColor(logItems.map((item) => item.color)),
             beginDate: selectedTimelineItem?.beginDate || begin,
             endDate: selectedTimelineItem?.endDate || end,
         });

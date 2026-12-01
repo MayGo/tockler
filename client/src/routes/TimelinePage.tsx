@@ -7,7 +7,14 @@ import { DaySummary } from '../components/DaySummary';
 import { MetricTiles } from '../components/PieCharts/MetricTiles';
 import { NewLogButton } from '../components/Timeline/NewLogButton';
 import { Search } from '../components/Timeline/Search';
-import { BarClusterPanel, ItemEditorPanel, StatusKey, Timeline, useIsEmptyDay } from '../components/Timeline/Timeline';
+import {
+    BarClusterPanel,
+    DayOverview,
+    ItemEditorPanel,
+    StatusKey,
+    Timeline,
+    useIsEmptyDay,
+} from '../components/Timeline/Timeline';
 import { TitleSearch } from '../components/Timeline/TitleSearch';
 import { VisibleRange } from '../components/Timeline/VisibleRange';
 import { TrackItemTabs } from '../components/TrackItemTable/TrackItemTabs';
@@ -117,11 +124,12 @@ export function TimelinePage() {
                         {!isEmptyDay && <NewLogButton />}
                     </Flex>
                 </Flex>
-                <Box mt={2}>
-                    <Timeline />
-                </Box>
+                {/* Top to bottom: the whole day, then the part of it on show, then that part in detail. */}
                 {!isEmptyDay && (
                     <>
+                        <Box mt={2}>
+                            <DayOverview />
+                        </Box>
                         <Flex
                             mt={2}
                             columnGap={4}
@@ -135,6 +143,9 @@ export function TimelinePage() {
                         </Flex>
                     </>
                 )}
+                <Box mt={2}>
+                    <Timeline />
+                </Box>
                 <BarClusterPanel />
                 <ItemEditorPanel />
             </CardBox>

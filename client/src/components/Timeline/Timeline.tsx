@@ -70,7 +70,7 @@ const useStatusKey = () => {
 
 /** What the Status lane's three looks mean. */
 export const StatusKey = () => (
-    <Flex as="ul" listStyleType="none" gap={4} aria-label="Status key" flexShrink={0}>
+    <Flex as="ul" listStyleType="none" gap={3} aria-label="Status key" flexShrink={0}>
         {useStatusKey().map(({ app, label, color }) => (
             <Flex as="li" key={app} alignItems="center" gap={1.5} textStyle="xs" color="fg.muted">
                 <Box w="12px" h="8px" borderRadius="2px" aria-hidden css={statusSwatch(app, color)} />
@@ -160,31 +160,39 @@ export const Timeline = memo(() => {
                     </Flex>
                 )}
             </ChartWell>
-            {!isEmptyDay && (
-                <ChartWell mt={2} py="6px">
-                    <Text
-                        position="absolute"
-                        left={3}
-                        top="18px"
-                        transform="translateY(-50%)"
-                        textStyle="xs"
-                        fontWeight="medium"
-                        color="fg.muted"
-                    >
-                        {timerange[0].hasSame(timerange[1], 'day') ? 'Day' : 'Days'}
-                    </Text>
-                    {isLoading && <Loader />}
-                    <SmallTimelineChart />
-                </ChartWell>
-            )}
         </Box>
     );
 });
 
 /**
- * The editor for the selected or new item. It sits under the chart's range controls, so the chart and the controls
- * that belong to it stay together while an item is edited. Opening it from the table further down brings it into
- * view.
+ * The whole loaded day (or days) in one strip. The marked part is the visible range, which the chart under it
+ * shows in detail; dragging here moves or resizes it.
+ */
+export const DayOverview = () => {
+    const isLoading = useStoreState((state) => state.isLoading);
+    const timerange = useStoreState((state) => state.timerange);
+    return (
+        <ChartWell py="6px">
+            <Text
+                position="absolute"
+                left={3}
+                top="18px"
+                transform="translateY(-50%)"
+                textStyle="xs"
+                fontWeight="medium"
+                color="fg.muted"
+            >
+                {timerange[0].hasSame(timerange[1], 'day') ? 'Day' : 'Days'}
+            </Text>
+            {isLoading && <Loader />}
+            <SmallTimelineChart />
+        </ChartWell>
+    );
+};
+
+/**
+ * The editor for the selected or new item. It sits right under the chart, so the bar being edited stays in sight.
+ * Opening it from the table further down brings it into view.
  */
 export const ItemEditorPanel = () => {
     const selectedTimelineItem = useStoreState((state) => state.selectedTimelineItem);

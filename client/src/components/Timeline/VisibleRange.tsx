@@ -4,8 +4,11 @@ import { NativeSelect } from '../ui/native-select';
 import { Tooltip } from '../ui/tooltip';
 import { DateTime } from 'luxon';
 import { memo, useEffect, useState } from 'react';
+import { ITrackItem } from '../../@types/ITrackItem';
 import { TIME_FORMAT_SHORT } from '../../constants';
-import { useStoreState } from '../../store/easyPeasy';
+import { useStoreActions, useStoreState } from '../../store/easyPeasy';
+import { TIMERANGE_MODE_TODAY } from '../../store/mainStore';
+import { getCenteredTimerange, getRecordedRange } from './timeline.utils';
 import { useSetVisibleRange } from './useSetVisibleRange';
 
 // The chart cannot show less than five minutes.
@@ -22,10 +25,31 @@ interface Preset {
 }
 
 const DAY_FORMAT = 'ccc d LLL';
+// From this window width the presets fit as buttons on one line with the status key; under it they are a select.
+const WIDE_ENOUGH_FOR_BUTTONS = '@media (min-width: 1064px)';
+// The length of the range the app opens with, which follows the clock.
+const RECENT_HOURS = 2;
+
+/** "08:00 to 18:00" for a range; the last minute of an hour or of the day reads as the hour it leads to. */
+const clockSpan = ([start, end]: [DateTime, DateTime]) => {
+    const roundedEnd = end.plus({ minutes: 1 }).startOf('minute');
+    const endsOnTheHour = end.second === 59 && end.minute === 59;
+    const endText = !endsOnTheHour
+        ? end.toFormat(TIME_FORMAT_SHORT)
+        : roundedEnd.hasSame(start, 'day')
+          ? roundedEnd.toFormat(TIME_FORMAT_SHORT)
+          : '24:00';
+    return `${start.toFormat(TIME_FORMAT_SHORT)} to ${endText}`;
+};
 
 export const VisibleRange = memo(() => {
     const timerange = useStoreState((state) => state.timerange);
     const visibleTimerange = useStoreState((state) => state.visibleTimerange);
+    const timeItems = useStoreState((state) => state.timeItems);
+    const timerangeMode = useStoreState((state) => state.timerangeMode);
+    const liveView = useStoreState((state) => state.liveView);
+    const setLiveView = useStoreActions((actions) => actions.setLiveView);
+    const setVisibleTimerange = useStoreActions((actions) => actions.setVisibleTimerange);
     const setVisibleRange = useSetVisibleRange();
 
     // State for time inputs
@@ -67,6 +91,23 @@ export const VisibleRange = memo(() => {
         setVisibleRange([beginDate, beginDate.plus({ hours: 1 })], { pinsPosition: false });
     };
 
+    // "All day" means the hours with something in them: a day of office hours drawn across 24 leaves two thirds
+    // of the chart empty. Zooming out from there, or typing the times, still shows all 24.
+    const allItems: ITrackItem[] = Object.values(timeItems).flatMap((items) => items ?? []);
+    const wholeDay: [DateTime, DateTime] = [dayStart, dayEnd];
+    const recorded = isMultiDay ? null : getRecordedRange(allItems, wholeDay, DateTime.now());
+    const recordedIsWholeDay = !recorded || (recorded[0].hasSame(dayStart, 'minute') && recorded[1] >= dayEnd);
+
+    // The range the app opens with: the last two hours, moving with the clock.
+    const isToday = timerangeMode === TIMERANGE_MODE_TODAY;
+    const isFollowing = isToday && liveView;
+    const visibleHours = visibleTimerange[1].diff(visibleTimerange[0]).as('hours');
+    const showRecent = () => {
+        const now = DateTime.now();
+        setLiveView(true);
+        setVisibleTimerange(getCenteredTimerange(timerange, [now.minus({ hours: RECENT_HOURS }), now], now));
+    };
+
     const lastDayStart = timerange[1].startOf('day');
     const presets: Preset[] = isMultiDay
         ? [
@@ -84,7 +125,25 @@ export const VisibleRange = memo(() => {
               ]),
           ]
         : [
-              rangePreset('ALL', 'All day', '00:00 to 24:00', [dayStart, dayEnd], false),
+              ...(isToday
+                  ? [
+                        {
+                            id: 'RECENT',
+                            label: `Last ${RECENT_HOURS} hours`,
+                            hint: `The ${RECENT_HOURS} hours up to now, moving with the clock`,
+                            onClick: showRecent,
+                        },
+                    ]
+                  : []),
+              rangePreset(
+                  'ALL',
+                  'All day',
+                  recordedIsWholeDay
+                      ? '00:00 to 24:00'
+                      : `The hours with anything recorded, ${clockSpan(recorded)}. Zoom out for all 24.`,
+                  recorded ?? wholeDay,
+                  false,
+              ),
               rangePreset('AM', 'AM', '00:00 to 12:00', [dayStart, dayStart.set({ hour: 12 })]),
               rangePreset('PM', 'PM', '12:00 to 24:00', [dayStart.set({ hour: 12 }), dayEnd]),
               rangePreset('EVENING', 'Evening', '17:00 to 24:00', [dayStart.set({ hour: 17 }), dayEnd]),
@@ -97,11 +156,13 @@ export const VisibleRange = memo(() => {
           ];
 
     // The preset the visible range matches, if any.
-    const activePreset = presets.find(({ id, range }) =>
-        range
-            ? visibleTimerange[0].hasSame(range[0], 'minute') && visibleTimerange[1].hasSame(range[1], 'minute')
-            : id === 'HOUR' && Math.abs(visibleTimerange[1].diff(visibleTimerange[0]).as('hours') - 1) < 0.05,
-    )?.id;
+    const isHours = (hours: number) => Math.abs(visibleHours - hours) < 0.05;
+    const activePreset = presets.find(({ id, range }) => {
+        if (range) {
+            return visibleTimerange[0].hasSame(range[0], 'minute') && visibleTimerange[1].hasSame(range[1], 'minute');
+        }
+        return id === 'RECENT' ? isFollowing && isHours(RECENT_HOURS) : !isFollowing && isHours(1);
+    })?.id;
 
     // Apply the custom time range
     const updateCustomTimeRange = (newStartTime, newEndTime) => {
@@ -197,7 +258,7 @@ export const VisibleRange = memo(() => {
                 )}
                 <Input
                     type="time"
-                    width="6.5rem"
+                    width="5.75rem"
                     aria-label={isMultiDay ? `Visible range start, time on ${startDay}` : 'Visible range start'}
                     value={startTime}
                     aria-invalid={isInvertedRange || undefined}
@@ -213,7 +274,7 @@ export const VisibleRange = memo(() => {
                 )}
                 <Input
                     type="time"
-                    width="6.5rem"
+                    width="5.75rem"
                     aria-label={isMultiDay ? `Visible range end, time on ${endDay}` : 'Visible range end'}
                     value={endTime}
                     aria-invalid={isInvertedRange || undefined}
@@ -221,14 +282,14 @@ export const VisibleRange = memo(() => {
                 />
             </HStack>
             {/* In a narrow window the presets are one select, so the row and the status key share a line. */}
-            <Box display={{ base: 'block', lg: 'none' }}>
+            <Box css={{ [WIDE_ENOUGH_FOR_BUTTONS]: { display: 'none' } }}>
                 <NativeSelect
-                    w="6.75rem"
+                    w="8.25rem"
                     aria-label="Range preset"
                     value={activePreset ?? ''}
                     onChange={(event) => presets.find(({ id }) => id === event.target.value)?.onClick()}
                 >
-                    <option value="">Custom</option>
+                    {!activePreset && <option value="">Custom</option>}
                     {presets.map(({ id, label }) => (
                         <option key={id} value={id}>
                             {label}
@@ -236,11 +297,18 @@ export const VisibleRange = memo(() => {
                     ))}
                 </NativeSelect>
             </Box>
-            <ButtonGroup attached variant="outline" display={{ base: 'none', lg: 'inline-flex' }}>
+            <ButtonGroup
+                attached
+                variant="outline"
+                display="none"
+                css={{ [WIDE_ENOUGH_FOR_BUTTONS]: { display: 'inline-flex' } }}
+            >
                 {presets.map(({ id, label, hint, onClick }) => (
                     <Tooltip key={id} content={hint}>
                         <Button
                             onClick={onClick}
+                            // Six presets and the status key share one line at the default window width.
+                            px={2.5}
                             variant={activePreset === id ? 'subtle' : 'outline'}
                             aria-pressed={activePreset === id}
                             // The chosen option sits above its neighbours so its border is not covered.

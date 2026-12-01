@@ -40,7 +40,21 @@ const EDGE_HANDLE_MARGIN = CHART_PADDING.left + 12;
 // The same outline as the bar whose editor is open: one way of saying "this one" in the chart.
 const FOCUSED_STROKE = { light: '#1B1B24', dark: '#FFFFFF' };
 
-const taskCorner = ({ datum }: CallbackArgs) => (datum?.taskName === TrackItemType.LogTrackItem ? 6 : 0);
+const TASK_CORNER = 6;
+
+// A task bar only a few pixels long gets corners no larger than half its length; the full radius would draw a
+// pinched blob there.
+const taskCorner = ({ datum, scale }: CallbackArgs) => {
+    if (datum?.taskName !== TrackItemType.LogTrackItem) {
+        return 0;
+    }
+    const toPixels = typeof scale === 'object' && 'y' in scale ? scale.y : undefined;
+    if (typeof toPixels !== 'function' || datum._y === undefined || datum._y0 === undefined) {
+        return TASK_CORNER;
+    }
+    const length = Math.abs(Number(toPixels(datum._y)) - Number(toPixels(datum._y0)));
+    return Number.isFinite(length) ? Math.min(TASK_CORNER, length / 2) : TASK_CORNER;
+};
 
 // Bars of one app this close together read as one stretch of work.
 const RUN_GAP_MS = 2000;

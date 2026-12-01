@@ -4,7 +4,12 @@ import { IAppSetting } from '../@types/IAppSetting';
 import { ICategory, NewCategory } from '../@types/ICategory';
 import { ITimelineState } from '../@types/ITimelineState';
 import { ITrackItem, SelectedTrackItem } from '../@types/ITrackItem';
-import { getCenteredTimerange, getTodayTimerange, setDayFromTimerange } from '../components/Timeline/timeline.utils';
+import {
+    getCenteredTimerange,
+    getFollowingTimerange,
+    getTodayTimerange,
+    setDayFromTimerange,
+} from '../components/Timeline/timeline.utils';
 import { TrackItemType } from '../enum/TrackItemType';
 import { Logger } from '../logger';
 import {
@@ -211,13 +216,17 @@ const mainStore = createStore<StoreModel>({
         actions.setTimeItems(addToTimelineItems(timeItems, payload));
     }),
     bgSyncInterval: thunk(async (actions, _, { getState }) => {
-        const { isLoading, timerange, visibleTimerange, timerangeMode, lastRequestTime, liveView } = getState();
+        const { isLoading, timerange, visibleTimerange, timerangeMode, lastRequestTime, liveView, timeItems } =
+            getState();
         if (!isLoading) {
             if (timerangeMode === TIMERANGE_MODE_TODAY && liveView) {
                 actions.bgSync(lastRequestTime);
                 actions.setLastRequestTime(DateTime.now());
 
-                actions.setVisibleTimerange(getCenteredTimerange(timerange, visibleTimerange, lastRequestTime));
+                const allItems = Object.values(timeItems).flatMap((items) => items ?? []);
+                actions.setVisibleTimerange(
+                    getFollowingTimerange(timerange, visibleTimerange, lastRequestTime, allItems),
+                );
 
                 if (lastRequestTime.day !== timerange[1].day) {
                     Logger.debug('Day changed. Setting today as timerange.');

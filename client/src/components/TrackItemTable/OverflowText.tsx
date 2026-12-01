@@ -39,10 +39,10 @@ const markWords = (value: string, highlight?: string): ReactNode => {
     );
 };
 
-export const OverflowTextCell = ({ value, highlight, lines = 1 }: IProps) => {
+export const OverflowTextCell = ({ value, highlight, lines = 1, ...props }: IProps) => {
     return (
         <Tooltip content={value} disabled={!value}>
-            <Text lineClamp={lines} whiteSpace={lines > 1 ? 'normal' : undefined} minW={0}>
+            <Text lineClamp={lines} whiteSpace={lines > 1 ? 'normal' : undefined} minW={0} {...props}>
                 {markWords(value ?? '', highlight)}
             </Text>
         </Tooltip>

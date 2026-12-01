@@ -11,6 +11,7 @@ import { Box, Button, ButtonGroup, Flex, Input, InputGroup, Menu, Portal, Text }
 import { AiOutlineSearch } from 'react-icons/ai';
 import { useDebouncedCallback } from 'use-debounce';
 import { CardBox } from '../components/CardBox';
+import { Tooltip } from '../components/ui/tooltip';
 import { LoadingLine } from '../components/LoadingLine';
 import { TypeSelect } from '../components/TypeSelect';
 import { Logger } from '../logger';
@@ -224,12 +225,17 @@ export function SearchPage() {
                         <Button type="submit">Search</Button>
 
                         <Menu.Root>
-                            <Menu.Trigger asChild>
-                                <Button variant="outline">
-                                    Export
-                                    <ChevronDownIcon />
-                                </Button>
-                            </Menu.Trigger>
+                            {/* With nothing found there is nothing to export; the tooltip says so. */}
+                            <Tooltip content="No results to export" disabled={searchResult.total > 0}>
+                                <Box>
+                                    <Menu.Trigger asChild>
+                                        <Button variant="outline" disabled={searchResult.total === 0}>
+                                            Export
+                                            <ChevronDownIcon />
+                                        </Button>
+                                    </Menu.Trigger>
+                                </Box>
+                            </Tooltip>
                             <Portal>
                                 <Menu.Positioner>
                                     <Menu.Content>

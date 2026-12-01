@@ -1,7 +1,13 @@
 import { DateTime } from 'luxon';
 import { describe, expect, it } from 'vitest';
 import { ITrackItem } from '../../@types/ITrackItem';
-import { filterItems, getBarCluster, setDayFromTimerange } from './timeline.utils';
+import {
+    filterItems,
+    getBarCluster,
+    getFollowingTimerange,
+    getRecordedRange,
+    setDayFromTimerange,
+} from './timeline.utils';
 
 describe('Timeline utils', () => {
     it('filterItems in range items', () => {
@@ -180,5 +186,63 @@ describe('setDayFromTimerange', () => {
             '2025-10-23 00:00',
             '2025-10-23 23:59',
         ]);
+    });
+});
+
+describe('getRecordedRange', () => {
+    const day = DateTime.fromISO('2025-10-24T12:00:00');
+    const bounds = [day.startOf('day'), day.endOf('day')];
+    const at = (time: string) => DateTime.fromISO(`2025-10-24T${time}`).toMillis();
+    const clock = (range: DateTime[] | null) => range?.map((date) => date.toFormat('HH:mm:ss'));
+
+    it('runs from the first hour with an item to the end of the last one', () => {
+        const items = [
+            { beginDate: at('08:25:00'), endDate: at('12:10:00') },
+            { beginDate: at('13:00:00'), endDate: at('17:16:00') },
+        ];
+        expect(clock(getRecordedRange(items, bounds, day.plus({ days: 3 })))).toEqual(['08:00:00', '17:59:59']);
+    });
+
+    it('reaches the current time when the day is today', () => {
+        const items = [{ beginDate: at('08:25:00'), endDate: at('17:16:00') }];
+        const now = DateTime.fromISO('2025-10-24T19:05:00');
+        expect(clock(getRecordedRange(items, bounds, now))).toEqual(['08:00:00', '19:59:59']);
+    });
+
+    it('does not add an hour after an item that ends on the hour', () => {
+        const items = [{ beginDate: at('09:00:00'), endDate: at('11:00:00') }];
+        expect(clock(getRecordedRange(items, bounds, day.plus({ days: 3 })))).toEqual(['09:00:00', '10:59:59']);
+    });
+
+    it('stays inside the day for an item that began the evening before', () => {
+        const items = [{ beginDate: at('00:00:00') - 3_600_000, endDate: at('01:30:00') }];
+        expect(clock(getRecordedRange(items, bounds, day.plus({ days: 3 })))).toEqual(['00:00:00', '01:59:59']);
+    });
+
+    it('is null for a day with nothing in it', () => {
+        expect(getRecordedRange([], bounds, day)).toBeNull();
+    });
+});
+
+describe('getFollowingTimerange', () => {
+    const day = DateTime.fromISO('2025-10-24T12:00:00');
+    const bounds = [day.startOf('day'), day.endOf('day')];
+    const at = (time: string) => DateTime.fromISO(`2025-10-24T${time}`);
+    const items = [{ beginDate: at('08:25:00').toMillis(), endDate: at('17:16:00').toMillis() }];
+    const clock = (range: DateTime[]) => range.map((date) => date.toFormat('HH:mm:ss'));
+
+    it('leaves a range alone that shows the day from its first item up to now', () => {
+        const allDay = [at('08:00:00'), at('17:59:59.999')];
+        expect(getFollowingTimerange(bounds, allDay, at('17:40:00'), items)).toBe(allDay);
+    });
+
+    it('lets that range grow when the hour turns', () => {
+        const allDay = [at('08:00:00'), at('17:59:59.999')];
+        expect(clock(getFollowingTimerange(bounds, allDay, at('18:00:05'), items))).toEqual(['08:00:00', '18:59:59']);
+    });
+
+    it('moves a shorter range along with the current time', () => {
+        const twoHours = [at('15:40:00'), at('17:40:00')];
+        expect(clock(getFollowingTimerange(bounds, twoHours, at('17:40:00'), items))).toEqual(['15:52:00', '17:52:00']);
     });
 });

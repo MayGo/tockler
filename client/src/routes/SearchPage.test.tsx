@@ -141,9 +141,10 @@ describe('SearchPage Component', () => {
     it('exports items to CSV and JSON when export options are clicked', async () => {
         renderSearchPage();
 
-        // Click the export button to open the menu
-        const exportButton = screen.getByText('Export');
-        fireEvent.click(exportButton);
+        // Export is offered once there are results to export.
+        const findExportButton = () => screen.getByRole('button', { name: 'Export' });
+        await waitFor(() => expect(findExportButton()).toBeEnabled());
+        fireEvent.click(findExportButton());
 
         // Click CSV export option
         const csvExportOption = await screen.findByText('Export to CSV');
@@ -157,7 +158,7 @@ describe('SearchPage Component', () => {
         exportFromItems.mockClear();
 
         // Click the export button again to open the menu
-        fireEvent.click(exportButton);
+        fireEvent.click(findExportButton());
 
         // Click JSON export option
         const jsonExportOption = await screen.findByText('Export to JSON');
@@ -166,6 +167,15 @@ describe('SearchPage Component', () => {
         // Verify that exportFromItems was called with JSON format
         await waitFor(() => expect(exportFromItems).toHaveBeenCalledTimes(1));
         expect(exportFromItems.mock.calls[0][0].format).toBe('json');
+    });
+
+    it('does not offer export when nothing is found', async () => {
+        searchFromItems.mockResolvedValue({ ...mockData, data: [], total: 0, totalDuration: 0 });
+        renderSearchPage();
+        await waitFor(() => expect(searchFromItems).toHaveBeenCalledTimes(1));
+
+        expect(await screen.findByText('No results')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Export' })).toBeDisabled();
     });
 
     it('updates the task type when type selector changes', async () => {

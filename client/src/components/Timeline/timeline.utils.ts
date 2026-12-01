@@ -135,6 +135,46 @@ export const fitRangeInto = (bounds: DateTime[], range: DateTime[]): DateTime[] 
     return [start, end];
 };
 
+/**
+ * The hours of a day that have something in them: from the hour the first item starts in to the end of the hour
+ * the last one ends in. When the day is today the range reaches the current time. Null when nothing was recorded.
+ */
+export const getRecordedRange = (
+    items: Pick<ITrackItem, 'beginDate' | 'endDate'>[],
+    [dayStart, dayEnd]: DateTime[],
+    now: DateTime,
+): [DateTime, DateTime] | null => {
+    const first = _.minBy(items, 'beginDate');
+    const last = _.maxBy(items, 'endDate');
+    if (!first || !last || !dayStart || !dayEnd) {
+        return null;
+    }
+    const lastMs = now >= dayStart && now <= dayEnd ? Math.max(last.endDate, now.toMillis()) : last.endDate;
+    const start = DateTime.max(DateTime.fromMillis(first.beginDate).startOf('hour'), dayStart);
+    // One millisecond back, so an item ending on the hour does not add an empty hour.
+    const end = DateTime.min(DateTime.fromMillis(lastMs - 1).endOf('hour'), dayEnd);
+    return end > start ? [start, end] : null;
+};
+
+/**
+ * The visible range for the next moment of following the clock. A range that already shows the day from its first
+ * item up to now stays where it is, and only grows when the hour turns: moving it would push the start of the day
+ * out of view for nothing. Any other range keeps its length and moves along with the current time.
+ */
+export const getFollowingTimerange = (
+    timerange: DateTime[],
+    visibleTimerange: DateTime[],
+    now: DateTime,
+    items: Pick<ITrackItem, 'beginDate' | 'endDate'>[],
+): DateTime[] => {
+    const recorded = getRecordedRange(items, timerange, now);
+    const [start, end] = visibleTimerange;
+    if (recorded && start && end && start <= recorded[0] && end >= recorded[1].minus({ hours: 1 })) {
+        return end >= recorded[1] ? visibleTimerange : [start, recorded[1]];
+    }
+    return getCenteredTimerange(timerange, visibleTimerange, now);
+};
+
 /** A bar narrower than this on screen is hard to hit with a pointer. */
 export const SMALL_BAR_PX = 6;
 /** How far either side of a small bar its neighbours are gathered from. */

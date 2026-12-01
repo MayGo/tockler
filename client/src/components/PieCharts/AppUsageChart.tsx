@@ -1,6 +1,6 @@
 import { memo, ReactNode, useEffect, useMemo, useState } from 'react';
 
-import { Box, Button, ButtonGroup, Flex, Text } from '@chakra-ui/react';
+import { Box, Button, ButtonGroup, Flex, Text, VisuallyHidden } from '@chakra-ui/react';
 import { useNavigate } from 'react-router-dom';
 import { ITrackItem } from '../../@types/ITrackItem';
 import { TrackItemType } from '../../enum/TrackItemType';
@@ -132,9 +132,8 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
     if (compact) {
         return (
             <Flex alignItems="center" gap={3} flex="1" minW={0} overflow="hidden">
-                <Text fontWeight="semibold" whiteSpace="nowrap">
-                    App usage
-                </Text>
+                {/* The strip opens with its scope ("Visible range:"); the bar and app names say the rest. */}
+                <VisuallyHidden>App usage</VisuallyHidden>
                 {onlyUncategorized ? (
                     categoryPrompt
                 ) : rows.length === 0 ? (

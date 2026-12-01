@@ -75,6 +75,10 @@ export const DaySummary = () => {
                 css={{ [SHORT_WINDOW]: { paddingBlock: 'var(--chakra-spacing-1)' } }}
             >
                 <Flex alignItems="center" gap={5}>
+                    {/* The same wording as "Whole day:" in the header, so the two sets of figures are told apart. */}
+                    <Text fontWeight="medium" color="fg.muted" whiteSpace="nowrap" flexShrink={0} mr={-2}>
+                        Visible range:
+                    </Text>
                     <AppUsageChart compact />
                     {/* A rule and its padding keep the two summaries apart at any width. */}
                     <Flex

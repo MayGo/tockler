@@ -139,6 +139,7 @@ export const TimelineItemEdit = memo(() => {
     const changeAppName = (e) => {
         const { value }: { value: string } = e.target;
         Logger.debug('Changed app name:', value);
+        setNameMissing(false);
 
         setState((oldState) => {
             if (!oldState.trackItem) return oldState;
@@ -216,7 +217,18 @@ export const TimelineItemEdit = memo(() => {
     }, [openedKey]);
 
     const [isSaving, setIsSaving] = useState(false);
+    // Set by a press of the save button without a task name; typing a name clears it.
+    const [nameMissing, setNameMissing] = useState(false);
+    useEffect(() => {
+        setNameMissing(false);
+    }, [openedKey]);
     const saveBasedOnColorOptionHandler = async () => {
+        // The button stays enabled, like Send on the Support page: a press says what is missing.
+        if (!readOnly && !state.trackItem?.app.trim()) {
+            setNameMissing(true);
+            firstFieldRef.current?.focus();
+            return;
+        }
         setIsSaving(true);
         try {
             await saveTimelineItem();
@@ -317,7 +329,7 @@ export const TimelineItemEdit = memo(() => {
             ) : (
                 <>
                     <Flex gap={3} flexWrap="wrap" alignItems="flex-start">
-                        <Field.Root flex="1 1 11rem" required>
+                        <Field.Root flex="1 1 11rem" required invalid={nameMissing}>
                             <Field.Label>
                                 Task
                                 <Field.RequiredIndicator />
@@ -325,9 +337,10 @@ export const TimelineItemEdit = memo(() => {
                             <Input
                                 ref={firstFieldRef}
                                 value={trackItem.app}
-                                placeholder="For example, Client project"
+                                placeholder="e.g. Client project"
                                 onChange={changeAppName}
                             />
+                            <Field.ErrorText>Enter a task name.</Field.ErrorText>
                         </Field.Root>
                         <Field.Root flex="2 1 14rem">
                             <Field.Label>Description</Field.Label>
@@ -375,7 +388,7 @@ export const TimelineItemEdit = memo(() => {
                 </Button>
                 <Button
                     onClick={saveBasedOnColorOptionHandler}
-                    disabled={isInvalidRange || (readOnly && !colorChanged) || (isCreating && !trackItem.app.trim())}
+                    disabled={isInvalidRange || (readOnly && !colorChanged)}
                     loading={isSaving}
                 >
                     {isCreating ? 'Create task' : readOnly ? 'Save colour' : 'Save'}

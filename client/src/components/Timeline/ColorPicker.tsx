@@ -11,6 +11,8 @@ interface IProps {
     readOnly?: boolean;
     /** Only the swatch, without the hex value next to it. */
     compact?: boolean;
+    /** What the colour is for. A bare swatch shows it on hover; screen readers hear it first. */
+    label?: string;
 }
 
 const defaultColor = '#000000';
@@ -45,7 +47,7 @@ const swatchButtonStyle = {
     _focusVisible: { outline: '2px solid', outlineColor: 'brand.focusRing', outlineOffset: '2px' },
 } as const;
 
-export const ColorPicker = ({ color = defaultColor, onChange, compact = false }: IProps) => {
+export const ColorPicker = ({ color = defaultColor, onChange, compact = false, label = 'Colour' }: IProps) => {
     const { colorMode } = useColorMode();
     const [pickerColor, setPickerColor] = useColor(color || defaultColor);
 
@@ -66,7 +68,8 @@ export const ColorPicker = ({ color = defaultColor, onChange, compact = false }:
                         unstyled
                         css={swatchButtonStyle}
                         paddingRight={compact ? '3px' : undefined}
-                        aria-label={`Choose colour, currently ${pickerColor.hex}`}
+                        title={compact ? label : undefined}
+                        aria-label={`${label}: ${pickerColor.hex}. Choose another`}
                     >
                         <Box width="24px" height="24px" borderRadius="sm" background={pickerColor.hex} />
                         {!compact && pickerColor.hex.toUpperCase()}

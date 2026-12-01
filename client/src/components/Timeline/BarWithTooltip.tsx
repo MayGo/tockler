@@ -17,6 +17,8 @@ interface Anchor {
     x: number;
     top: number;
     bottom: number;
+    /** The lower edge of the chart the bar is in, time axis included. */
+    chartBottom: number;
 }
 
 interface HoveredBar {
@@ -25,21 +27,25 @@ interface HoveredBar {
 }
 
 const TOOLTIP_HALF_WIDTH = 150;
-// A tooltip needs about this much room over the bar: its own height under the app header.
-const TOOLTIP_ROOM_ABOVE = 170;
+// The tallest card: a name, two lines of title and two more lines.
+const TOOLTIP_HEIGHT = 112;
+// The card clears the chart's own padding under the time axis.
+const GAP_UNDER_CHART = 12;
 
 const BarTooltip = ({ anchor, content }: HoveredBar) => {
     // Keep the card inside the window when the pointer is near either edge.
     const left = Math.min(Math.max(anchor.x, TOOLTIP_HALF_WIDTH + 8), window.innerWidth - TOOLTIP_HALF_WIDTH - 8);
-    const placeBelow = anchor.top < TOOLTIP_ROOM_ABOVE;
+    // Under the whole chart: the three lanes, the time axis and the controls above stay readable while a bar is
+    // looked at. Only at the foot of the window, where there is no room, the card goes over the bar.
+    const underChart = anchor.chartBottom + GAP_UNDER_CHART;
+    const placeBelow = underChart + TOOLTIP_HEIGHT <= window.innerHeight;
 
     return createPortal(
         <Box
             role="tooltip"
             position="fixed"
             left={`${left}px`}
-            // Above the bar when there is room, so the time axis under the bars stays readable.
-            top={placeBelow ? `${anchor.bottom + 8}px` : `${anchor.top - 8}px`}
+            top={placeBelow ? `${underChart}px` : `${anchor.top - 8}px`}
             transform={placeBelow ? 'translate(-50%, 0)' : 'translate(-50%, -100%)'}
             maxW={`${TOOLTIP_HALF_WIDTH * 2}px`}
             minW="160px"
@@ -200,7 +206,12 @@ export const BarWithTooltip = ({
         const visibleLeft = Math.max(rect.left, 0);
         const visibleRight = Math.min(rect.right, window.innerWidth);
         onHoverChange({
-            anchor: { x: clientX ?? (visibleLeft + visibleRight) / 2, top: rect.top, bottom: rect.bottom },
+            anchor: {
+                x: clientX ?? (visibleLeft + visibleRight) / 2,
+                top: rect.top,
+                bottom: rect.bottom,
+                chartBottom: element.closest('svg')?.getBoundingClientRect().bottom ?? rect.bottom,
+            },
             content: getTooltipLabel(datum),
         });
     };
