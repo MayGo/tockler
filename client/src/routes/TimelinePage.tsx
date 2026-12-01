@@ -119,9 +119,10 @@ export function TimelinePage() {
                         // The opened filter of a narrow window gets the full width, with New task beside it.
                         css={{ '&:has([data-filter-open])': { flexBasis: '100%' } }}
                     >
-                        {/* An empty day has no titles to filter. New task stays: the controls are the same on every day. */}
+                        {/* An empty day has no titles to filter. New task stays, so the controls are the same on
+                            every day; the day's own message has the primary button then. */}
                         {!isEmptyDay && <TitleSearch />}
-                        <NewLogButton />
+                        <NewLogButton quiet={isEmptyDay} />
                     </Flex>
                 </Flex>
                 {/* Top to bottom: the whole day, then the part of it on show, then that part in detail. */}

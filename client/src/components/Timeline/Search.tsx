@@ -1,4 +1,4 @@
-import { Box, Button, HStack, IconButton } from '@chakra-ui/react';
+import { Box, Button, HStack, IconButton, Text } from '@chakra-ui/react';
 
 import { Switch } from '../ui/switch';
 import { toaster } from '../ui/toaster';
@@ -166,6 +166,19 @@ export const Search = memo(() => {
                         </Switch>
                     </Box>
                 </Tooltip>
+            )}
+            {/* The switch also goes off by itself, when a row is ticked or an item opened: the words say what
+                state the view is in, whoever changed it. */}
+            {showLiveViewButton && !liveView && (
+                <Text
+                    textStyle="xs"
+                    color="fg.muted"
+                    whiteSpace="nowrap"
+                    display={{ base: 'none', lg: 'block' }}
+                    role="status"
+                >
+                    View held still
+                </Text>
             )}
         </HStack>
     );

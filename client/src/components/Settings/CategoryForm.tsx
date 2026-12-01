@@ -1,5 +1,5 @@
 import { Box, Button, Field, HStack, Input, Table, Text, VisuallyHidden } from '@chakra-ui/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ICategory } from '../../@types/ICategory';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { ConfirmDeleteButton } from '../ConfirmDeleteButton';
@@ -27,6 +27,8 @@ export const CategoryForm = () => {
     const [newCategory, setNewCategory] = useState(EMPTY_CATEGORY);
     const [editingCategory, setEditingCategory] = useState<ICategory | null>(null);
     const [isCreating, setIsCreating] = useState(false);
+    const [nameMissing, setNameMissing] = useState(false);
+    const newNameRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         fetchCategories().catch((error) => showErrorToast('Could not load categories', error));
@@ -41,7 +43,10 @@ export const CategoryForm = () => {
 
     const handleCreate = async () => {
         const name = newCategory.name.trim();
+        // The button stays enabled, like the other forms: a press says what is missing.
         if (!name) {
+            setNameMissing(true);
+            newNameRef.current?.focus();
             return;
         }
         setIsCreating(true);
@@ -200,13 +205,18 @@ export const CategoryForm = () => {
                             void handleCreate();
                         }}
                     >
-                        <Field.Root flex="1">
+                        <Field.Root flex="1" invalid={nameMissing}>
                             <Field.Label>New category</Field.Label>
                             <Input
+                                ref={newNameRef}
                                 value={newCategory.name}
-                                onChange={(e) => setNewCategory({ ...newCategory, name: e.target.value })}
+                                onChange={(e) => {
+                                    setNameMissing(false);
+                                    setNewCategory({ ...newCategory, name: e.target.value });
+                                }}
                                 placeholder="Category name"
                             />
+                            <Field.ErrorText>Enter a name for the category.</Field.ErrorText>
                         </Field.Root>
                         <Field.Root width="auto">
                             <Field.Label>Colour</Field.Label>
@@ -215,7 +225,7 @@ export const CategoryForm = () => {
                                 onChange={(color: string) => setNewCategory({ ...newCategory, color })}
                             />
                         </Field.Root>
-                        <Button type="submit" flexShrink={0} loading={isCreating} disabled={!newCategory.name.trim()}>
+                        <Button type="submit" variant="outline" flexShrink={0} loading={isCreating}>
                             Add category
                         </Button>
                     </form>

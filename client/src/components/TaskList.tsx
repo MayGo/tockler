@@ -46,7 +46,7 @@ export const TaskList = () => {
         return (
             <Text color="fg.muted">
                 {keyword
-                    ? 'No matching task descriptions in this range.'
+                    ? 'No matching titles in this range.'
                     : 'No tasks in the visible range. Use “New task” to log time against one.'}
             </Text>
         );

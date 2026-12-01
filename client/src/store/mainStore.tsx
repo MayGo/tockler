@@ -31,11 +31,15 @@ const defaultTimerange = getTodayTimerange();
 // Try to load saved visible range from localStorage, fall back to default if not found
 const savedVisibleTimerange = loadVisibleRange();
 
-// The app opens on the last two hours. One reading of the clock, so the range is two hours to the millisecond.
+// The app opens following the clock, on the last two hours or on the length of range it was left with. One
+// reading of the clock, so the range has that length to the millisecond. A saved range's position is not
+// restored: it would show an old part of the day for the moments before following catches up.
 const launchTime = DateTime.now();
-const defaultVisibleTimerange =
-    savedVisibleTimerange ||
-    getCenteredTimerange(defaultTimerange, [launchTime.minus({ hours: 2 }), launchTime], launchTime);
+const defaultVisibleTimerange = getCenteredTimerange(
+    defaultTimerange,
+    savedVisibleTimerange ?? [launchTime.minus({ hours: 2 }), launchTime],
+    launchTime,
+);
 
 export const TIMERANGE_MODE_TODAY = 'TODAY';
 

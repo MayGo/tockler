@@ -228,15 +228,22 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
                     <Box
                         as="ul"
                         mt={3}
-                        display="grid"
-                        // Wide enough for a name such as “Visual Studio Code” beside an hours-long duration.
-                        gridTemplateColumns="repeat(auto-fill, minmax(19.5rem, 1fr))"
-                        columnGap={6}
-                        rowGap={1}
+                        // Columns that fill top to bottom, so each reads down in order of time. Wide enough for
+                        // a name such as “Visual Studio Code” beside an hours-long duration.
+                        css={{ columnWidth: '19.5rem', columnGap: 'var(--chakra-spacing-6)' }}
                         listStyleType="none"
                     >
                         {legendRows.map((row) => (
-                            <Flex as="li" key={row.name} alignItems="center" gap={2} minW={0} h={6}>
+                            <Flex
+                                as="li"
+                                key={row.name}
+                                alignItems="center"
+                                gap={2}
+                                minW={0}
+                                h={6}
+                                mb={1}
+                                breakInside="avoid"
+                            >
                                 <Box w="10px" h="10px" borderRadius="2px" bg={row.color} flexShrink={0} aria-hidden />
                                 {viewMode === 'app' && <AppIcon app={row.name} />}
                                 <Text flex="1" minW={0} truncate title={row.name}>

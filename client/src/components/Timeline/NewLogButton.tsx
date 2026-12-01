@@ -31,7 +31,8 @@ export const useCreateNewTask = () => {
                 .map((item) => item.endDate)
                 .filter((taskEnd) => taskEnd > visibleBegin && taskEnd < end - 60_000),
         );
-        const begin = Math.max(visibleBegin, lastTaskEnd);
+        // On a whole second, so the times in the form and the duration under them add up.
+        const begin = Math.ceil(Math.max(visibleBegin, lastTaskEnd) / 1000) * 1000;
         setSelectedTimelineItem({
             app: '',
             title: '',
@@ -46,12 +47,13 @@ export const useCreateNewTask = () => {
     return createNewItem;
 };
 
-export const NewLogButton = memo(() => {
+/** `quiet` draws it as a secondary button, for a page whose own message carries the primary action. */
+export const NewLogButton = memo(({ quiet = false }: { quiet?: boolean }) => {
     const createNewItem = useCreateNewTask();
 
     return (
         <Tooltip content="Log a task. It starts out covering the time since the last task in the visible range.">
-            <Button onClick={createNewItem}>
+            <Button onClick={createNewItem} variant={quiet ? 'outline' : 'solid'}>
                 <AiOutlinePlus />
                 New task
             </Button>

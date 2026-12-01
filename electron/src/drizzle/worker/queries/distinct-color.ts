@@ -1,25 +1,26 @@
 /**
  * Default colours for newly seen apps, in the order they are handed out. A random colour often lands next to one
  * already in use, and then two apps look the same in the timeline. Violet, magenta and pink are left out: new
- * tasks start in those. Pure green, amber and red are left out as well, because they mean online, idle and
- * offline. None is very dark or very pale, so each shows on the light and on the dark theme.
+ * tasks start in those. The first ten have no green in them, because green means online in the lane above the
+ * apps; the greens come last, for people with more apps than that. None is very dark or very pale, so each shows
+ * on the light and on the dark theme.
  */
 export const APP_COLORS = [
     '#3c8dd9',
     '#e0a93f',
     '#ef6f53',
-    '#4fb286',
+    '#22a1a8',
     '#8a8f98',
     '#7fc4de',
     '#a9744f',
+    '#b5503c',
+    '#cdb27c',
+    '#566a8c',
+    '#4fb286',
     '#9aa13c',
     '#3d8a78',
     '#6b7a3f',
-    '#cdb27c',
-    '#b5503c',
     '#b9b07a',
-    '#2a9db5',
-    '#5f7fb0',
     '#c98a6b',
 ];
 

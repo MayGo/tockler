@@ -1,7 +1,7 @@
 import { Box, Text } from '@chakra-ui/react';
 import { ReactNode, useCallback, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Bar, VictoryPortal } from 'victory';
+import { Bar } from 'victory';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { AppIcon } from '../AppIcon';
 
@@ -146,6 +146,11 @@ interface PropsI {
     isDimmed?: (datum: any) => boolean;
     /** The bar Tab lands on; the arrow keys reach the others. */
     isTabStop?: (datum: any) => boolean;
+    /**
+     * A chart draws its bars in one pass and their labels in a second one, so a label that runs across several
+     * bars of one app is not cut by the next bar. Without it a bar draws both.
+     */
+    draws?: 'bar' | 'label';
     x?: number;
     y?: number;
     scale?: any;
@@ -199,6 +204,7 @@ export const BarWithTooltip = ({
     getAriaLabel,
     isTabStop: isTabStopFn,
     isDimmed,
+    draws,
     x = 0,
     y = 0,
     ...rest
@@ -276,43 +282,43 @@ export const BarWithTooltip = ({
             : text.length > LONG_NAME && characters >= LONG_NAME_SHOWN;
         if (text.length <= characters || fitsCutShort) {
             const shown = text.length > characters ? `${text.slice(0, characters - 1)}…` : text;
-            // Drawn over all the bars: a label that runs across several bars of one app is not cut by the next bar.
             label = (
-                <VictoryPortal>
-                    <text
-                        x={left + LABEL_PADDING}
-                        y={y}
-                        dy="0.35em"
-                        // As a style: the page's font size would win over the SVG attribute.
-                        style={{
-                            fontSize: LABEL_FONT_SIZE,
-                            fontWeight: 500,
-                            // A halo in the bar's colour: lines between neighbouring bars pass behind the text.
-                            ...(isDimmed?.(datum)
-                                ? {}
-                                : {
-                                      paintOrder: 'stroke',
-                                      stroke: datum.color,
-                                      strokeWidth: 3,
-                                      strokeLinejoin: 'round',
-                                  }),
-                        }}
-                        fill={isDimmed?.(datum) ? 'var(--chakra-colors-fg)' : readableOn(datum.color)}
-                        fillOpacity={isDimmed?.(datum) ? 0.55 : 1}
-                        pointerEvents="none"
-                        aria-hidden
-                    >
-                        {shown}
-                    </text>
-                </VictoryPortal>
+                <text
+                    x={left + LABEL_PADDING}
+                    y={y}
+                    dy="0.35em"
+                    // As a style: the page's font size would win over the SVG attribute.
+                    style={{
+                        fontSize: LABEL_FONT_SIZE,
+                        fontWeight: 500,
+                        // A halo in the bar's colour: lines between neighbouring bars pass behind the text.
+                        ...(isDimmed?.(datum)
+                            ? {}
+                            : {
+                                  paintOrder: 'stroke',
+                                  stroke: datum.color,
+                                  strokeWidth: 3,
+                                  strokeLinejoin: 'round',
+                              }),
+                    }}
+                    fill={isDimmed?.(datum) ? 'var(--chakra-colors-fg)' : readableOn(datum.color)}
+                    fillOpacity={isDimmed?.(datum) ? 0.55 : 1}
+                    pointerEvents="none"
+                    aria-hidden
+                >
+                    {shown}
+                </text>
             );
         }
     }
 
+    if (draws === 'label') {
+        return label;
+    }
     return (
         <>
             <Bar datum={datum} index={index} x={x} y={y} {...rest} {...keyboardProps} events={events} />
-            {label}
+            {draws === 'bar' ? null : label}
         </>
     );
 };

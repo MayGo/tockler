@@ -164,10 +164,14 @@ export const SettingsForm = () => {
                         <AppVersion />
                     </Box>
                 </Box>
-                <VStack gap={8} alignItems="stretch" flex="1" minW={0} maxW="48rem" pb={12}>
-                    <Text color="fg.muted" px={1} mb={-4} lineHeight="1.75rem">
-                        Changes are saved as you make them.
-                    </Text>
+                <VStack gap={8} alignItems="stretch" flex="1" minW={0} pb={12}>
+                    {/* The page's name, with what a visitor most needs to know about it under it. */}
+                    <Box px={1} mb={-3}>
+                        <Text as="h1" textStyle="lg" fontWeight="semibold">
+                            Settings
+                        </Text>
+                        <Text color="fg.muted">Changes are saved as you make them.</Text>
+                    </Box>
                     <AppForm />
                     <WorkForm />
                     <DataForm />

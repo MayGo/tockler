@@ -124,6 +124,33 @@ const NowLine = ({ scale, now, top = 0, bottom = 80 }: { scale?: any; now: numbe
     );
 };
 
+// The App lane's centre and the room around its bars, in the chart's own units.
+const APP_LANE_CENTRE = 70;
+const BAND_MARGIN = 3;
+
+/** An outline round the stretch of the App lane whose items are listed under the chart. */
+const ClusterBand = ({ scale, from, to }: { scale?: any; from: number; to: number }) => {
+    const left = scale?.y?.(from);
+    const right = scale?.y?.(to);
+    if (typeof left !== 'number' || typeof right !== 'number' || Number.isNaN(left) || Number.isNaN(right)) {
+        return null;
+    }
+    return (
+        <rect
+            x={left - BAND_MARGIN}
+            y={APP_LANE_CENTRE - BAR_WIDTH / 2 - BAND_MARGIN}
+            width={Math.max(right - left, 2) + BAND_MARGIN * 2}
+            height={BAR_WIDTH + BAND_MARGIN * 2}
+            rx={3}
+            fill="none"
+            stroke="var(--chakra-colors-brand-solid)"
+            strokeWidth={2}
+            pointerEvents="none"
+            aria-hidden
+        />
+    );
+};
+
 const EMPTY_ARRAY: ITrackItem[] = [];
 
 interface MainTimelineChartProps {
@@ -147,6 +174,12 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
     const focusedItemId = useStoreState((state) => state.focusedItemId);
     const setSelectedTimelineItem = useStoreActions((actions) => actions.setSelectedTimelineItem);
     const setBarCluster = useStoreActions((actions) => actions.setBarCluster);
+    // While the list of small bars is open, the chart shows which stretch it is about.
+    const barCluster = useStoreState((state) => state.barCluster);
+    const isClusterListOpen = !!barCluster && barCluster.length > 0 && !selectedTimelineItem;
+    const clusterSpan: [number, number] | null = isClusterListOpen
+        ? [Math.min(...barCluster.map((item) => item.beginDate)), Math.max(...barCluster.map((item) => item.endDate))]
+        : null;
 
     const handleSelectionChanged = (item, clientX?: number) => {
         if (!item) {
@@ -350,6 +383,34 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                     horizontal={true}
                     dataComponent={
                         <BarWithTooltip
+                            draws="bar"
+                            getTooltipLabel={getTooltipLabel}
+                            getBarLabel={getBarLabel}
+                            getLabelSpan={(d) => labelSpans.get(spanKey(d))}
+                            getAriaLabel={getAriaLabel}
+                            isDimmed={(d) => !!keyword && !matchesTitleKeyword(d, keyword)}
+                            // Victory hands the bars copies of the items, so compare by identity fields.
+                            isTabStop={(d) => d.id === tabStop?.id && d.taskName === tabStop?.taskName}
+                            onHoverChange={onHoverChange}
+                            onClickBarItem={handleSelectionChanged}
+                        />
+                    }
+                />
+                {/* The same bars again for their labels only: drawn last, so no bar covers a label. */}
+                <VictoryBar
+                    style={barStyle(chartTheme.isDark, keyword, selectedTimelineItem, focusedItemId)}
+                    x={getTrackItemOrderFn}
+                    // Bars stop at the edges of the visible range, so the plot shows the same span as the table.
+                    y={(d) => Math.max(d.beginDate, rangeStart.toMillis())}
+                    y0={(d) => Math.min(d.endDate, rangeEnd.toMillis())}
+                    data={timelineData.filter(inView)}
+                    barWidth={laneWidth}
+                    // Tasks are rounded and recorded items square, so the lanes differ by more than colour.
+                    cornerRadius={{ top: taskCorner, bottom: taskCorner }}
+                    horizontal={true}
+                    dataComponent={
+                        <BarWithTooltip
+                            draws="label"
                             getTooltipLabel={getTooltipLabel}
                             getBarLabel={getBarLabel}
                             getLabelSpan={(d) => labelSpans.get(spanKey(d))}
@@ -363,6 +424,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                     }
                 />
                 {showsNow && <NowLine now={nowMs} top={-2} bottom={82} />}
+                {clusterSpan && <ClusterBand from={clusterSpan[0]} to={clusterSpan[1]} />}
                 <VictoryAxis
                     tickValues={[3]}
                     tickFormat={['']}

@@ -101,7 +101,8 @@ export function DayBox({
                               minW: 6,
                               h: 6,
                               px: 1.5,
-                              mx: -1.5,
+                              // In a narrow window the cell's padding is small; the badge stays inside it.
+                              mx: { base: -0.5, lg: -1.5 },
                               borderRadius: 'full',
                               bg: 'brand.solid',
                               color: 'white',

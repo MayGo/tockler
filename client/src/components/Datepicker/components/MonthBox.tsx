@@ -101,7 +101,7 @@ export function MonthBox({
                               alignItems: 'center',
                               h: 6,
                               px: 2,
-                              mx: -2,
+                              mx: { base: -0.5, lg: -2 },
                               borderRadius: 'full',
                               bg: 'brand.solid',
                               color: 'white',
