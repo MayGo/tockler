@@ -30,10 +30,13 @@ export const aggregateappItems = (items) => {
     );
 };
 
+/** The day of `from` at the time of day of `to`, to the millisecond: a range carried to another day keeps its length. */
 export const copyTime = (from: DateTime, to: DateTime): DateTime =>
     DateTime.fromJSDate(from.toJSDate()).set({
         hour: to.hour,
         minute: to.minute,
+        second: to.second,
+        millisecond: to.millisecond,
     });
 
 /**
@@ -61,8 +64,8 @@ export const getCenteredTimerange = (
     middleTime: DateTime,
 ): DateTime[] => {
     const timeBetweenMs = visibleTimerange[1].diff(visibleTimerange[0]).milliseconds;
-    // A tenth of the range stays ahead of now: enough to see the current item grow, without a wide empty strip.
-    const middlePoint = timeBetweenMs / 10;
+    // The range ends at the given time: "the last two hours" is two hours up to now, with no empty strip after it.
+    const middlePoint = 0;
 
     let beginDate = middleTime.minus({ milliseconds: timeBetweenMs - middlePoint });
     let endDate = middleTime.plus({ milliseconds: middlePoint });

@@ -1,7 +1,8 @@
 import { Box, Text } from '@chakra-ui/react';
 import { ReactNode, useCallback, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Bar } from 'victory';
+import { Bar, VictoryPortal } from 'victory';
+import { TrackItemType } from '../../enum/TrackItemType';
 import { AppIcon } from '../AppIcon';
 
 export interface BarTooltipContent {
@@ -124,6 +125,7 @@ const LABEL_PADDING = 6;
 const CHARACTER_WIDTH = 6.9;
 const LONG_NAME = 16;
 const LONG_NAME_SHOWN = 12;
+const TASK_NAME_SHOWN = 5;
 
 interface PropsI {
     datum?: any;
@@ -265,31 +267,44 @@ export const BarWithTooltip = ({
         const right = Math.min(rest.scale.y(spanEnd), plotRight);
         const available = right - left - LABEL_PADDING * 2;
         const characters = Math.floor(available / CHARACTER_WIDTH);
-        // The whole name, or nothing: a stub such as "Goo…" says less than the colour does. Only a long name
-        // with room for most of it is cut short.
-        if (text.length <= characters || (text.length > LONG_NAME && characters >= LONG_NAME_SHOWN)) {
+        // An app's whole name, or nothing: a stub such as "Goo…" says less than the colour and the icon do. Only a
+        // long name with room for most of it is cut short. A task has no icon and few bars, so its name shows
+        // as soon as a handful of letters fit.
+        const isTask = datum.taskName === TrackItemType.LogTrackItem;
+        const fitsCutShort = isTask
+            ? characters >= TASK_NAME_SHOWN
+            : text.length > LONG_NAME && characters >= LONG_NAME_SHOWN;
+        if (text.length <= characters || fitsCutShort) {
             const shown = text.length > characters ? `${text.slice(0, characters - 1)}…` : text;
+            // Drawn over all the bars: a label that runs across several bars of one app is not cut by the next bar.
             label = (
-                <text
-                    x={left + LABEL_PADDING}
-                    y={y}
-                    dy="0.35em"
-                    // As a style: the page's font size would win over the SVG attribute.
-                    style={{
-                        fontSize: LABEL_FONT_SIZE,
-                        fontWeight: 500,
-                        // A halo in the bar's colour: lines between neighbouring bars pass behind the text.
-                        ...(isDimmed?.(datum)
-                            ? {}
-                            : { paintOrder: 'stroke', stroke: datum.color, strokeWidth: 3, strokeLinejoin: 'round' }),
-                    }}
-                    fill={isDimmed?.(datum) ? 'var(--chakra-colors-fg)' : readableOn(datum.color)}
-                    fillOpacity={isDimmed?.(datum) ? 0.55 : 1}
-                    pointerEvents="none"
-                    aria-hidden
-                >
-                    {shown}
-                </text>
+                <VictoryPortal>
+                    <text
+                        x={left + LABEL_PADDING}
+                        y={y}
+                        dy="0.35em"
+                        // As a style: the page's font size would win over the SVG attribute.
+                        style={{
+                            fontSize: LABEL_FONT_SIZE,
+                            fontWeight: 500,
+                            // A halo in the bar's colour: lines between neighbouring bars pass behind the text.
+                            ...(isDimmed?.(datum)
+                                ? {}
+                                : {
+                                      paintOrder: 'stroke',
+                                      stroke: datum.color,
+                                      strokeWidth: 3,
+                                      strokeLinejoin: 'round',
+                                  }),
+                        }}
+                        fill={isDimmed?.(datum) ? 'var(--chakra-colors-fg)' : readableOn(datum.color)}
+                        fillOpacity={isDimmed?.(datum) ? 0.55 : 1}
+                        pointerEvents="none"
+                        aria-hidden
+                    >
+                        {shown}
+                    </text>
+                </VictoryPortal>
             );
         }
     }

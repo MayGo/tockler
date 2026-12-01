@@ -16,7 +16,8 @@ export const Metric = ({ title, value, detail }: MetricProps) => (
         <Text
             as="dd"
             m={0}
-            textStyle={{ base: 'sm', lg: 'lg' }}
+            // A step under the page's heading, so the date stays the one headline of the row.
+            textStyle={{ base: 'sm', lg: 'md' }}
             lineHeight="1.5rem"
             fontWeight="semibold"
             fontVariantNumeric="tabular-nums"

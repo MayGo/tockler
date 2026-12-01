@@ -77,7 +77,7 @@ export const DaySummary = () => {
                 <Flex alignItems="center" gap={5}>
                     {/* The same wording as "Whole day:" in the header, so the two sets of figures are told apart. */}
                     <Text fontWeight="medium" color="fg.muted" whiteSpace="nowrap" flexShrink={0} mr={-2}>
-                        Visible range:
+                        Visible range
                     </Text>
                     <AppUsageChart compact />
                     {/* A rule and its padding keep the two summaries apart at any width. */}

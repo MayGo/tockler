@@ -242,7 +242,7 @@ describe('getFollowingTimerange', () => {
     });
 
     it('moves a shorter range along with the current time', () => {
-        const twoHours = [at('15:40:00'), at('17:40:00')];
-        expect(clock(getFollowingTimerange(bounds, twoHours, at('17:40:00'), items))).toEqual(['15:52:00', '17:52:00']);
+        const twoHours = [at('15:10:00'), at('17:10:00')];
+        expect(clock(getFollowingTimerange(bounds, twoHours, at('17:40:00'), items))).toEqual(['15:40:00', '17:40:00']);
     });
 });

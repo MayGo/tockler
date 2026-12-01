@@ -1,7 +1,7 @@
 import { Box, Button, chakra, Flex, Text } from '@chakra-ui/react';
 import { DateTime } from 'luxon';
 import { memo, useEffect, useRef } from 'react';
-import { LuZoomIn } from 'react-icons/lu';
+import { LuChevronRight, LuZoomIn } from 'react-icons/lu';
 import { ITrackItem } from '../../@types/ITrackItem';
 import { COLORS, displayColor, TIME_FORMAT } from '../../constants';
 import { TrackItemType } from '../../enum/TrackItemType';
@@ -399,6 +399,10 @@ export const BarClusterPanel = () => {
                             >
                                 {formatDurationInternal(item.endDate - item.beginDate)}
                             </Text>
+                            {/* Each row opens its item, and looks like it does. */}
+                            <Box color="fg.muted" flexShrink={0} display="inline-flex" aria-hidden>
+                                <LuChevronRight />
+                            </Box>
                         </chakra.button>
                     </Box>
                 ))}

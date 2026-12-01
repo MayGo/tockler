@@ -1,10 +1,5 @@
-import {
-    AiOutlineAreaChart,
-    AiOutlineBars,
-    AiOutlineQuestionCircle,
-    AiOutlineSearch,
-    AiOutlineSetting,
-} from 'react-icons/ai';
+import { AiOutlineAreaChart, AiOutlineQuestionCircle, AiOutlineSearch, AiOutlineSetting } from 'react-icons/ai';
+import { LuChartGantt } from 'react-icons/lu';
 
 import { Flex } from '@chakra-ui/react';
 import { Link as RouterLink } from 'react-router-dom';
@@ -13,7 +8,7 @@ import { Header } from '../Header/Header';
 import { MenuItem } from '../Header/MenuItem';
 
 export const NAV_ITEMS = [
-    { to: '/app/timeline', title: 'Timeline', icon: <AiOutlineBars aria-hidden /> },
+    { to: '/app/timeline', title: 'Timeline', icon: <LuChartGantt aria-hidden /> },
     { to: '/app/summary', title: 'Summary', icon: <AiOutlineAreaChart aria-hidden /> },
     { to: '/app/search', title: 'Search', icon: <AiOutlineSearch aria-hidden /> },
     { to: '/app/settings', title: 'Settings', icon: <AiOutlineSetting aria-hidden /> },

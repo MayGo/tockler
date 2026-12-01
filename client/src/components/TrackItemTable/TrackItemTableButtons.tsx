@@ -4,6 +4,7 @@ import { Logger } from '../../logger';
 import { deleteByIds } from '../../services/trackItem.api';
 import { useStoreActions } from '../../store/easyPeasy';
 import { ConfirmDeleteButton } from '../ConfirmDeleteButton';
+import { DeleteSummary } from './DeleteSummary';
 import { defaultSorting } from './ItemsTable.utils';
 import { pluralizeItems, TableButtonsProps } from './TrackItemTable.utils';
 
@@ -46,7 +47,7 @@ export const TrackItemTableButtons: React.FC<Props> = (props) => {
             {hasSelected && (
                 <ConfirmDeleteButton
                     title={`Delete ${pluralizeItems(selectedCount)}?`}
-                    description="The selected items are removed from the timeline for good. This cannot be undone."
+                    description={<DeleteSummary items={selectedFlatRows.map(({ original }) => original)} />}
                     onConfirm={deleteSelectedItems}
                 >
                     Delete

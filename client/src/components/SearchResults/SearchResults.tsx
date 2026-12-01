@@ -62,7 +62,7 @@ const ActionCell = ({ cell }) => {
                     [SHORT_WINDOW]: { height: '1.5rem', minWidth: '1.5rem' },
                 }}
                 // The title sets one row's button apart from the next for screen readers.
-                aria-label={`Show on timeline: ${title || 'no title'}`}
+                aria-label={`Show on timeline: ${title || 'no title'}, ${DateTime.fromMillis(beginDate).toFormat('d MMM, HH:mm:ss')}`}
                 onClick={() => goToTimelinePage({ id, beginDate, endDate, title })}
             >
                 <LuCalendarClock />

@@ -87,10 +87,27 @@ export function MonthBox({
             disabled={disabledDate}
             aria-current={isToday ? 'date' : undefined}
             data-future={isFuture || undefined}
+            boxShadow={isToday ? 'inset 0 0 0 2px var(--chakra-colors-brand-solid)' : undefined}
         >
             <Box px={{ base: 2, lg: 3 }} pt={2}>
                 {srPrefix && <VisuallyHidden>{srPrefix} </VisuallyHidden>}
-                <Text as="span" fontWeight="semibold" color={isToday ? 'brand.fg' : undefined}>
+                {/* The current month carries the same filled badge as today's cell in the month view. */}
+                <Text
+                    as="span"
+                    fontWeight="semibold"
+                    {...(isToday
+                        ? {
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              h: 6,
+                              px: 2,
+                              mx: -2,
+                              borderRadius: 'full',
+                              bg: 'brand.solid',
+                              color: 'white',
+                          }
+                        : {})}
+                >
                     {month}
                 </Text>
             </Box>

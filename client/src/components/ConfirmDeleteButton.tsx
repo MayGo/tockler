@@ -53,7 +53,10 @@ export function ConfirmDeleteButton({
                                 </Dialog.Title>
                             </Dialog.Header>
                             <Dialog.Body>
-                                <Dialog.Description>{description}</Dialog.Description>
+                                {/* A block: the description can name the items in a list. */}
+                                <Dialog.Description asChild>
+                                    <div>{description}</div>
+                                </Dialog.Description>
                             </Dialog.Body>
                             <Dialog.Footer>
                                 <Button variant="outline" ref={cancelRef} onClick={onClose}>

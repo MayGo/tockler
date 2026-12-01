@@ -3,10 +3,10 @@ export const BRAND_COLOR = '#8363FF';
 // The darker step used for filled controls, where white text has to stay readable.
 export const MAIN_THEME_COLOR = '#6A47E6';
 
-// Colours for new tasks: the logo's violet and its neighbours, readable on both themes. Apps get their default
-// colours from the rest of the wheel (see distinct-color.ts in the main process), so a task never looks like an
-// app. Green, amber and red mean online, idle and offline in the Status lane.
-const TASK_COLORS = ['#7a5cff', '#c2569b', '#4b3f8f', '#c9b8f5', '#6e2f5e', '#e58fa5', '#9a6fd0'];
+// Colours for new tasks: the logo's violet and its neighbours. Apps get their default colours from the rest of
+// the wheel (see distinct-color.ts in the main process), so a task never looks like an app. Green, amber and red
+// mean online, idle and offline in the Status lane. None is very dark or very pale, so each shows on both themes.
+const TASK_COLORS = ['#7a5cff', '#c2569b', '#8d4fb0', '#c58fe0', '#5b6ee1', '#e0708a'];
 
 /**
  * A colour to start a new task with: the first of the set that no task in `inUse` has, so two tasks in one view

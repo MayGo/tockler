@@ -31,13 +31,11 @@ const defaultTimerange = getTodayTimerange();
 // Try to load saved visible range from localStorage, fall back to default if not found
 const savedVisibleTimerange = loadVisibleRange();
 
+// The app opens on the last two hours. One reading of the clock, so the range is two hours to the millisecond.
+const launchTime = DateTime.now();
 const defaultVisibleTimerange =
     savedVisibleTimerange ||
-    getCenteredTimerange(
-        defaultTimerange,
-        [DateTime.now().minus({ hours: 1 }), DateTime.now().plus({ hours: 1 })],
-        DateTime.now(),
-    );
+    getCenteredTimerange(defaultTimerange, [launchTime.minus({ hours: 2 }), launchTime], launchTime);
 
 export const TIMERANGE_MODE_TODAY = 'TODAY';
 

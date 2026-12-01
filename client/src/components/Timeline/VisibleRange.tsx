@@ -25,6 +25,21 @@ interface Preset {
 }
 
 const DAY_FORMAT = 'ccc d LLL';
+// Presets offered in the "More" select of a wide window.
+const MORE_PRESETS = new Set(['AM', 'PM', 'EVENING', 'HOUR']);
+// One outline around a row of options, like the other switches between views.
+const JOINED = {
+    '& > button': { borderRadius: 0 },
+    '& > button:first-of-type': {
+        borderStartStartRadius: 'var(--chakra-radii-md)',
+        borderEndStartRadius: 'var(--chakra-radii-md)',
+    },
+    '& > button:last-of-type': {
+        borderStartEndRadius: 'var(--chakra-radii-md)',
+        borderEndEndRadius: 'var(--chakra-radii-md)',
+    },
+    '& > button + button': { marginInlineStart: '-1px' },
+};
 // From this window width the presets fit as buttons on one line with the status key; under it they are a select.
 const WIDE_ENOUGH_FOR_BUTTONS = '@media (min-width: 1064px)';
 // The length of the range the app opens with, which follows the clock.
@@ -47,7 +62,6 @@ export const VisibleRange = memo(() => {
     const visibleTimerange = useStoreState((state) => state.visibleTimerange);
     const timeItems = useStoreState((state) => state.timeItems);
     const timerangeMode = useStoreState((state) => state.timerangeMode);
-    const liveView = useStoreState((state) => state.liveView);
     const setLiveView = useStoreActions((actions) => actions.setLiveView);
     const setVisibleTimerange = useStoreActions((actions) => actions.setVisibleTimerange);
     const setVisibleRange = useSetVisibleRange();
@@ -91,8 +105,8 @@ export const VisibleRange = memo(() => {
         setVisibleRange([beginDate, beginDate.plus({ hours: 1 })], { pinsPosition: false });
     };
 
-    // "All day" means the hours with something in them: a day of office hours drawn across 24 leaves two thirds
-    // of the chart empty. Zooming out from there, or typing the times, still shows all 24.
+    // "Active hours" are the hours with something in them: a day of office hours drawn across 24 leaves two
+    // thirds of the chart empty. "All day" is the whole 24.
     const allItems: ITrackItem[] = Object.values(timeItems).flatMap((items) => items ?? []);
     const wholeDay: [DateTime, DateTime] = [dayStart, dayEnd];
     const recorded = isMultiDay ? null : getRecordedRange(allItems, wholeDay, DateTime.now());
@@ -100,7 +114,6 @@ export const VisibleRange = memo(() => {
 
     // The range the app opens with: the last two hours, moving with the clock.
     const isToday = timerangeMode === TIMERANGE_MODE_TODAY;
-    const isFollowing = isToday && liveView;
     const visibleHours = visibleTimerange[1].diff(visibleTimerange[0]).as('hours');
     const showRecent = () => {
         const now = DateTime.now();
@@ -130,20 +143,23 @@ export const VisibleRange = memo(() => {
                         {
                             id: 'RECENT',
                             label: `Last ${RECENT_HOURS} hours`,
-                            hint: `The ${RECENT_HOURS} hours up to now, moving with the clock`,
+                            hint: `The ${RECENT_HOURS} hours up to now. With Follow now on, the range moves with the clock.`,
                             onClick: showRecent,
                         },
                     ]
                   : []),
-              rangePreset(
-                  'ALL',
-                  'All day',
-                  recordedIsWholeDay
-                      ? '00:00 to 24:00'
-                      : `The hours with anything recorded, ${clockSpan(recorded)}. Zoom out for all 24.`,
-                  recorded ?? wholeDay,
-                  false,
-              ),
+              ...(recordedIsWholeDay
+                  ? []
+                  : [
+                        rangePreset(
+                            'ACTIVE',
+                            'Active hours',
+                            `${clockSpan(recorded)}: the hours with anything recorded`,
+                            recorded,
+                            false,
+                        ),
+                    ]),
+              rangePreset('ALL', 'All day', '00:00 to 24:00', wholeDay, false),
               rangePreset('AM', 'AM', '00:00 to 12:00', [dayStart, dayStart.set({ hour: 12 })]),
               rangePreset('PM', 'PM', '12:00 to 24:00', [dayStart.set({ hour: 12 }), dayEnd]),
               rangePreset('EVENING', 'Evening', '17:00 to 24:00', [dayStart.set({ hour: 17 }), dayEnd]),
@@ -155,14 +171,22 @@ export const VisibleRange = memo(() => {
               },
           ];
 
-    // The preset the visible range matches, if any.
+    // The preset the visible range matches, if any. The last two hours stay marked when following stops, for as
+    // long as the range still ends at the current time.
+    const endsNow = Math.abs(visibleTimerange[1].diffNow().as('seconds')) < 90;
+    const showsRecent = isToday && endsNow && Math.abs(visibleHours - RECENT_HOURS) < 0.05;
     const isHours = (hours: number) => Math.abs(visibleHours - hours) < 0.05;
     const activePreset = presets.find(({ id, range }) => {
         if (range) {
             return visibleTimerange[0].hasSame(range[0], 'minute') && visibleTimerange[1].hasSame(range[1], 'minute');
         }
-        return id === 'RECENT' ? isFollowing && isHours(RECENT_HOURS) : !isFollowing && isHours(1);
+        return id === 'RECENT' ? showsRecent : !showsRecent && isHours(1);
     })?.id;
+    // The presets that get a button of their own. The others are in a select beside them, so the row reads as
+    // one control and not as a line of eight buttons.
+    const mainPresets = presets.filter(({ id }) => !MORE_PRESETS.has(id));
+    const morePresets = presets.filter(({ id }) => MORE_PRESETS.has(id));
+    const activeMore = morePresets.find(({ id }) => id === activePreset)?.id;
 
     // Apply the custom time range
     const updateCustomTimeRange = (newStartTime, newEndTime) => {
@@ -298,17 +322,15 @@ export const VisibleRange = memo(() => {
                 </NativeSelect>
             </Box>
             <ButtonGroup
-                attached
                 variant="outline"
+                gap={0}
                 display="none"
-                css={{ [WIDE_ENOUGH_FOR_BUTTONS]: { display: 'inline-flex' } }}
+                css={{ [WIDE_ENOUGH_FOR_BUTTONS]: { display: 'inline-flex' }, ...JOINED }}
             >
-                {presets.map(({ id, label, hint, onClick }) => (
+                {mainPresets.map(({ id, label, hint, onClick }) => (
                     <Tooltip key={id} content={hint}>
                         <Button
                             onClick={onClick}
-                            // Six presets and the status key share one line at the default window width.
-                            px={2.5}
                             variant={activePreset === id ? 'subtle' : 'outline'}
                             aria-pressed={activePreset === id}
                             // The chosen option sits above its neighbours so its border is not covered.
@@ -319,7 +341,24 @@ export const VisibleRange = memo(() => {
                     </Tooltip>
                 ))}
             </ButtonGroup>
-            <ButtonGroup attached variant="outline" css={{ '& svg': { width: '1rem', height: '1rem' } }}>
+            {morePresets.length > 0 && (
+                <Box display="none" css={{ [WIDE_ENOUGH_FOR_BUTTONS]: { display: 'block' } }}>
+                    <NativeSelect
+                        w="6.25rem"
+                        aria-label="More ranges"
+                        value={activeMore ?? ''}
+                        onChange={(event) => morePresets.find(({ id }) => id === event.target.value)?.onClick()}
+                    >
+                        <option value="">More</option>
+                        {morePresets.map(({ id, label }) => (
+                            <option key={id} value={id}>
+                                {label}
+                            </option>
+                        ))}
+                    </NativeSelect>
+                </Box>
+            )}
+            <ButtonGroup variant="outline" gap={0} css={{ '& svg': { width: '1rem', height: '1rem' }, ...JOINED }}>
                 <Tooltip content="Zoom out">
                     <IconButton aria-label="Zoom out" onClick={zoomOut} disabled={!canZoomOut}>
                         <RxZoomOut />

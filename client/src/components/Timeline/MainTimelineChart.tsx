@@ -283,8 +283,11 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
     }
     closeRun();
 
-    const nowMs = Date.now();
-    const showsNow = nowMs > rangeStart.toMillis() && nowMs < rangeEnd.toMillis();
+    // A range that follows the clock ends at the time of its last update, a few seconds back: the line stays at
+    // the right edge for that long.
+    const FOLLOW_LAG_MS = 15_000;
+    const showsNow = Date.now() > rangeStart.toMillis() && Date.now() < rangeEnd.toMillis() + FOLLOW_LAG_MS;
+    const nowMs = Math.min(Date.now(), rangeEnd.toMillis());
 
     const countInView = (items: ITrackItem[]) => items.filter(inView).length;
     const summary = `In view: ${countInView(logItems)} tasks, ${countInView(appItems)} app items and ${countInView(statusItems)} status periods.`;

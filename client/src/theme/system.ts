@@ -102,7 +102,8 @@ const button = defineRecipe({
                 color: 'colorPalette.fg',
                 fontWeight: 'semibold',
                 borderColor: 'colorPalette.border',
-                _hover: { bg: 'colorPalette.subtle', borderColor: 'colorPalette.border' },
+                // A pressed option still answers the pointer: one step darker.
+                _hover: { bg: 'colorPalette.muted', borderColor: 'colorPalette.border' },
             },
             ghost: {
                 color: 'fg',

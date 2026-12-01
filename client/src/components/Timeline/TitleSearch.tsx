@@ -1,4 +1,4 @@
-import { IconButton, Input, InputGroup, useBreakpointValue } from '@chakra-ui/react';
+import { Button, IconButton, Input, InputGroup, useBreakpointValue } from '@chakra-ui/react';
 import { ChangeEvent, memo, useState } from 'react';
 import { AiOutlineClose } from 'react-icons/ai';
 import { LuListFilter } from 'react-icons/lu';
@@ -42,9 +42,11 @@ export const TitleSearch = memo(() => {
     if (isCollapsed) {
         return (
             <Tooltip content="Filter the items in view by title">
-                <IconButton variant="outline" aria-label="Filter by title" onClick={() => setIsOpen(true)}>
+                {/* The word stays in a narrow window; only the field folds away. */}
+                <Button variant="outline" px={3} aria-label="Filter by title" onClick={() => setIsOpen(true)}>
                     <LuListFilter />
-                </IconButton>
+                    Filter
+                </Button>
             </Tooltip>
         );
     }

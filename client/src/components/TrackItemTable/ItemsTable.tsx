@@ -590,8 +590,8 @@ export const ItemsTable = ({
                                                     pl={
                                                         sharesNameColumn
                                                             ? itemKind === 'app'
-                                                                ? '3.625rem'
-                                                                : '2rem'
+                                                                ? '3.375rem'
+                                                                : '1.75rem'
                                                             : undefined
                                                     }
                                                     style={width === undefined ? undefined : { width }}
@@ -617,9 +617,15 @@ export const ItemsTable = ({
                                                         </SortButton>
                                                     )}
                                                     {sharesNameColumn && (
+                                                        <Text as="span" color="fg.subtle" mx={1} aria-hidden>
+                                                            ·
+                                                        </Text>
+                                                    )}
+                                                    {/* One heading, "Title · App", over the one stacked cell; either word sorts. */}
+                                                    {sharesNameColumn && (
                                                         <SortButton
                                                             type="button"
-                                                            ml={3}
+                                                            ml={0}
                                                             onClick={nameColumn.getToggleSortingHandler()}
                                                             title={`Sort by ${names.name.toLowerCase()}`}
                                                         >

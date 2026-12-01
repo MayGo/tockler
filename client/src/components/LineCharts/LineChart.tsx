@@ -341,13 +341,12 @@ export const LineChart = () => {
                         cornerRadius={2}
                         y0={(d) => hourOfDay(d.beginDate)}
                         y={(d) => Math.max(hourOfDay(d.endDate), hourOfDay(d.beginDate) + 0.15)}
-                        // A span of the day, not an amount of online time: the Online green as a tint with its
-                        // edge, so it belongs to the chart above without reading as the same measure.
-                        // On the dark plot the tint needs more weight and a lighter edge to stand out.
+                        // A span of the day, not an amount of online time: the Online green of the chart above,
+                        // a little lighter, with its edge. One family of charts, two measures.
                         style={{
                             data: {
                                 fill: COLORS.green,
-                                fillOpacity: chartTheme.isDark ? 0.6 : 0.35,
+                                fillOpacity: 0.75,
                                 stroke: chartTheme.isDark ? '#8FCB6B' : ONLINE_EDGE,
                                 strokeWidth: 1,
                             },
