@@ -3,13 +3,14 @@ import { DateTime } from 'luxon';
 import { IAppSetting } from '../@types/IAppSetting';
 import { ICategory, NewCategory } from '../@types/ICategory';
 import { ITimelineState } from '../@types/ITimelineState';
-import { SelectedTrackItem } from '../@types/ITrackItem';
+import { ITrackItem, SelectedTrackItem } from '../@types/ITrackItem';
 import { getCenteredTimerange, getTodayTimerange, setDayFromTimerange } from '../components/Timeline/timeline.utils';
 import { TrackItemType } from '../enum/TrackItemType';
 import { Logger } from '../logger';
 import {
     retrieveAllAppSettingsWithCategory as retrieveAllAppSettingsWithCategoryApi,
     setCategoryForApp as setCategoryForAppApi,
+    setCategoryForApps as setCategoryForAppsApi,
 } from '../services/appSettings.api';
 import {
     createCategory as createCategoryApi,
@@ -63,6 +64,9 @@ export interface StoreModel {
     titleSearch: string;
     setTitleSearch: Action<StoreModel, string>;
     /** The app item opened from a search result: marked in the chart and the table, nothing else changes. */
+    /** Bars too small to pick on the chart, offered as a list instead. */
+    barCluster: ITrackItem[] | null;
+    setBarCluster: Action<StoreModel, ITrackItem[] | null>;
     focusedItemId: number | null;
     setFocusedItemId: Action<StoreModel, number | null>;
 
@@ -88,6 +92,7 @@ export interface StoreModel {
     setAppSettings: Action<StoreModel, (IAppSetting & { category: ICategory | null })[]>;
     fetchAppSettings: Thunk<StoreModel>;
     setCategoryForApp: Thunk<StoreModel, { appName: string; categoryId: number | null }>;
+    setCategoryForApps: Thunk<StoreModel, { appNames: string[]; categoryId: number | null }>;
 }
 
 const mainStore = createStore<StoreModel>({
@@ -143,6 +148,10 @@ const mainStore = createStore<StoreModel>({
         state.titleSearch = payload;
     }),
 
+    barCluster: null,
+    setBarCluster: action((state, payload) => {
+        state.barCluster = payload;
+    }),
     focusedItemId: null,
     setFocusedItemId: action((state, payload) => {
         state.focusedItemId = payload;
@@ -253,6 +262,10 @@ const mainStore = createStore<StoreModel>({
     }),
     setCategoryForApp: thunk(async (actions, payload) => {
         await setCategoryForAppApi(payload.appName, payload.categoryId);
+        await actions.fetchAppSettings();
+    }),
+    setCategoryForApps: thunk(async (actions, payload) => {
+        await setCategoryForAppsApi(payload.appNames, payload.categoryId);
         await actions.fetchAppSettings();
     }),
 });

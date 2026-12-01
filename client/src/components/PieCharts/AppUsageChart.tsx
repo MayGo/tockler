@@ -7,6 +7,7 @@ import { TrackItemType } from '../../enum/TrackItemType';
 import { Logger } from '../../logger';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { formatDurationInternal } from '../../utils';
+import { AppIcon } from '../AppIcon';
 import { CardBox } from '../CardBox';
 import { Tooltip } from '../ui/tooltip';
 import { matchesTitleKeyword } from '../Timeline/titleSearch.utils';
@@ -130,7 +131,7 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
 
     if (compact) {
         return (
-            <Flex alignItems="center" gap={3} flex="1" minW={0}>
+            <Flex alignItems="center" gap={3} flex="1" minW={0} overflow="hidden">
                 <Text fontWeight="semibold" whiteSpace="nowrap">
                     App usage
                 </Text>
@@ -140,7 +141,7 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
                     <Text color="fg.muted">Nothing in the visible range.</Text>
                 ) : (
                     <>
-                        <Box flex="1 1 8rem" minW="6rem">
+                        <Box flex="1 1 8rem" minW={{ base: '2.5rem', lg: '6rem' }}>
                             {usageBar}
                         </Box>
                         <Flex as="ul" listStyleType="none" columnGap={3} flexShrink={0}>
@@ -168,7 +169,7 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
                                         flexShrink={0}
                                         aria-hidden
                                     />
-                                    <Text truncate maxW="9rem">
+                                    <Text truncate maxW={{ base: '7rem', lg: '9rem' }}>
                                         {row.name}
                                     </Text>
                                     <Text color="fg.muted">{formatShare(row.share)}</Text>
@@ -229,7 +230,7 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
                         as="ul"
                         mt={3}
                         display="grid"
-                        gridTemplateColumns="repeat(auto-fill, minmax(15rem, 1fr))"
+                        gridTemplateColumns="repeat(auto-fill, minmax(17rem, 1fr))"
                         columnGap={6}
                         rowGap={1}
                         listStyleType="none"
@@ -237,6 +238,7 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
                         {legendRows.map((row) => (
                             <Flex as="li" key={row.name} alignItems="center" gap={2} minW={0} h={6}>
                                 <Box w="10px" h="10px" borderRadius="2px" bg={row.color} flexShrink={0} aria-hidden />
+                                {viewMode === 'app' && <AppIcon app={row.name} />}
                                 <Text flex="1" minW={0} truncate title={row.name}>
                                     {row.name}
                                 </Text>

@@ -5,6 +5,7 @@ import { RootContext } from '../../RootContext';
 import { useNavigate } from 'react-router-dom';
 import { SummaryContext } from '../../SummaryContext';
 import { CALENDAR_MODE, DAY_MONTH_FORMAT } from '../../SummaryContext.util';
+import { getPeriodFigures, periodKeyLabel, sumSummary } from './SummaryCalendar.util';
 import { COLORS, convertDate, TIME_FORMAT_SHORT } from '../../constants';
 import { Logger } from '../../logger';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
@@ -38,19 +39,44 @@ const Row = ({ color, label, value }: { color: string; label: string; value: str
     </Flex>
 );
 
-const sumValues = (summary: Record<string, number>) => Object.values(summary).reduce((total, ms) => total + ms, 0);
-
-/** A figure for the whole month or year. Its colour square doubles as the key for the cells below. */
-const PeriodTotal = ({ color, label, value }: { color: string; label: string; value: number }) => (
-    <Flex alignItems="center" gap={1.5}>
-        <Dot color={color} />
-        <Text as="dt" color="fg.muted">
+/** One figure for the whole month or year. A colour square, where given, is the key for the cells below. */
+const Figure = ({ label, value, detail, color }: { label: string; value: string; detail?: string; color?: string }) => (
+    <Box minW={0}>
+        <Flex as="dt" alignItems="center" gap={1.5} textStyle="xs" color="fg.muted" whiteSpace="nowrap">
+            {color && <Dot color={color} />}
             {label}
+        </Flex>
+        <Flex as="dd" m={0} alignItems="baseline" gap={1.5} whiteSpace="nowrap">
+            <Text as="span" textStyle="lg" fontWeight="semibold" fontVariantNumeric="tabular-nums">
+                {value}
+            </Text>
+            {detail && (
+                <Text as="span" textStyle="xs" color="fg.muted">
+                    {detail}
+                </Text>
+            )}
+        </Flex>
+    </Box>
+);
+
+const NO_VALUE = '–';
+
+const duration = (ms: number) => (ms > 0 ? formatDurationCompact(ms) : NO_VALUE);
+
+const WeekTotal = ({ week, online, tasks }: { week: number; online: number; tasks: number }) => (
+    <VStack align="stretch" px={3} pt={2} pb={2} gap={0.5} textStyle="xs">
+        <Text color="fg.muted" fontWeight="medium" lineHeight="1.5rem">
+            Week {week}
         </Text>
-        <Text as="dd" m={0} textStyle="md" fontWeight="semibold" whiteSpace="nowrap">
-            {value > 0 ? formatDurationCompact(value) : '–'}
-        </Text>
-    </Flex>
+        {online > 0 || tasks > 0 ? (
+            <>
+                <Row color={COLORS.green} label="Online" value={duration(online)} />
+                <Row color="brand.400" label="Tasks" value={duration(tasks)} />
+            </>
+        ) : (
+            <Text color="fg.subtle">{NO_VALUE}</Text>
+        )}
+    </VStack>
 );
 
 const CellContent = ({
@@ -156,6 +182,27 @@ export const SummaryCalendar = () => {
         );
     };
 
+    const workdayMs = Number(workSettings.hoursToWork) * 60 * 60 * 1000;
+    const figures = getPeriodFigures(onlineSummary, logSummary, isMonthMode ? workdayMs : 0);
+    const unit = isMonthMode ? 'day' : 'month';
+    const periodName = selectedDate.toFormat(isMonthMode ? 'MMMM yyyy' : 'yyyy');
+    const longestLabel = figures.longestKey ? periodKeyLabel(figures.longestKey, selectedDate.year) : undefined;
+
+    const weekCellRender = (days: DateTime[]) => {
+        const first = days[0];
+        if (!first) {
+            return null;
+        }
+        const keys = days.map((day) => day.toFormat(DAY_MONTH_FORMAT));
+        return (
+            <WeekTotal
+                week={first.weekNumber}
+                online={sumSummary(onlineSummary, keys)}
+                tasks={sumSummary(logSummary, keys)}
+            />
+        );
+    };
+
     return (
         <>
             {isLoading && <Loader />}
@@ -168,16 +215,41 @@ export const SummaryCalendar = () => {
                 selectedMode={selectedMode}
                 setSelectedMode={setSelectedMode}
                 focusedDate={timerange[0].toJSDate()}
-                toolbarExtra={
+                weekCellRender={weekCellRender}
+                belowToolbar={
                     <Flex
                         as="dl"
-                        gap={4}
                         m={0}
-                        alignItems="center"
-                        aria-label={`Totals for ${selectedDate.toFormat(isMonthMode ? 'MMMM yyyy' : 'yyyy')}`}
+                        px={4}
+                        pb={4}
+                        columnGap={{ base: 6, xl: 10 }}
+                        rowGap={3}
+                        flexWrap="wrap"
+                        aria-label={`Figures for ${periodName}`}
                     >
-                        <PeriodTotal color={COLORS.green} label="Online" value={sumValues(onlineSummary)} />
-                        <PeriodTotal color="brand.400" label="Tasks" value={sumValues(logSummary)} />
+                        <Figure
+                            label={isMonthMode ? 'Days recorded' : 'Months recorded'}
+                            value={String(figures.recorded)}
+                        />
+                        <Figure label="Online" color={COLORS.green} value={duration(figures.onlineTotal)} />
+                        <Figure
+                            label={`Average per recorded ${unit}`}
+                            value={duration(figures.average)}
+                            detail={
+                                isMonthMode && workdayMs > 0 && figures.recorded > 0
+                                    ? `of ${workSettings.hoursToWork} h planned`
+                                    : undefined
+                            }
+                        />
+                        <Figure label="Tasks" color="brand.400" value={duration(figures.tasksTotal)} />
+                        <Figure label={`Longest ${unit}`} value={duration(figures.longestMs)} detail={longestLabel} />
+                        {isMonthMode && workdayMs > 0 && (
+                            <Figure
+                                label={`Days of ${workSettings.hoursToWork} hours or more`}
+                                value={String(figures.reachedWorkday)}
+                                detail={figures.recorded > 0 ? `of ${figures.recorded}` : undefined}
+                            />
+                        )}
                     </Flex>
                 }
             />

@@ -2,12 +2,15 @@ import { Box, Text } from '@chakra-ui/react';
 import { ReactNode, useCallback, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Bar } from 'victory';
+import { AppIcon } from '../AppIcon';
 
 export interface BarTooltipContent {
     title: string;
     subtitle?: string;
     lines?: string[];
     color?: string;
+    /** The recorded app, when the bar is one: its icon is shown beside the name. */
+    app?: string;
 }
 
 interface Anchor {
@@ -55,6 +58,7 @@ const BarTooltip = ({ anchor, content }: HoveredBar) => {
                 {content.color && (
                     <Box w="8px" h="8px" borderRadius="2px" bg={content.color} flexShrink={0} aria-hidden />
                 )}
+                {content.app && <AppIcon app={content.app} />}
                 <Text fontWeight="semibold" textStyle="sm" lineClamp={1}>
                     {content.title}
                 </Text>

@@ -1,5 +1,6 @@
 import { Box, BoxProps, Flex, Heading, Text } from '@chakra-ui/react';
 import { ReactNode } from 'react';
+import { SHORT_WINDOW } from '../theme/theme.utils';
 
 interface CardBoxProps extends Omit<BoxProps, 'title'> {
     title?: string;
@@ -8,10 +9,12 @@ interface CardBoxProps extends Omit<BoxProps, 'title'> {
     extra?: ReactNode;
     p?: number;
     divider?: boolean;
+    /** Less padding above and below in a short window. */
+    dense?: boolean;
 }
 
 /** A titled section of a page. */
-export const CardBox = ({ title, subtitle, children, extra, p = 4, divider, ...rest }: CardBoxProps) => (
+export const CardBox = ({ title, subtitle, children, extra, p = 4, divider, dense, ...rest }: CardBoxProps) => (
     <Box
         as={title ? 'section' : 'div'}
         aria-label={title}
@@ -47,7 +50,11 @@ export const CardBox = ({ title, subtitle, children, extra, p = 4, divider, ...r
                 {extra}
             </Flex>
         )}
-        <Box p={p} pt={title && !divider ? 3 : p}>
+        <Box
+            p={p}
+            pt={title && !divider ? 3 : p}
+            css={dense ? { [SHORT_WINDOW]: { paddingBlock: 'var(--chakra-spacing-3)' } } : undefined}
+        >
             {children}
         </Box>
     </Box>

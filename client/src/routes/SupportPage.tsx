@@ -1,10 +1,79 @@
-import { Button, Field, Grid, HStack, Input, Text, Textarea, VStack } from '@chakra-ui/react';
+import { Box, Button, Field, Grid, HStack, Input, Text, Textarea, VStack } from '@chakra-ui/react';
 import { useRef, useState } from 'react';
 import { FaGithub, FaRegHeart } from 'react-icons/fa';
+import { LuCheck, LuCopy } from 'react-icons/lu';
+import { useNavigate } from 'react-router-dom';
 import { CardBox } from '../components/CardBox';
+import { useAppVersion } from '../components/Settings/AppVersion';
+import { useLogPath } from '../components/Settings/logPath';
 import { sendEmail } from '../services/email.service';
+import '../types/electron-bridge';
 
 const errToString = (err) => (err.text ? err.text : err.toString());
+
+const SYSTEM_NAMES: Record<string, string> = { darwin: 'macOS', win32: 'Windows', linux: 'Linux' };
+
+const Detail = ({ label, children, wide }: { label: string; children: React.ReactNode; wide?: boolean }) => (
+    <Box minW={0} gridColumn={wide ? '1 / -1' : undefined}>
+        <Text as="dt" textStyle="xs" color="fg.muted">
+            {label}
+        </Text>
+        <Text as="dd" m={0} wordBreak="break-all">
+            {children}
+        </Text>
+    </Box>
+);
+
+/** What the developer asks for first when something is wrong, ready to copy into a message. */
+const ReportDetails = () => {
+    const version = useAppVersion();
+    const logPath = useLogPath();
+    const navigate = useNavigate();
+    const [copied, setCopied] = useState(false);
+    const platform = window.electronBridge?.platform ?? '';
+    const system = SYSTEM_NAMES[platform] ?? platform;
+    const details = `Tockler ${version}, ${system}`;
+
+    const copyDetails = async () => {
+        try {
+            await navigator.clipboard.writeText(details);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 3000);
+        } catch (error) {
+            console.error('Could not copy the details', error);
+        }
+    };
+
+    return (
+        <CardBox title="Details for a problem report">
+            <VStack gap={4} alignItems="stretch">
+                <Grid as="dl" m={0} templateColumns="minmax(0, 1fr) minmax(0, 1fr)" gap={3}>
+                    <Detail label="Version">{version || '…'}</Detail>
+                    <Detail label="System">{system || '…'}</Detail>
+                    <Detail label="Log file" wide>
+                        {logPath ?? '…'}
+                    </Detail>
+                </Grid>
+                <Text color="fg.muted">
+                    The log is written only while “Write a log file” is on in Settings. Turn it on, restart Tockler,
+                    repeat the problem, then attach the file to your report.
+                </Text>
+                <HStack gap={2} flexWrap="wrap">
+                    <Button variant="outline" onClick={copyDetails}>
+                        {copied ? <LuCheck /> : <LuCopy />}
+                        {copied ? 'Copied' : 'Copy version and system'}
+                    </Button>
+                    <Button
+                        variant="outline"
+                        onClick={() => navigate('/app/settings', { state: { section: 'general' } })}
+                    >
+                        Open Settings
+                    </Button>
+                </HStack>
+            </VStack>
+        </CardBox>
+    );
+};
 
 export function SupportPage() {
     const [content, setContent] = useState('');
@@ -53,15 +122,18 @@ export function SupportPage() {
     };
 
     return (
+        // The page uses the window's width like the others: the form, and what goes with it beside it.
         <Grid
-            templateColumns={{ base: 'minmax(0, 1fr)', lg: 'minmax(0, 3fr) minmax(0, 2fr)' }}
+            templateColumns={{
+                base: 'minmax(0, 1fr)',
+                lg: 'minmax(0, 3fr) minmax(0, 2fr)',
+                xl: 'minmax(0, 5fr) minmax(0, 3fr) minmax(0, 3fr)',
+            }}
             gap={4}
             p={4}
-            maxW="66rem"
-            mx="auto"
             alignItems="start"
         >
-            <CardBox title="Contact">
+            <CardBox title="Contact" gridRow={{ lg: 'span 2', xl: 'auto' }}>
                 <form onSubmit={sendForm} noValidate>
                     <VStack gap={4} alignItems="stretch">
                         <Text color="fg.muted">
@@ -127,6 +199,7 @@ export function SupportPage() {
                     </HStack>
                 </VStack>
             </CardBox>
+            <ReportDetails />
         </Grid>
     );
 }

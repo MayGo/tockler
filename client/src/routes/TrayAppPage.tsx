@@ -1,9 +1,9 @@
-import { Box, Button, Separator } from '@chakra-ui/react';
+import { Box, Button, Flex, Separator } from '@chakra-ui/react';
 import { LuChevronDown, LuChevronUp } from 'react-icons/lu';
 import { memo, useEffect, useState } from 'react';
 import { ITrackItem } from '../@types/ITrackItem';
 import { LoadingLine } from '../components/LoadingLine';
-import { OnlineChart } from '../components/TrayLayout/OnlineChart';
+import { OnlineChart, OnlineSummary } from '../components/TrayLayout/OnlineChart';
 import { AggregatedTrackItem, TrayList } from '../components/TrayList/TrayList';
 import { useTrayData } from '../hooks/useTrayData';
 import { useWindowFocused } from '../hooks/windowFocusedHook';
@@ -19,8 +19,9 @@ const TrayAppPageTemp = () => {
     const { isLoading, statusItems, logItems, refreshData, runningLogItem, setRunningLogItem } = useTrayData();
     const { windowIsActive } = useWindowFocused();
 
-    // The dial can be folded away to leave the popup to the task list. The choice is remembered.
-    const [showDial, setShowDial] = useState(() => localStorage.getItem(DIAL_STORAGE_KEY) !== 'hidden');
+    // The popup opens on the task list with the day's two figures on one line. The dial is one click away,
+    // and the choice is remembered.
+    const [showDial, setShowDial] = useState(() => localStorage.getItem(DIAL_STORAGE_KEY) === 'shown');
     const toggleDial = () => {
         setShowDial((shown) => {
             localStorage.setItem(DIAL_STORAGE_KEY, shown ? 'hidden' : 'shown');
@@ -69,20 +70,24 @@ const TrayAppPageTemp = () => {
                 />
             </Box>
             <Box px={4} pb={2} position="relative">
-                <Button
-                    variant="ghost"
-                    size="xs"
-                    position={showDial ? 'absolute' : 'static'}
-                    left={3}
-                    top={0}
-                    zIndex={1}
-                    aria-expanded={showDial}
-                    _expanded={{ bg: 'transparent' }}
-                    onClick={toggleDial}
-                >
-                    {showDial ? <LuChevronUp /> : <LuChevronDown />}
-                    {showDial ? 'Hide dial' : 'Show the day’s dial'}
-                </Button>
+                <Flex alignItems="center" justifyContent="space-between" gap={2} minH={6}>
+                    <Button
+                        variant="ghost"
+                        size="xs"
+                        ml={-2}
+                        position={showDial ? 'absolute' : 'static'}
+                        left={5}
+                        top={0}
+                        zIndex={1}
+                        aria-expanded={showDial}
+                        _expanded={{ bg: 'transparent' }}
+                        onClick={toggleDial}
+                    >
+                        {showDial ? <LuChevronUp /> : <LuChevronDown />}
+                        {showDial ? 'Hide dial' : 'Show dial'}
+                    </Button>
+                    {!showDial && <OnlineSummary items={statusItems || EMPTY_ARRAY} />}
+                </Flex>
                 {showDial && <OnlineChart items={statusItems || EMPTY_ARRAY} />}
             </Box>
             <Separator borderColor="border" />

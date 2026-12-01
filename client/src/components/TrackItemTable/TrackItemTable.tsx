@@ -18,6 +18,7 @@ import { defaultTableButtonsProps } from './TrackItemTable.utils';
 import { TrackItemTableButtons } from './TrackItemTableButtons';
 import { TrackItemTableFeatures } from './trackItemTableFeatures';
 import { Tooltip } from '../ui/tooltip';
+import { SHORT_WINDOW } from '../../theme/theme.utils';
 
 const EMPTY_ARRAY: ITrackItem[] = [];
 
@@ -25,7 +26,11 @@ const totalDurationMs = (items: ITrackItem[]) =>
     items.reduce((total, item) => total + (item.endDate - item.beginDate), 0);
 
 // Row action glyphs are 16px: large enough to read as a control at the end of a row.
-const ROW_ACTION_ICON = { '& svg': { width: '1rem', height: '1rem' } };
+// A short window has 32px rows; the button shrinks with them.
+const ROW_ACTION_ICON = {
+    '& svg': { width: '1rem', height: '1rem' },
+    [SHORT_WINDOW]: { height: '1.5rem', minWidth: '1.5rem' },
+};
 
 const EditCell = ({ row }) => {
     const setSelectedTimelineItem = useStoreActions((actions) => actions.setSelectedTimelineItem);
@@ -39,6 +44,7 @@ const EditCell = ({ row }) => {
                 size="xs"
                 h={7}
                 minW={7}
+                // A short window has 32px rows; the button shrinks with them.
                 color="fg"
                 css={ROW_ACTION_ICON}
                 aria-label={`${isTask ? 'Edit' : 'Details of'} ${item.app}, ${item.title || 'no title'}, ${DateTime.fromMillis(item.beginDate).toFormat(TIME_FORMAT)}`}

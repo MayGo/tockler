@@ -28,6 +28,8 @@ export interface NormalizedActiveWindow {
     app: string;
     title: string;
     url?: string;
+    /** Where the app is installed. Used to look up its icon and never stored with the track item. */
+    appPath?: string;
 }
 
 const DEFAULT_TITLE = 'NO_TITLE';
@@ -41,6 +43,9 @@ export function normalizeActiveWindow(activeWindow: Result) {
 
     if (activeWindow.owner && activeWindow.owner.name) {
         item.app = activeWindow.owner.name;
+        if (activeWindow.owner.path) {
+            item.appPath = activeWindow.owner.path;
+        }
     }
 
     if (activeWindow.title) {

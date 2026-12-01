@@ -23,6 +23,10 @@ export interface ICalendarProps {
     focusedDate: Date;
     /** Shown in the toolbar, before the Month/Year switch. */
     toolbarExtra?: React.ReactNode;
+    /** Shown between the toolbar and the grid. */
+    belowToolbar?: React.ReactNode;
+    /** Month view: a column after Sunday about each week, given the week's days in the month. */
+    weekCellRender?: (days: DateTime[]) => React.ReactNode;
 }
 
 export const Calendar = ({
@@ -34,6 +38,8 @@ export const Calendar = ({
     setSelectedMode,
     focusedDate,
     toolbarExtra,
+    belowToolbar,
+    weekCellRender,
 }: ICalendarProps) => {
     const inputDate = selectedDate.toJSDate();
 
@@ -122,9 +128,11 @@ export const Calendar = ({
                         </Button>
                     </HStack>
                     <Box flex="1" />
-                    <Box order={{ base: 1, lg: 0 }} flexBasis={{ base: '100%', lg: 'auto' }}>
-                        {toolbarExtra}
-                    </Box>
+                    {toolbarExtra && (
+                        <Box order={{ base: 1, lg: 0 }} flexBasis={{ base: '100%', lg: 'auto' }}>
+                            {toolbarExtra}
+                        </Box>
+                    )}
                     <ButtonGroup attached variant="outline" role="group" aria-label="Calendar view">
                         <Button
                             variant={isMonthView ? 'subtle' : 'outline'}
@@ -144,12 +152,14 @@ export const Calendar = ({
                         </Button>
                     </ButtonGroup>
                 </Flex>
+                {belowToolbar}
                 {isMonthView && (
                     <CalendarMonth
                         year={year}
                         month={month}
                         dateCellRender={dateCellRender}
                         onDateClicked={onDateClicked}
+                        weekCellRender={weekCellRender}
                     />
                 )}
                 {!isMonthView && (

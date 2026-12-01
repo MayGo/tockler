@@ -1,6 +1,6 @@
-import { Box, Stack, StackSeparator, Text, useBreakpointValue } from '@chakra-ui/react';
+import { Box, Button, Stack, StackSeparator, Text, useBreakpointValue } from '@chakra-ui/react';
 import { END_DATE, FocusedInput, getInputValue, OnDatesChangeProps, START_DATE } from '@datepicker-react/hooks';
-import { ElementType, Ref, useEffect, useRef, useState } from 'react';
+import { ElementType, Ref, useEffect, useId, useRef, useState } from 'react';
 import { Input, InputProps } from './components';
 import { StylesProvider, StylesProviderProps, useStyleProps } from './context/StylesContext';
 import { Datepicker, DatepickerElement, DatepickerProps } from './Datepicker';
@@ -28,7 +28,12 @@ export interface DateRangeInputProps extends Partial<StylesProviderProps>, Parti
     startRef?: Ref<HTMLInputElement>;
     startShowCalendarIcon?: boolean;
     allowEditableInputs?: boolean;
+    /** Shows one field while the range starts and ends on the same day. On unless turned off. */
+    collapseSameDay?: boolean;
 }
+
+const isSameDay = (first: InputDate, second: InputDate) =>
+    !!first && !!second && first.toDateString() === second.toDateString();
 
 export const DateRangeInput = (props: DateRangeInputProps) => {
     const {
@@ -74,19 +79,32 @@ export const DateRangeInput = (props: DateRangeInputProps) => {
         unavailableDates,
         weekdayLabelFormat,
         allowEditableInputs,
+        collapseSameDay = true,
     } = props;
 
     const datepickerRef = useRef<DatepickerElement>(null);
+    // The fields are comboboxes; while the calendar is open each names it as the element it controls.
+    const calendarId = useId();
     const datepickerWrapperRef = useRef<HTMLDivElement>(null);
 
     const [startDate, setStartDate] = useState<InputDate>(startDateProp);
     const [endDate, setEndDate] = useState<InputDate>(endDateProp);
     const [focusedInput, setFocusedInput] = useState<FocusedInput>(focusedInputProp);
+    const isOpen = focusedInput !== null;
+    // Two fields are for a range of days. One day needs one field, until the user asks for a range.
+    const [wantsRange, setWantsRange] = useState(!isSameDay(startDateProp, endDateProp));
+    const single = collapseSameDay && !wantsRange;
 
+    // The dates arrive as new objects on every render of the parent, so the effect follows their values.
+    const startTime = startDateProp?.getTime() ?? null;
+    const endTime = endDateProp?.getTime() ?? null;
     useEffect(() => {
-        setStartDate(startDateProp);
-        setEndDate(endDateProp);
-    }, [startDateProp, endDateProp]);
+        const start = startTime === null ? null : new Date(startTime);
+        const end = endTime === null ? null : new Date(endTime);
+        setStartDate(start);
+        setEndDate(end);
+        setWantsRange(!isSameDay(start, end));
+    }, [startTime, endTime]);
 
     const styleProps = useStyleProps<DateRangeInputStyles>({
         dateRangeInputContainer: { gap: 1.5 },
@@ -105,26 +123,56 @@ export const DateRangeInput = (props: DateRangeInputProps) => {
     function handleOnFocusChange(_focusedInput: FocusedInput) {
         setFocusedInput(_focusedInput);
         onFocusChange(_focusedInput);
+        if (_focusedInput === null) {
+            if (!startDate || !endDate) {
+                // A range left half chosen is dropped: the fields show the dates still in effect.
+                setStartDate(startDateProp);
+                setEndDate(endDateProp);
+                setWantsRange(!isSameDay(startDateProp, endDateProp));
+            } else {
+                // Closing with one day chosen goes back to the single field.
+                setWantsRange(!isSameDay(startDate, endDate));
+            }
+        }
     }
 
     function handleOnDatesChange(data: OnDatesChangeProps) {
+        if (single) {
+            // One click picks the day: it is both ends of the range.
+            const day = data.startDate ?? data.endDate;
+            if (!day) {
+                return;
+            }
+            setStartDate(day);
+            setEndDate(day);
+            setFocusedInput(null);
+            onFocusChange(null);
+            onDatesChange({ startDate: day, endDate: day, focusedInput: null });
+            return;
+        }
+
         setStartDate(data.startDate);
         setEndDate(data.endDate);
         setFocusedInput(data.focusedInput);
 
         if (!data.focusedInput) {
+            setWantsRange(!isSameDay(data.startDate, data.endDate));
             onDatesChange(data);
         }
     }
 
+    // A range starts fresh: the next click is its first day, the one after its last.
+    function startRange() {
+        setWantsRange(true);
+        setEndDate(null);
+        setFocusedInput(START_DATE);
+    }
+
     function onClickOutsideHandler(event: Event) {
-        if (
-            focusedInput !== null &&
-            datepickerWrapperRef &&
-            datepickerWrapperRef.current &&
-            // @ts-ignore
-            !datepickerWrapperRef.current.contains(event.target)
-        ) {
+        const wrapper = datepickerWrapperRef.current;
+        // The path is fixed when the click happens. The clicked element itself may be gone by now: a button in
+        // the calendar that re-renders it would otherwise count as a click outside.
+        if (focusedInput !== null && wrapper && !event.composedPath().includes(wrapper)) {
             handleOnFocusChange(null);
         }
     }
@@ -154,40 +202,63 @@ export const DateRangeInput = (props: DateRangeInputProps) => {
                     data-testid="DateRangeInputGrid"
                     alignItems="center"
                 >
-                    <Input
-                        iconComponent={startIcon}
-                        id={startId || 'startDate'}
-                        name={startName || 'startDate'}
-                        placeholder={startPlaceholder || phrases.startDatePlaceholder}
-                        ref={startRef}
-                        showCalendarIcon={startShowCalendarIcon}
-                        aria-label={phrases.startDateAriaLabel}
-                        dateFormat={displayFormat}
-                        isActive={focusedInput === START_DATE}
-                        onChange={handleInputChange}
-                        onClick={() => handleOnFocusChange(START_DATE)}
-                        value={getInputValue(startDate, displayFormat, '')}
-                        allowEditableInputs={allowEditableInputs}
-                    />
-                    <Text color="fg.subtle" aria-hidden>
-                        –
-                    </Text>
-                    <Input
-                        id={endId || 'endDate'}
-                        name={endName || 'endDate'}
-                        ref={endRef}
-                        iconComponent={endIcon}
-                        placeholder={endPlaceholder || phrases.endDatePlaceholder}
-                        showCalendarIcon={endShowCalendarIcon}
-                        aria-label={phrases.endDateAriaLabel}
-                        dateFormat={displayFormat}
-                        disableAccessibility={focusedInput === START_DATE}
-                        isActive={focusedInput === END_DATE}
-                        onChange={handleInputChange}
-                        onClick={() => handleOnFocusChange(!startDate ? START_DATE : END_DATE)}
-                        value={getInputValue(endDate, displayFormat, '')}
-                        allowEditableInputs={allowEditableInputs}
-                    />
+                    {single ? (
+                        <Input
+                            iconComponent={startIcon}
+                            id={startId || 'startDate'}
+                            name={startName || 'startDate'}
+                            placeholder={phrases.singleDateAriaLabel}
+                            ref={startRef}
+                            showCalendarIcon={startShowCalendarIcon}
+                            aria-label={phrases.singleDateAriaLabel}
+                            aria-controls={isOpen ? calendarId : undefined}
+                            dateFormat={displayFormat}
+                            isActive={focusedInput !== null}
+                            onChange={handleInputChange}
+                            onClick={() => handleOnFocusChange(START_DATE)}
+                            value={getInputValue(startDate, displayFormat, '')}
+                            allowEditableInputs={allowEditableInputs}
+                        />
+                    ) : (
+                        <>
+                            <Input
+                                iconComponent={startIcon}
+                                id={startId || 'startDate'}
+                                name={startName || 'startDate'}
+                                placeholder={startPlaceholder || phrases.startDatePlaceholder}
+                                ref={startRef}
+                                showCalendarIcon={startShowCalendarIcon}
+                                aria-label={phrases.startDateAriaLabel}
+                                aria-controls={isOpen ? calendarId : undefined}
+                                dateFormat={displayFormat}
+                                isActive={focusedInput === START_DATE}
+                                onChange={handleInputChange}
+                                onClick={() => handleOnFocusChange(START_DATE)}
+                                value={getInputValue(startDate, displayFormat, '')}
+                                allowEditableInputs={allowEditableInputs}
+                            />
+                            <Text color="fg.subtle" aria-hidden>
+                                –
+                            </Text>
+                            <Input
+                                id={endId || 'endDate'}
+                                name={endName || 'endDate'}
+                                ref={endRef}
+                                iconComponent={endIcon}
+                                placeholder={endPlaceholder || phrases.endDatePlaceholder}
+                                showCalendarIcon={endShowCalendarIcon}
+                                aria-label={phrases.endDateAriaLabel}
+                                aria-controls={isOpen ? calendarId : undefined}
+                                dateFormat={displayFormat}
+                                disableAccessibility={focusedInput === START_DATE}
+                                isActive={focusedInput === END_DATE}
+                                onChange={handleInputChange}
+                                onClick={() => handleOnFocusChange(!startDate ? START_DATE : END_DATE)}
+                                value={getInputValue(endDate, displayFormat, '')}
+                                allowEditableInputs={allowEditableInputs}
+                            />
+                        </>
+                    )}
                 </Stack>
                 <Box
                     position="absolute"
@@ -195,6 +266,7 @@ export const DateRangeInput = (props: DateRangeInputProps) => {
                     bottom={placement === 'bottom' ? undefined : vertical ? '76px' : '38px'}
                     width="max-content"
                     zIndex={20}
+                    id={calendarId}
                 >
                     {focusedInput !== null && (
                         <Datepicker
@@ -220,8 +292,22 @@ export const DateRangeInput = (props: DateRangeInputProps) => {
                             unavailableDates={unavailableDates}
                             displayFormat={displayFormat}
                             showClose={showClose}
-                            showResetDates={showResetDates}
+                            showResetDates={showResetDates && !single}
                             showSelectedDates={showSelectedDates}
+                            header={
+                                single ? (
+                                    <Text fontWeight="semibold" lineHeight="2rem">
+                                        {phrases.singleDateTitle}
+                                    </Text>
+                                ) : undefined
+                            }
+                            footer={
+                                single ? (
+                                    <Button variant="ghost" onClick={startRange}>
+                                        {phrases.chooseRange}
+                                    </Button>
+                                ) : undefined
+                            }
                             vertical={vertical}
                             weekdayLabelFormat={weekdayLabelFormat}
                         />

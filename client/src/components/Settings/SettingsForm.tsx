@@ -1,4 +1,4 @@
-import { Box, chakra, Flex, Text, VStack } from '@chakra-ui/react';
+import { Box, chakra, Flex, Grid, Heading, HeadingProps, Text, VStack } from '@chakra-ui/react';
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import '../../types/electron-bridge';
@@ -11,13 +11,20 @@ import { CategoryForm } from './CategoryForm';
 import { DataForm } from './DataForm';
 import { WorkForm } from './WorkForm';
 
+// In reading order: down the first column, then down the second when the window is wide enough for two.
 const SECTIONS = [
     { id: 'general', title: 'General' },
-    { id: 'workday', title: 'Workday and breaks' },
     { id: 'tracking', title: 'Tracking' },
-    { id: 'categories', title: 'Categories' },
     { id: 'analyser', title: 'Task suggestions' },
+    { id: 'workday', title: 'Workday and breaks' },
+    { id: 'categories', title: 'Categories' },
 ];
+
+const PageTitle = (props: HeadingProps) => (
+    <Heading as="h1" size="xl" fontWeight="semibold" {...props}>
+        Settings
+    </Heading>
+);
 
 const SectionLink = chakra('button', {
     base: {
@@ -122,7 +129,8 @@ export const SettingsForm = () => {
             >
                 {links}
             </Flex>
-            <Flex p={4} gap={8} alignItems="flex-start" maxW="66rem" mx="auto">
+            {/* The page uses the window's width like the others: two columns of sections when there is room. */}
+            <Flex p={4} gap={8} alignItems="flex-start">
                 <Box
                     as="nav"
                     aria-label="Settings sections"
@@ -132,6 +140,7 @@ export const SettingsForm = () => {
                     w="12rem"
                     flexShrink={0}
                 >
+                    <PageTitle px={2.5} mb={3} />
                     <VStack gap={0.5} alignItems="stretch">
                         {links}
                     </VStack>
@@ -139,22 +148,33 @@ export const SettingsForm = () => {
                         <AppVersion />
                     </Box>
                 </Box>
-                <VStack gap={8} alignItems="stretch" flex="1" minW={0} maxW="48rem" pb={12}>
-                    <Text color="fg.muted" px={1} mb={-4}>
+                <Box flex="1" minW={0} pb={12}>
+                    <PageTitle display={{ base: 'block', lg: 'none' }} px={1} mb={1} />
+                    <Text color="fg.muted" px={1} mb={4} lineHeight="1.75rem">
                         Changes are saved as you make them.
                     </Text>
-                    <AppForm />
-                    <WorkForm />
-                    <DataForm />
-                    <Box>
-                        <CategoryForm />
-                        <AppCategoryForm />
-                    </Box>
-                    <AnalyserForm />
-                    <Box display={{ base: 'block', lg: 'none' }} px={1}>
+                    <Grid
+                        templateColumns={{ base: 'minmax(0, 1fr)', xl: 'repeat(2, minmax(0, 1fr))' }}
+                        gap={8}
+                        alignItems="start"
+                    >
+                        <VStack gap={8} alignItems="stretch" minW={0}>
+                            <AppForm />
+                            <DataForm />
+                            <AnalyserForm />
+                        </VStack>
+                        <VStack gap={8} alignItems="stretch" minW={0}>
+                            <WorkForm />
+                            <Box>
+                                <CategoryForm />
+                                <AppCategoryForm />
+                            </Box>
+                        </VStack>
+                    </Grid>
+                    <Box display={{ base: 'block', lg: 'none' }} px={1} pt={8}>
                         <AppVersion />
                     </Box>
-                </VStack>
+                </Box>
             </Flex>
         </>
     );

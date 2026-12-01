@@ -12,13 +12,10 @@ export interface DateRangeInputPhrases extends DatepickerPhrases {
     endDateAriaLabel: string;
     startDatePlaceholder: string;
     endDatePlaceholder: string;
-}
-
-export interface DateRangeInputPhrases extends DatepickerPhrases {
-    startDateAriaLabel: string;
-    endDateAriaLabel: string;
-    startDatePlaceholder: string;
-    endDatePlaceholder: string;
+    /** Used while the range is one day and shows as a single field. */
+    singleDateAriaLabel: string;
+    singleDateTitle: string;
+    chooseRange: string;
 }
 
 export interface DateSingleInputPhrases extends DatepickerPhrases {
@@ -43,6 +40,10 @@ export const dateRangeInputPhrases: DateRangeInputPhrases = {
 
     startDatePlaceholder: 'Start date',
     endDatePlaceholder: 'End date',
+
+    singleDateAriaLabel: 'Date',
+    singleDateTitle: 'Go to a day',
+    chooseRange: 'Choose several days',
 };
 
 export const dateSingleInputPhrases: DateSingleInputPhrases = {

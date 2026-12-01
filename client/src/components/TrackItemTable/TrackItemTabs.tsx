@@ -5,6 +5,7 @@ import { TrackItemType } from '../../enum/TrackItemType';
 import { useStoreState } from '../../store/easyPeasy';
 import { HEADER_HEIGHT } from '../Header/Header';
 import { TrackItemTable } from './TrackItemTable';
+import { SHORT_WINDOW } from '../../theme/theme.utils';
 
 export const TrackItemTabs = () => {
     const resetButtonsRef = useRef(null);
@@ -18,6 +19,7 @@ export const TrackItemTabs = () => {
                 flexWrap="wrap"
                 px={4}
                 pt={1}
+                css={{ [SHORT_WINDOW]: { paddingTop: 0 } }}
                 borderBottomWidth="1px"
                 borderColor="border"
                 // Stays under the app header while the table scrolls, so the actions for ticked rows are in reach.

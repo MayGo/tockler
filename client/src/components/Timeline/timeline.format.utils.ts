@@ -4,6 +4,12 @@ import { convertDate } from '../../constants';
 /** Below this visible range the axis ticks fall between whole minutes, so labels need seconds. */
 export const SECONDS_BELOW_MS = 10 * 60 * 1000;
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** The room one axis label needs, in pixels: more when it carries the seconds. */
+export const axisLabelWidth = (range: DateTime[]) =>
+    range[1].diff(range[0]).milliseconds <= SECONDS_BELOW_MS ? 64 : 48;
+
 /**
  * Gets a dynamic time format function based on the visible time range
  *
@@ -26,9 +32,10 @@ export const getDynamicTimeFormat = (timestamp: number, visibleTimerange?: DateT
     const rangeDuration = end.diff(start).milliseconds;
 
     // Adjust format based on zoom level
-    if (rangeDuration > 24 * 60 * 60 * 1000) {
-        // More than 24 hours - show date and time
-        return dateTime.setLocale(locale).toLocaleString({ ...DateTime.DATE_MED_WITH_WEEKDAY, year: undefined });
+    if (rangeDuration > DAY_MS) {
+        // Several days: the tick at midnight names the day, the ticks between give the time of day.
+        const isMidnight = dateTime.hour === 0 && dateTime.minute === 0;
+        return dateTime.setLocale(locale).toFormat(isMidnight ? 'ccc d' : 'HH:mm');
     } else if (rangeDuration > SECONDS_BELOW_MS) {
         // Ticks are at least a minute apart - show hours and minutes
         return dateTime.setLocale(locale).toLocaleString(DateTime.TIME_SIMPLE);

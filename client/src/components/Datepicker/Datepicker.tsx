@@ -23,6 +23,10 @@ export interface DatepickerProps
     showResetDates?: boolean;
     showSelectedDates?: boolean;
     vertical?: boolean;
+    /** Shown above the months in place of the selected dates. */
+    header?: ReactNode;
+    /** Shown under the months, before the reset button. */
+    footer?: ReactNode;
 }
 
 export const Datepicker = forwardRef((props: DatepickerProps, ref: Ref<DatepickerElement>) => {
@@ -53,6 +57,8 @@ export const Datepicker = forwardRef((props: DatepickerProps, ref: Ref<Datepicke
         styles: customStyles,
         unavailableDates = [],
         weekdayLabelFormat,
+        header,
+        footer,
     } = props;
 
     const dp = useDatepicker({
@@ -166,7 +172,12 @@ export const Datepicker = forwardRef((props: DatepickerProps, ref: Ref<Datepicke
                 <Box {...styleProps.datepickerContainer}>
                     {showClose && <CloseButton onClick={onClose} />}
 
-                    {showSelectedDates && (
+                    {header && (
+                        <Box mb={3} pr={8}>
+                            {header}
+                        </Box>
+                    )}
+                    {!header && showSelectedDates && (
                         <Box mb={4} pr={8}>
                             <HStack data-testid="SelectedDatesGrid">
                                 <SelectedDate
@@ -226,7 +237,8 @@ export const Datepicker = forwardRef((props: DatepickerProps, ref: Ref<Datepicke
                                 tooltipLabel="Next month"
                             />
                         </Box>
-                        <Flex {...styleProps.datepickerHeader} justifyContent="flex-end">
+                        <Flex {...styleProps.datepickerHeader} justifyContent={footer ? 'space-between' : 'flex-end'}>
+                            {footer}
                             {showResetDates && (
                                 <ResetDatesButton onResetDates={dp.onResetDates} text={phrases.resetDates} />
                             )}

@@ -122,3 +122,40 @@ export const fitRangeInto = (bounds: DateTime[], range: DateTime[]): DateTime[] 
     }
     return [start, end];
 };
+
+/** A bar narrower than this on screen is hard to hit with a pointer. */
+export const SMALL_BAR_PX = 6;
+/** How far either side of a small bar its neighbours are gathered from. */
+const CLUSTER_REACH_PX = 16;
+
+/**
+ * The items to offer as a list when a bar too small to pick is clicked: the bar and everything in its lane
+ * within a few pixels of it, in time order. Null when the bar is big enough or stands alone.
+ * `laneItems` are the items of the clicked bar's lane; `plotWidth` is the width the range is drawn across.
+ */
+export const getBarCluster = (
+    laneItems: ITrackItem[],
+    clicked: Pick<ITrackItem, 'beginDate' | 'endDate'>,
+    [rangeStart, rangeEnd]: [number, number],
+    plotWidth: number,
+): ITrackItem[] | null => {
+    const rangeMs = rangeEnd - rangeStart;
+    if (plotWidth <= 0 || rangeMs <= 0) {
+        return null;
+    }
+    const msPerPx = rangeMs / plotWidth;
+    const visibleBegin = Math.max(clicked.beginDate, rangeStart);
+    const visibleEnd = Math.min(clicked.endDate, rangeEnd);
+    if (visibleEnd - visibleBegin >= SMALL_BAR_PX * msPerPx) {
+        return null;
+    }
+
+    const reachMs = CLUSTER_REACH_PX * msPerPx;
+    const from = Math.max(visibleBegin - reachMs, rangeStart);
+    const to = Math.min(visibleEnd + reachMs, rangeEnd);
+    const cluster = laneItems
+        .filter((item) => item.endDate > from && item.beginDate < to)
+        .sort((first, second) => first.beginDate - second.beginDate);
+
+    return cluster.length > 1 ? cluster : null;
+};

@@ -1,21 +1,32 @@
-import { Box, Flex, Input, InputGroup, Table, Text } from '@chakra-ui/react';
+import { Box, Button, chakra, Flex, Input, InputGroup, Table, Text } from '@chakra-ui/react';
 import { useEffect, useMemo, useState } from 'react';
 import { AiOutlineSearch } from 'react-icons/ai';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
-import { SettingsPanel } from './SettingRow';
+import { AppIcon } from '../AppIcon';
+import { IndeterminateCheckbox } from '../TrackItemTable/IndeterminateCheckbox';
+import { NativeSelect } from '../ui/native-select';
+import { toaster } from '../ui/toaster';
 import { filterApps } from './AppCategoryForm.utils';
 import { showErrorToast } from './categoryErrors';
-import { NativeSelect } from '../ui/native-select';
+import { SettingsPanel } from './SettingRow';
 
 // The list grows with every app ever used; the filter finds the rest.
 const VISIBLE_APPS = 30;
+
+const NO_CATEGORY = '';
+
+const pluralizeApps = (count: number) => (count === 1 ? '1 app' : `${count} apps`);
 
 export const AppCategoryForm = () => {
     const appSettings = useStoreState((state) => state.appSettings);
     const categories = useStoreState((state) => state.categories);
     const fetchAppSettings = useStoreActions((actions) => actions.fetchAppSettings);
     const setCategoryForApp = useStoreActions((actions) => actions.setCategoryForApp);
+    const setCategoryForApps = useStoreActions((actions) => actions.setCategoryForApps);
     const [query, setQuery] = useState('');
+    const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+    const [bulkCategory, setBulkCategory] = useState(NO_CATEGORY);
+    const [isApplying, setIsApplying] = useState(false);
     const assignedCount = appSettings.filter((app) => app.categoryId).length;
     const { visible, total } = useMemo(() => filterApps(appSettings, query, VISIBLE_APPS), [appSettings, query]);
 
@@ -24,11 +35,52 @@ export const AppCategoryForm = () => {
         fetchAppSettings().catch((error) => showErrorToast('Could not load apps', error));
     }, [fetchAppSettings]);
 
+    // Only apps in the list can be ticked, so a narrower filter also narrows what the bulk action changes.
+    const selectedVisible = visible.filter((app) => selected.has(app.name));
+    const allSelected = visible.length > 0 && selectedVisible.length === visible.length;
+
+    const toggleApp = (appName: string) => {
+        setSelected((current) => {
+            const next = new Set(current);
+            if (!next.delete(appName)) {
+                next.add(appName);
+            }
+            return next;
+        });
+    };
+
+    const toggleAll = () => {
+        setSelected(allSelected ? new Set() : new Set(visible.map((app) => app.name)));
+    };
+
     const handleCategoryChange = async (appName: string, categoryId: string) => {
         try {
             await setCategoryForApp({ appName, categoryId: categoryId ? parseInt(categoryId, 10) : null });
         } catch (error) {
             showErrorToast(`Could not set category for ${appName}`, error);
+        }
+    };
+
+    const applyToSelected = async () => {
+        const appNames = selectedVisible.map((app) => app.name);
+        const categoryId = bulkCategory ? parseInt(bulkCategory, 10) : null;
+        const categoryName = categories.find((category) => category.id === categoryId)?.name;
+        setIsApplying(true);
+        try {
+            await setCategoryForApps({ appNames, categoryId });
+            toaster.create({
+                title: categoryName
+                    ? `${pluralizeApps(appNames.length)} set to ${categoryName}`
+                    : `Category removed from ${pluralizeApps(appNames.length)}`,
+                type: 'success',
+                duration: 4000,
+                closable: true,
+            });
+            setSelected(new Set());
+        } catch (error) {
+            showErrorToast(`Could not set the category for ${pluralizeApps(appNames.length)}`, error);
+        } finally {
+            setIsApplying(false);
         }
     };
 
@@ -47,6 +99,17 @@ export const AppCategoryForm = () => {
         );
     }
 
+    const categoryOptions = (
+        <>
+            <option value={NO_CATEGORY}>No category</option>
+            {categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                    {category.name}
+                </option>
+            ))}
+        </>
+    );
+
     return (
         <SettingsPanel mt={4}>
             <Flex alignItems="center" justifyContent="space-between" gap={3} px={4} py={3}>
@@ -59,7 +122,7 @@ export const AppCategoryForm = () => {
                             ? 'No apps match.'
                             : visible.length < total
                               ? `Showing ${visible.length} of ${total} apps. Filter to find others.`
-                              : `${assignedCount} of ${total} apps have a category`}
+                              : `${assignedCount} of ${total} apps have a category. Tick apps to set several at once.`}
                     </Text>
                 </Box>
                 <InputGroup w="14rem" startElement={<AiOutlineSearch />} startElementProps={{ color: 'fg.muted' }}>
@@ -71,11 +134,63 @@ export const AppCategoryForm = () => {
                     />
                 </InputGroup>
             </Flex>
+            {selectedVisible.length > 0 && (
+                <Flex
+                    role="group"
+                    aria-label="Set a category for the ticked apps"
+                    alignItems="center"
+                    gap={3}
+                    flexWrap="wrap"
+                    px={4}
+                    py={2}
+                    bg="brand.subtle"
+                    borderTopWidth="1px"
+                    borderColor="border"
+                >
+                    <Text fontWeight="medium" role="status">
+                        {pluralizeApps(selectedVisible.length)} ticked
+                    </Text>
+                    <Button variant="ghost" size="xs" onClick={() => setSelected(new Set())}>
+                        Clear
+                    </Button>
+                    <Box flex="1" />
+                    <chakra.label htmlFor="bulk-category" color="fg.muted">
+                        Category
+                    </chakra.label>
+                    <NativeSelect
+                        id="bulk-category"
+                        // Sets this select apart from the one in each row.
+                        aria-label="Category for the ticked apps"
+                        value={bulkCategory}
+                        onChange={(e) => setBulkCategory(e.target.value)}
+                        w="11rem"
+                        bg="bg"
+                    >
+                        {categoryOptions}
+                    </NativeSelect>
+                    <Button
+                        onClick={applyToSelected}
+                        loading={isApplying}
+                        // The count is beside the button; the full name is for screen readers and speech input.
+                        aria-label={`Apply to ${pluralizeApps(selectedVisible.length)}`}
+                    >
+                        Apply
+                    </Button>
+                </Flex>
+            )}
             <Box borderTopWidth="1px" borderColor="border">
                 <Table.Root size="sm">
                     <Table.Header>
                         <Table.Row>
-                            <Table.ColumnHeader ps={4}>App</Table.ColumnHeader>
+                            <Table.ColumnHeader w="2.75rem" ps={4}>
+                                <IndeterminateCheckbox
+                                    aria-label="Tick every app in the list"
+                                    checked={allSelected}
+                                    indeterminate={selectedVisible.length > 0 && !allSelected}
+                                    onChange={toggleAll}
+                                />
+                            </Table.ColumnHeader>
+                            <Table.ColumnHeader>App</Table.ColumnHeader>
                             <Table.ColumnHeader w="16rem" pe={4}>
                                 Category
                             </Table.ColumnHeader>
@@ -83,22 +198,41 @@ export const AppCategoryForm = () => {
                     </Table.Header>
                     <Table.Body>
                         {visible.map((app) => (
-                            <Table.Row key={app.id}>
-                                <Table.Cell ps={4}>{app.name}</Table.Cell>
+                            <Table.Row
+                                key={app.id}
+                                data-selected={selected.has(app.name) || undefined}
+                                css={{ '&[data-selected]': { background: 'var(--chakra-colors-brand-subtle)' } }}
+                            >
+                                <Table.Cell ps={4}>
+                                    <IndeterminateCheckbox
+                                        aria-label={`Tick ${app.name}`}
+                                        checked={selected.has(app.name)}
+                                        onChange={() => toggleApp(app.name)}
+                                    />
+                                </Table.Cell>
+                                <Table.Cell>
+                                    <Flex alignItems="center" gap={2} minW={0}>
+                                        <Box
+                                            w="10px"
+                                            h="10px"
+                                            borderRadius="2px"
+                                            flexShrink={0}
+                                            bg={app.color || 'border.emphasized'}
+                                            aria-hidden
+                                        />
+                                        <AppIcon app={app.name} />
+                                        <Text truncate>{app.name}</Text>
+                                    </Flex>
+                                </Table.Cell>
                                 <Table.Cell pe={4}>
                                     <NativeSelect
                                         aria-label={`Category for ${app.name}`}
-                                        value={app.categoryId || ''}
+                                        value={app.categoryId || NO_CATEGORY}
                                         onChange={(e) => handleCategoryChange(app.name, e.target.value)}
                                         size="xs"
                                         h={7}
                                     >
-                                        <option value="">No category</option>
-                                        {categories.map((cat) => (
-                                            <option key={cat.id} value={cat.id}>
-                                                {cat.name}
-                                            </option>
-                                        ))}
+                                        {categoryOptions}
                                     </NativeSelect>
                                 </Table.Cell>
                             </Table.Row>

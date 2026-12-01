@@ -1,9 +1,13 @@
-import { Box, Button, Flex, Text } from '@chakra-ui/react';
+import { Box, Button, chakra, Flex, Text } from '@chakra-ui/react';
+import { DateTime } from 'luxon';
 import { memo, useEffect, useRef } from 'react';
+import { LuZoomIn } from 'react-icons/lu';
 import { ITrackItem } from '../../@types/ITrackItem';
-import { COLORS, displayColor } from '../../constants';
+import { COLORS, displayColor, TIME_FORMAT } from '../../constants';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
+import { formatDurationInternal } from '../../utils';
+import { AppIcon } from '../AppIcon';
 import { Loader } from './Loader';
 import { MainTimelineChart } from './MainTimelineChart';
 import { useCreateNewTask } from './NewLogButton';
@@ -217,6 +221,180 @@ export const ItemEditorPanel = () => {
             }}
         >
             <TimelineItemEdit />
+        </Box>
+    );
+};
+
+// The list shows this many rows before it scrolls.
+const CLUSTER_ROWS_SHOWN = 6;
+// Zooming in on a cluster leaves at least this much time in view.
+const MIN_ZOOM_MS = 2 * 60 * 1000;
+
+/**
+ * Bars too small to pick on the chart, as a list. Shown in the editor's place after a click on one of them:
+ * choosing a row opens that item, and the range can be zoomed to the group instead.
+ */
+export const BarClusterPanel = () => {
+    const barCluster = useStoreState((state) => state.barCluster);
+    const selectedTimelineItem = useStoreState((state) => state.selectedTimelineItem);
+    const visibleTimerange = useStoreState((state) => state.visibleTimerange);
+    const setBarCluster = useStoreActions((actions) => actions.setBarCluster);
+    const setSelectedTimelineItem = useStoreActions((actions) => actions.setSelectedTimelineItem);
+    const setVisibleTimerange = useStoreActions((actions) => actions.setVisibleTimerange);
+    const setLiveView = useStoreActions((actions) => actions.setLiveView);
+    const panelRef = useRef<HTMLDivElement>(null);
+
+    const isOpen = !!barCluster && !selectedTimelineItem;
+    useEffect(() => {
+        if (isOpen) {
+            panelRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            panelRef.current?.querySelector<HTMLElement>('li button')?.focus({ preventScroll: true });
+        }
+    }, [isOpen, barCluster]);
+
+    // The list belongs to the zoom it was opened at: after any change of range the bars may be pickable.
+    const rangeKey = `${visibleTimerange[0].toMillis()}-${visibleTimerange[1].toMillis()}`;
+    const openedAtRange = useRef(rangeKey);
+    useEffect(() => {
+        if (!barCluster) {
+            openedAtRange.current = rangeKey;
+        } else if (openedAtRange.current !== rangeKey) {
+            setBarCluster(null);
+        }
+    }, [barCluster, rangeKey, setBarCluster]);
+
+    // An item opened some other way (a table row, a new task) takes the list's place for good.
+    useEffect(() => {
+        if (barCluster && selectedTimelineItem) {
+            setBarCluster(null);
+        }
+    }, [barCluster, selectedTimelineItem, setBarCluster]);
+
+    if (!barCluster || !isOpen) {
+        return null;
+    }
+
+    const first = barCluster[0];
+    const last = barCluster[barCluster.length - 1];
+    if (!first || !last) {
+        return null;
+    }
+    const begin = Math.min(...barCluster.map((item) => item.beginDate));
+    const end = Math.max(...barCluster.map((item) => item.endDate));
+    const clock = (ms: number) => DateTime.fromMillis(ms).toFormat(TIME_FORMAT);
+
+    const zoomIn = () => {
+        const padding = Math.max((end - begin) * 0.1, (MIN_ZOOM_MS - (end - begin)) / 2, 0);
+        setLiveView(false);
+        setBarCluster(null);
+        setVisibleTimerange([DateTime.fromMillis(begin - padding), DateTime.fromMillis(end + padding)]);
+    };
+
+    return (
+        <Box
+            ref={panelRef}
+            as="section"
+            aria-label="Items too close together to pick on the chart"
+            mt={3}
+            borderWidth="1px"
+            borderColor="brand.muted"
+            borderRadius="md"
+            bg="bg"
+            scrollMarginTop="14rem"
+            scrollMarginBottom="1rem"
+            onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                    setBarCluster(null);
+                }
+            }}
+        >
+            <Flex alignItems="center" gap={3} flexWrap="wrap" px={4} py={2.5}>
+                <Box flex="1" minW="14rem">
+                    <Text as="h3" fontWeight="semibold">
+                        {barCluster.length} items between {clock(begin)} and {clock(end)}
+                    </Text>
+                    <Text color="fg.muted" textStyle="xs">
+                        They are too close together to pick on the chart at this zoom. Choose one here, or zoom in.
+                    </Text>
+                </Box>
+                <Button variant="outline" onClick={zoomIn}>
+                    <LuZoomIn />
+                    Zoom in on these
+                </Button>
+                <Button variant="ghost" onClick={() => setBarCluster(null)}>
+                    Close
+                </Button>
+            </Flex>
+            <Box
+                as="ul"
+                listStyleType="none"
+                m={0}
+                p={0}
+                borderTopWidth="1px"
+                borderColor="border"
+                maxH={`${CLUSTER_ROWS_SHOWN * 36}px`}
+                overflowY="auto"
+            >
+                {barCluster.map((item) => (
+                    <Box
+                        as="li"
+                        key={item.id}
+                        css={{ '&:not(:first-of-type)': { borderTopWidth: '1px' } }}
+                        borderColor="border"
+                    >
+                        <chakra.button
+                            type="button"
+                            display="flex"
+                            alignItems="center"
+                            gap={2}
+                            w="100%"
+                            h="35px"
+                            px={4}
+                            textAlign="left"
+                            cursor="pointer"
+                            outline="0"
+                            _hover={{ bg: 'bg.subtle' }}
+                            _focusVisible={{
+                                outline: '2px solid',
+                                outlineColor: 'brand.focusRing',
+                                outlineOffset: '-2px',
+                            }}
+                            onClick={() => {
+                                setBarCluster(null);
+                                setSelectedTimelineItem(item);
+                            }}
+                        >
+                            <Box
+                                w="10px"
+                                h="10px"
+                                borderRadius="2px"
+                                flexShrink={0}
+                                bg={item.color || 'border.emphasized'}
+                                aria-hidden
+                            />
+                            <AppIcon app={item.app} />
+                            <Text flexShrink={0} w={{ base: '8rem', lg: '11rem' }} truncate>
+                                {item.app}
+                            </Text>
+                            <Text flex="1" minW={0} truncate color="fg.muted">
+                                {item.title}
+                            </Text>
+                            <Text flexShrink={0} whiteSpace="nowrap" fontVariantNumeric="tabular-nums" color="fg.muted">
+                                {clock(item.beginDate)}–{clock(item.endDate)}
+                            </Text>
+                            <Text
+                                flexShrink={0}
+                                w="4.5rem"
+                                textAlign="right"
+                                whiteSpace="nowrap"
+                                fontVariantNumeric="tabular-nums"
+                            >
+                                {formatDurationInternal(item.endDate - item.beginDate)}
+                            </Text>
+                        </chakra.button>
+                    </Box>
+                ))}
+            </Box>
         </Box>
     );
 };

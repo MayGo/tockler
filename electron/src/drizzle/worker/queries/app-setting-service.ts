@@ -102,6 +102,15 @@ export async function setCategoryForApp(appName: string, categoryId: number | nu
     }
 }
 
+/** Sets one category (or none) for several apps. Returns how many apps were changed. */
+export async function setCategoryForApps(appNames: string[], categoryId: number | null) {
+    const names = [...new Set(appNames)];
+    for (const name of names) {
+        await setCategoryForApp(name, categoryId);
+    }
+    return names.length;
+}
+
 export async function retrieveAllAppSettingsWithCategory(): Promise<(AppSetting & { category: Category | null })[]> {
     const results = await db.query.appSettings.findMany({
         with: {
@@ -117,6 +126,7 @@ export const appSettingService = {
     getAppColor,
     changeColorForApp,
     setCategoryForApp,
+    setCategoryForApps,
     retrieveAllAppSettingsWithCategory,
 };
 

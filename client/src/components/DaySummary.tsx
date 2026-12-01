@@ -6,6 +6,7 @@ import { CardBox } from './CardBox';
 import { AppUsageChart } from './PieCharts/AppUsageChart';
 import { TaskList, useTaskTotals } from './TaskList';
 import { useTitleSearchMatches } from './Timeline/useTitleSearchMatches';
+import { SHORT_WINDOW, SHORT_WINDOW_QUERY } from '../theme/theme.utils';
 
 const STORAGE_KEY = 'tockler_day_summary';
 
@@ -23,7 +24,7 @@ const readChoice = (): boolean | null => {
  * first screen; the choice to expand or collapse is remembered.
  */
 export const DaySummary = () => {
-    const [isShortWindow] = useMediaQuery(['(max-height: 820px)']);
+    const [isShortWindow] = useMediaQuery([SHORT_WINDOW_QUERY]);
     const [choice, setChoice] = useState<boolean | null>(readChoice);
     const expanded = choice ?? !isShortWindow;
     const taskTotals = useTaskTotals();
@@ -46,6 +47,7 @@ export const DaySummary = () => {
             h={7}
             px={2}
             flexShrink={0}
+            css={{ [SHORT_WINDOW]: { height: '1.5rem' } }}
             aria-expanded={expanded}
             // Open is this control's normal state; it should not look pressed.
             _expanded={{ bg: 'transparent' }}
@@ -70,6 +72,7 @@ export const DaySummary = () => {
                 bg="bg"
                 px={4}
                 py={1.5}
+                css={{ [SHORT_WINDOW]: { paddingBlock: 'var(--chakra-spacing-1)' } }}
             >
                 <Flex alignItems="center" gap={5}>
                     <AppUsageChart compact />
@@ -85,7 +88,7 @@ export const DaySummary = () => {
                     >
                         <Text fontWeight="semibold">Tasks</Text>
                         <Text fontVariantNumeric="tabular-nums">{formatDurationCompact(tasksMs)}</Text>
-                        <Text color="fg.muted" textStyle="xs">
+                        <Text color="fg.muted" textStyle="xs" display={{ base: 'none', lg: 'block' }}>
                             {taskTotals.length === 1 ? '1 task' : `${taskTotals.length} tasks`}
                         </Text>
                     </Flex>

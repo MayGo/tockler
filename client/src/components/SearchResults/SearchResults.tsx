@@ -1,6 +1,7 @@
 import { IconButton, VisuallyHidden } from '@chakra-ui/react';
 
 import { Tooltip } from '../ui/tooltip';
+import { SHORT_WINDOW } from '../../theme/theme.utils';
 import { ColumnDef } from '@tanstack/react-table';
 import { DateTime } from 'luxon';
 import { memo, useContext } from 'react';
@@ -54,8 +55,12 @@ const ActionCell = ({ cell }) => {
                 size="xs"
                 h={7}
                 minW={7}
+                // A short window has 32px rows; the button shrinks with them.
                 color="fg"
-                css={{ '& svg': { width: '1rem', height: '1rem' } }}
+                css={{
+                    '& svg': { width: '1rem', height: '1rem' },
+                    [SHORT_WINDOW]: { height: '1.5rem', minWidth: '1.5rem' },
+                }}
                 // The title sets one row's button apart from the next for screen readers.
                 aria-label={`Show on timeline: ${title || 'no title'}`}
                 onClick={() => goToTimelinePage({ id, beginDate, endDate, title })}

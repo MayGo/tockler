@@ -39,8 +39,13 @@ const usePageTitle = () => {
     return NAV_ITEMS.find((item) => pathname.startsWith(item.to))?.title ?? DEFAULT_TITLE;
 };
 
+// These pages show their own title; the others are named by the navigation and get a hidden one.
+const PAGES_WITH_OWN_TITLE = ['/app/settings'];
+
 export function MainLayout() {
     const title = usePageTitle();
+    const { pathname } = useLocation();
+    const hasOwnTitle = PAGES_WITH_OWN_TITLE.some((path) => pathname.startsWith(path));
 
     useEffect(() => {
         document.title = `${title} · Tockler`;
@@ -54,9 +59,11 @@ export function MainLayout() {
             <HeaderMenu />
             <Box as="main" id="main-content" tabIndex={-1} outline="0" maxW="1760px" mx="auto">
                 {/* The navigation shows where you are; this names the page for screen readers. */}
-                <VisuallyHidden asChild>
-                    <h1>{title}</h1>
-                </VisuallyHidden>
+                {!hasOwnTitle && (
+                    <VisuallyHidden asChild>
+                        <h1>{title}</h1>
+                    </VisuallyHidden>
+                )}
                 <Outlet />
             </Box>
         </Box>

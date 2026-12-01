@@ -1,4 +1,4 @@
-import { Box, Button, Flex, Text, VStack } from '@chakra-ui/react';
+import { Box, Button, Flex, Text, useMediaQuery, VStack } from '@chakra-ui/react';
 import { LuArrowLeft } from 'react-icons/lu';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useEffect } from 'react';
@@ -7,13 +7,14 @@ import { DaySummary } from '../components/DaySummary';
 import { MetricTiles } from '../components/PieCharts/MetricTiles';
 import { NewLogButton } from '../components/Timeline/NewLogButton';
 import { Search } from '../components/Timeline/Search';
-import { ItemEditorPanel, StatusKey, Timeline, useIsEmptyDay } from '../components/Timeline/Timeline';
+import { BarClusterPanel, ItemEditorPanel, StatusKey, Timeline, useIsEmptyDay } from '../components/Timeline/Timeline';
 import { TitleSearch } from '../components/Timeline/TitleSearch';
 import { VisibleRange } from '../components/Timeline/VisibleRange';
 import { TrackItemTabs } from '../components/TrackItemTable/TrackItemTabs';
 import { useInterval } from '../hooks/intervalHook';
 import { FromSearchState, RestoreSearchState } from '../components/SearchResults/searchReturn';
 import { useStoreActions, useStoreState } from '../store/easyPeasy';
+import { SHORT_WINDOW, VERY_SHORT_WINDOW_QUERY } from '../theme/theme.utils';
 
 const BG_SYNC_DELAY_MS = 5000;
 
@@ -34,6 +35,8 @@ export function TimelinePage() {
     }, [fetchTimerange]);
 
     const isEmptyDay = useIsEmptyDay();
+    // In the smallest windows the list follows the timeline directly and the summaries come after it.
+    const [listFirst] = useMediaQuery([VERY_SHORT_WINDOW_QUERY]);
 
     const timerange = useStoreState((state) => state.timerange);
     const dayTitle = timerange[0].hasSame(timerange[1], 'day')
@@ -58,8 +61,15 @@ export function TimelinePage() {
     };
 
     return (
-        <VStack p={4} gap={3} position="relative" alignItems="stretch">
-            <CardBox>
+        <VStack
+            p={4}
+            gap={3}
+            position="relative"
+            alignItems="stretch"
+            // A short window gives its height to the list: tighter spacing, nothing hidden.
+            css={{ [SHORT_WINDOW]: { paddingBlock: 'var(--chakra-spacing-3)', gap: 'var(--chakra-spacing-2)' } }}
+        >
+            <CardBox dense>
                 {fromSearch && (
                     <Flex alignItems="center" gap={3} mb={3} flexWrap="wrap">
                         <Button variant="outline" onClick={backToSearch}>
@@ -77,7 +87,14 @@ export function TimelinePage() {
                     </Flex>
                 )}
                 {/* What the page is about comes first: the day, then its totals. */}
-                <Flex alignItems="baseline" columnGap={5} rowGap={1} flexWrap="wrap" mb={3}>
+                <Flex
+                    alignItems="baseline"
+                    columnGap={5}
+                    rowGap={1}
+                    flexWrap="wrap"
+                    mb={3}
+                    css={{ [SHORT_WINDOW]: { marginBottom: 'var(--chakra-spacing-2)' } }}
+                >
                     <Text as="h2" textStyle="lg" fontWeight="semibold" whiteSpace="nowrap">
                         {dayTitle}
                         {/* The year is in the date fields below; a narrow window keeps the totals on this line. */}
@@ -120,16 +137,18 @@ export function TimelinePage() {
                         </Flex>
                     </>
                 )}
+                <BarClusterPanel />
                 <ItemEditorPanel />
             </CardBox>
 
             {/* A day with nothing recorded has one message, in the chart, and nothing below it. */}
             {!isEmptyDay && (
                 <>
-                    <DaySummary />
+                    {!listFirst && <DaySummary />}
                     <CardBox p={0}>
                         <TrackItemTabs />
                     </CardBox>
+                    {listFirst && <DaySummary />}
                 </>
             )}
         </VStack>

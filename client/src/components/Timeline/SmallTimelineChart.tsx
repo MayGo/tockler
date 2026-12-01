@@ -25,7 +25,7 @@ import { TIME_FORMAT_SHORT } from '../../constants';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { BrushHandle } from './BrushHandle';
 import { axisTickCount, CHART_PADDING, CHART_SCALE } from './timeline.constants';
-import { getDynamicTimeFormat } from './timeline.format.utils';
+import { axisLabelWidth, getDynamicTimeFormat } from './timeline.format.utils';
 import { getTrackItemOrderFn } from './timeline.utils';
 import { matchesLast, titleHighlightBarStyle } from './titleSearch.utils';
 import { useSetVisibleRange } from './useSetVisibleRange';
@@ -238,7 +238,7 @@ export const SmallTimelineChart = memo(() => {
             >
                 <VictoryAxis
                     dependentAxis
-                    tickCount={axisTickCount(width)}
+                    tickCount={axisTickCount(width, axisLabelWidth(timerange))}
                     // The overview always covers the loaded days, whatever the zoom of the chart above.
                     tickFormat={(timestamp: number) =>
                         // Midnight at the end of a single day is that day's 24:00, not the next day's 00:00.

@@ -16,6 +16,7 @@ import {
 
 import { chakra, Portal } from '@chakra-ui/react';
 import { LuUnfoldHorizontal } from 'react-icons/lu';
+import { AppIcon } from '../AppIcon';
 import { Tooltip } from '../ui/tooltip';
 import { DATE_TIME_DISPLAY_FORMAT, DATE_TIME_DISPLAY_FORMAT_SHORT } from '../../constants';
 import { IndeterminateCheckbox } from './IndeterminateCheckbox';
@@ -199,12 +200,13 @@ export const ItemsTable = ({
                             bg={info.row.original.color || 'border.emphasized'}
                             aria-hidden
                         />
+                        {itemKind === 'app' && <AppIcon app={info.row.original.app} />}
                         <OverflowTextCell value={info.getValue() as string} />
                     </Flex>
                 ),
-                size: isCompact ? 156 : 200,
+                size: isCompact ? 184 : 216,
                 minSize: 120,
-                maxSize: 200,
+                maxSize: 216,
             },
             {
                 header: names.title,

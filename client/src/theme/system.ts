@@ -1,6 +1,6 @@
 import { createSystem, defaultConfig, defineConfig, defineRecipe, defineSlotRecipe } from '@chakra-ui/react';
 import { legacyPalette } from './legacyPalette';
-import { BRAND_COLOR, MAIN_THEME_COLOR } from './theme.utils';
+import { BRAND_COLOR, MAIN_THEME_COLOR, SHORT_WINDOW } from './theme.utils';
 
 const FONT_FAMILY =
     'Inter, -apple-system, system-ui, "Segoe UI", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol"';
@@ -351,8 +351,9 @@ const table = defineSlotRecipe({
             },
             md: {
                 root: { textStyle: 'sm' },
-                columnHeader: { px: '4', py: '1.5', textStyle: 'xs', ...alignWithHeader },
-                cell: { px: '4', py: '2', lineHeight: '1.25rem', ...alignWithHeader },
+                columnHeader: { px: '4', py: '1.5', textStyle: 'xs', ...alignWithHeader, [SHORT_WINDOW]: { py: '1' } },
+                // 36px rows; 32px in a short window, where every row on the first screen counts.
+                cell: { px: '4', py: '2', lineHeight: '1.25rem', ...alignWithHeader, [SHORT_WINDOW]: { py: '1.5' } },
             },
         },
     },

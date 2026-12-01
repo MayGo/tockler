@@ -22,8 +22,8 @@ import { rangeToDomain } from '../../timeline.util';
 import { formatDurationInternal, ITEM_TYPES } from '../../utils';
 import { BrushHandle } from './BrushHandle';
 import { axisTickCount, BAR_WIDTH, CHART_PADDING, CHART_SCALE } from './timeline.constants';
-import { getDynamicTimeFormat, SECONDS_BELOW_MS } from './timeline.format.utils';
-import { getTrackItemOrderFn } from './timeline.utils';
+import { axisLabelWidth, getDynamicTimeFormat } from './timeline.format.utils';
+import { getBarCluster, getTrackItemOrderFn } from './timeline.utils';
 import { matchesLast, matchesTitleKeyword, titleHighlightBarStyle } from './titleSearch.utils';
 import { useTitleSearchMatches } from './useTitleSearchMatches';
 
@@ -131,17 +131,36 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
     // Read with the other store values: hooks must run before the early return for a chart with no data.
     const focusedItemId = useStoreState((state) => state.focusedItemId);
     const setSelectedTimelineItem = useStoreActions((actions) => actions.setSelectedTimelineItem);
+    const setBarCluster = useStoreActions((actions) => actions.setBarCluster);
 
     const handleSelectionChanged = (item, clientX?: number) => {
-        if (item) {
-            Logger.debug('Selected item:', item);
-            if (clientX !== undefined) {
-                onBarClick?.(clientX);
-            }
-            setSelectedTimelineItem(item);
-        } else {
+        if (!item) {
             Logger.error('No item selected');
+            return;
         }
+        Logger.debug('Selected item:', item);
+
+        // At a wide zoom the recorded apps are slivers. Clicking one offers it and its neighbours as a list.
+        if (item.taskName === TrackItemType.AppTrackItem) {
+            const [from, to] = visibleTimerange || timerange;
+            const cluster = getBarCluster(
+                timeItems[TrackItemType.AppTrackItem] || EMPTY_ARRAY,
+                item,
+                [from.toMillis(), to.toMillis()],
+                (width ?? 0) - Number(CHART_PADDING.left) - Number(CHART_PADDING.right),
+            );
+            if (cluster) {
+                setSelectedTimelineItem(null);
+                setBarCluster(cluster);
+                return;
+            }
+        }
+
+        if (clientX !== undefined) {
+            onBarClick?.(clientX);
+        }
+        setBarCluster(null);
+        setSelectedTimelineItem(item);
     };
 
     const handleEditBrush = useDebouncedCallback((domain, brushProps) => {
@@ -170,6 +189,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
 
         return {
             color: d.color,
+            app: d.taskName === TrackItemType.AppTrackItem ? d.app : undefined,
             title: isStatus ? `Status: ${String(d.app).toLowerCase()}` : d.app,
             subtitle: isStatus ? undefined : d.title,
             lines: [
@@ -211,7 +231,6 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
     Logger.debug(`Rendering ${timelineData.length} items`);
 
     const [rangeStart, rangeEnd] = visibleTimerange || timerange;
-    const showsSeconds = rangeEnd.diff(rangeStart).milliseconds <= SECONDS_BELOW_MS;
 
     // Tab enters the chart at the first bar in view: a task if there is one, then status, then apps.
     const inView = (item: ITrackItem) => item.endDate > rangeStart.toMillis() && item.beginDate < rangeEnd.toMillis();
@@ -288,9 +307,10 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
             >
                 <VictoryAxis
                     dependentAxis
-                    tickCount={axisTickCount(width, showsSeconds ? 64 : 48)}
+                    tickCount={axisTickCount(width, axisLabelWidth([rangeStart, rangeEnd]))}
                     tickFormat={(timestamp: number) =>
-                        // The end of the day reads 24:00, as in the day overview, not as the next day's 00:00.
+                        // The end of a single day reads 24:00, as in the day overview, not as the next day's 00:00.
+                        timerange[0].hasSame(timerange[1], 'day') &&
                         Number(timestamp) > rangeStart.toMillis() &&
                         Number(timestamp) === timerange[0].startOf('day').plus({ days: 1 }).toMillis()
                             ? '24:00'

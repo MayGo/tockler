@@ -29,6 +29,12 @@ export const calendarStyles = {
         bg: 'bg.canvas',
         ...cellStyle,
     },
+    // The total at the end of each week: figures to read, not a day to open.
+    weekTotal: {
+        bg: 'bg.subtle',
+        ...cellStyle,
+        display: { base: 'none', lg: 'block' },
+    },
 } satisfies Record<string, SystemStyleObject>;
 
 export type CalendarDayVariant = 'normal' | 'rangeHover' | 'selected' | 'firstOrLast';

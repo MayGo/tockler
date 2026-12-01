@@ -2,7 +2,7 @@ import { and, AnyColumn, asc, desc, eq, gte, inArray, lte, sql } from 'drizzle-o
 import { DateTime } from 'luxon';
 import { State } from '../../../enums/state';
 import { TrackItemType } from '../../../enums/track-item-type';
-import { OrderByKey, orderByKey } from '../../query.utils';
+import { ITEM_GROUP_KEYS, ItemGroupKey, OrderByKey, orderByKey } from '../../query.utils';
 import { NewTrackItem, TrackItem, trackItems } from '../../schema';
 import { db } from '../db';
 
@@ -123,6 +123,79 @@ async function findAllItems(
     return { data, total: totalCount };
 }
 
+const DEFAULT_GROUP_LIMIT = 100;
+const MAX_GROUP_LIMIT = 500;
+
+/**
+ * The items `findAllItems` would return, added up per app or per app and title, longest first.
+ * `groupCount` is the number of groups before the limit is applied.
+ */
+async function findItemGroups(
+    from: string,
+    to: string,
+    taskName: string,
+    searchStr: string,
+    groupBy: ItemGroupKey,
+    limit = DEFAULT_GROUP_LIMIT,
+) {
+    if (!ITEM_GROUP_KEYS.includes(groupBy)) {
+        throw new Error(`Cannot group items by ${String(groupBy)}`);
+    }
+
+    const conditions = [
+        eq(trackItems.taskName, taskName),
+        gte(trackItems.endDate, new Date(from).getTime()),
+        lte(trackItems.endDate, new Date(to).getTime()),
+    ];
+
+    if (searchStr) {
+        conditions.push(searchCondition(searchStr));
+    }
+
+    const groupColumns = groupBy === 'title' ? [trackItems.app, trackItems.title] : [trackItems.app];
+    const duration = sql<number>`SUM(${trackItems.endDate} - ${trackItems.beginDate})`;
+    const rowLimit = Math.min(Math.max(1, Math.floor(Number(limit)) || DEFAULT_GROUP_LIMIT), MAX_GROUP_LIMIT);
+
+    const rows = await db
+        .select({
+            app: trackItems.app,
+            // With a single MAX() SQLite takes the other plain columns from the row that holds the maximum,
+            // so the title and colour are those of the group's latest item.
+            title: trackItems.title,
+            color: trackItems.color,
+            lastEndDate: sql<number>`MAX(${trackItems.endDate})`,
+            count: sql<number>`COUNT(*)`,
+            duration,
+        })
+        .from(trackItems)
+        .where(and(...conditions))
+        .groupBy(...groupColumns)
+        .orderBy(desc(duration))
+        .limit(rowLimit);
+
+    const counted = await db
+        .select({ count: sql<number>`COUNT(*)` })
+        .from(
+            db
+                .select({ app: trackItems.app })
+                .from(trackItems)
+                .where(and(...conditions))
+                .groupBy(...groupColumns)
+                .as('item_groups'),
+        );
+
+    return {
+        groups: rows.map((row) => ({
+            ...row,
+            title: groupBy === 'title' ? row.title : null,
+            lastEndDate: Number(row.lastEndDate),
+            count: Number(row.count),
+            duration: Number(row.duration),
+        })),
+        groupCount: Number(counted[0]?.count) || 0,
+    };
+}
+
 async function findAllDayItemsDb(from: string, to: string, taskName: string) {
     console.log('findAllDayItems', from, to, taskName);
 
@@ -235,6 +308,7 @@ export const trackItemService = {
     updateTrackItemDb,
     findItemsForExport,
     findAllItems,
+    findItemGroups,
     findAllDayItemsDb,
     findFirstChunkLogItemsDb,
     findFirstTrackItem,

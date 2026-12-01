@@ -1,7 +1,7 @@
 import { DateTime } from 'luxon';
 import { describe, expect, it } from 'vitest';
 import { ITrackItem } from '../../@types/ITrackItem';
-import { filterItems } from './timeline.utils';
+import { filterItems, getBarCluster } from './timeline.utils';
 
 describe('Timeline utils', () => {
     it('filterItems in range items', () => {
@@ -97,3 +97,60 @@ describe('Timeline utils', () => {
 // https://github.com/Microsoft/TypeScript/issues/15230
 {
 }
+
+describe('getBarCluster', () => {
+    const MINUTE = 60_000;
+    const DAY: [number, number] = [0, 24 * 60 * MINUTE];
+    // 1440 pixels for a day: one pixel per minute.
+    const PLOT_WIDTH = 1440;
+    const item = (id: number, beginMinute: number, minutes: number): ITrackItem => ({
+        id,
+        app: `app ${id}`,
+        beginDate: beginMinute * MINUTE,
+        endDate: (beginMinute + minutes) * MINUTE,
+    });
+
+    it('offers a small bar together with its close neighbours, in time order', () => {
+        const items = [item(3, 612, 2), item(1, 600, 3), item(2, 603, 9), item(4, 700, 1)];
+
+        const cluster = getBarCluster(items, items[1], DAY, PLOT_WIDTH);
+
+        expect(cluster?.map((entry) => entry.id)).toEqual([1, 2, 3]);
+    });
+
+    it('leaves a bar that is wide enough to be picked directly', () => {
+        const items = [item(1, 600, 30), item(2, 630, 1)];
+
+        expect(getBarCluster(items, items[0], DAY, PLOT_WIDTH)).toBeNull();
+    });
+
+    it('leaves a small bar with nothing near it', () => {
+        const items = [item(1, 600, 2), item(2, 900, 2)];
+
+        expect(getBarCluster(items, items[0], DAY, PLOT_WIDTH)).toBeNull();
+    });
+
+    it('judges size at the current zoom', () => {
+        const items = [item(1, 600, 2), item(2, 602, 2)];
+        const HOUR: [number, number] = [570 * MINUTE, 630 * MINUTE];
+
+        // Two minutes of a one-hour range is 48 pixels.
+        expect(getBarCluster(items, items[0], HOUR, PLOT_WIDTH)).toBeNull();
+        expect(getBarCluster(items, items[0], DAY, PLOT_WIDTH)).toHaveLength(2);
+    });
+
+    it('measures only the part of a bar that is in view', () => {
+        const HOUR: [number, number] = [600 * MINUTE, 660 * MINUTE];
+        // Runs for an hour, but only its last few seconds are inside the range.
+        const leaving = { ...item(1, 540, 60), endDate: 600 * MINUTE + 5000 };
+        const items = [leaving, item(2, 600.2, 0.1)];
+
+        expect(getBarCluster(items, leaving, HOUR, PLOT_WIDTH)?.map((entry) => entry.id)).toEqual([1, 2]);
+    });
+
+    it('returns nothing before the chart has a width', () => {
+        const items = [item(1, 600, 1), item(2, 601, 1)];
+
+        expect(getBarCluster(items, items[0], DAY, 0)).toBeNull();
+    });
+});

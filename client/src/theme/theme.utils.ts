@@ -9,3 +9,13 @@ const TASK_COLORS = ['#7a5cff', '#3c8dd9', '#c2569b', '#4aa3a0', '#9a6fd0', '#5b
 
 /** A colour to start a new task with: the set in order, so the first is always the same. */
 export const newTaskColor = (position = 0): string => TASK_COLORS[position % TASK_COLORS.length];
+
+/**
+ * A window too short to show the timeline and much of the list under it at the usual spacing.
+ * Pages tighten their vertical spacing in it; nothing is hidden.
+ */
+export const SHORT_WINDOW_QUERY = '(max-height: 820px)';
+export const SHORT_WINDOW = `@media ${SHORT_WINDOW_QUERY}`;
+
+/** The smallest windows: the list of items comes straight after the timeline, ahead of the summaries. */
+export const VERY_SHORT_WINDOW_QUERY = '(max-height: 640px)';

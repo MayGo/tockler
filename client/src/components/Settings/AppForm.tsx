@@ -1,5 +1,5 @@
 import { Text } from '@chakra-ui/react';
-import { ChangeEvent, useEffect, useState } from 'react';
+import { ChangeEvent } from 'react';
 
 import {
     getIsAutoUpdateEnabled,
@@ -7,7 +7,6 @@ import {
     getMacAutoHideMenuBarEnabled,
     getNativeThemeChange,
     getOpenAtLogin,
-    getLogFilePath,
     getUsePurpleTrayIcon,
     saveIsAutoUpdateEnabled,
     saveIsLoggingEnabled,
@@ -16,8 +15,8 @@ import {
     saveOpenAtLogin,
     saveUsePurpleTrayIcon,
 } from '../../services/settings.api';
-import { Logger } from '../../logger';
 import '../../types/electron-bridge';
+import { useLogPath } from './logPath';
 import { SettingRow, SettingsPanel, SettingsSection } from './SettingRow';
 import { Switch } from '../ui/switch';
 
@@ -48,13 +47,7 @@ export const AppForm = () => {
         saveMacAutoHideMenuBarEnabled(event.target.checked);
     };
 
-    const [logPath, setLogPath] = useState<string | null>(null);
-
-    useEffect(() => {
-        getLogFilePath()
-            .then(setLogPath)
-            .catch((error) => Logger.error('Failed to get log file path', error));
-    }, []);
+    const logPath = useLogPath();
 
     return (
         <SettingsSection id="general" title="General">
@@ -83,7 +76,7 @@ export const AppForm = () => {
                         <>
                             Helps when reporting a problem. Takes effect after a restart.
                             <Text as="span" display="block" wordBreak="break-all" mt={0.5}>
-                                {logPath ? logPath.replace(/^\/(Users|home)\/[^/]+/, '~') : '…'}
+                                {logPath ?? '…'}
                             </Text>
                         </>
                     }

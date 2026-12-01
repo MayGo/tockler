@@ -1,12 +1,12 @@
 import { Box, Button, ButtonGroup, HStack, Text, VisuallyHidden, VStack } from '@chakra-ui/react';
 import { useColorModeValue } from '../ui/color-mode';
 import { DateTime } from 'luxon';
-import { useContext, useEffect, useState } from 'react';
+import { ReactNode, useContext, useEffect, useState } from 'react';
 import { VictoryContainer, VictoryPie, VictoryStyleInterface } from 'victory';
 import { ITrackItem } from '../../@types/ITrackItem';
 import { RootContext } from '../../RootContext';
 import { useChartThemeState } from '../../routes/ChartThemeProvider';
-import { displayColor } from '../../constants';
+import { COLORS, displayColor } from '../../constants';
 import { getOnlineTime } from '../PieCharts/MetricTiles.utils';
 import { ShortTimeInterval } from '../TrayList/ShortTimeInterval';
 import { ChartCircles } from './ChartCircles';
@@ -26,31 +26,59 @@ const QuarterLabel = (props) => (
 
 const MINUTES = 60 * 1000;
 
-export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
+/** How long the current stretch at the computer has lasted, and the one before it. */
+function useSessions(items: ITrackItem[]) {
     const { workSettings } = useContext(RootContext);
-    const { chartTheme } = useChartThemeState();
-    const [mode, setMode] = useState(CLOCK_MODE.HOURS_12);
+    const { sessionLength, minBreakTime } = workSettings;
     const [currentSession, setCurrentSession] = useState<number>(0);
     const [lastSession, setLastSession] = useState<number | undefined>();
-    const onlineSinceColor = useColorModeValue('var(--chakra-colors-brand-600)', 'var(--chakra-colors-brand-400)');
-    const overtimeColor = 'var(--chakra-colors-red-500)';
-
-    const { sessionLength, minBreakTime } = workSettings;
-
-    const MAX_TIMER = sessionLength * MINUTES;
-    const sessionIsOvertime = currentSession > MAX_TIMER;
 
     useEffect(() => {
         const grouped = getTotalOnlineDuration(DateTime.now(), items, minBreakTime);
-        const sessionTime = grouped[0];
-        setCurrentSession(sessionTime);
-
-        if (grouped.length > 1) {
-            setLastSession(grouped[1]);
-        } else {
-            setLastSession(undefined);
-        }
+        setCurrentSession(grouped[0]);
+        setLastSession(grouped.length > 1 ? grouped[1] : undefined);
     }, [items, minBreakTime]);
+
+    const sessionLengthMs = sessionLength * MINUTES;
+
+    return { currentSession, lastSession, sessionLengthMs, sessionIsOvertime: currentSession > sessionLengthMs };
+}
+
+const SummaryFigure = ({ label, color, children }: { label: string; color: string; children: ReactNode }) => (
+    <HStack gap={1.5} whiteSpace="nowrap">
+        <Box w="8px" h="8px" borderRadius="2px" bg={color} flexShrink={0} aria-hidden />
+        <Text color="fg.muted">{label}</Text>
+        <Text fontWeight="semibold" fontVariantNumeric="tabular-nums">
+            {children}
+        </Text>
+    </HStack>
+);
+
+/** The dial's two figures on one line, for when the dial is folded away. */
+export const OnlineSummary = ({ items }: { items: ITrackItem[] }) => {
+    const { currentSession, sessionIsOvertime } = useSessions(items);
+    const now = DateTime.now();
+    const onlineToday = getOnlineTime(items, [now.startOf('day'), now.endOf('day')]);
+
+    return (
+        <HStack gap={4} textStyle="xs">
+            <SummaryFigure label="Online today" color={COLORS.green}>
+                <ShortTimeInterval totalMs={onlineToday} />
+            </SummaryFigure>
+            <SummaryFigure label="This session" color={sessionIsOvertime ? 'red.solid' : 'brand.solid'}>
+                <ShortTimeInterval totalMs={currentSession} />
+            </SummaryFigure>
+        </HStack>
+    );
+};
+
+export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
+    const { chartTheme } = useChartThemeState();
+    const [mode, setMode] = useState(CLOCK_MODE.HOURS_12);
+    const onlineSinceColor = useColorModeValue('var(--chakra-colors-brand-600)', 'var(--chakra-colors-brand-400)');
+    const overtimeColor = 'var(--chakra-colors-red-500)';
+
+    const { currentSession, lastSession, sessionLengthMs: MAX_TIMER, sessionIsOvertime } = useSessions(items);
 
     const width = 164;
     const innerWidth = 126;
