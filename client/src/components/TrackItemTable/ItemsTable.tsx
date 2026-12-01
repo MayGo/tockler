@@ -351,11 +351,9 @@ export const ItemsTable = ({
                                       title={`${format(beginDate, DATE_TIME_DISPLAY_FORMAT)} – ${format(endDate, TIME_FORMAT)}`}
                                   >
                                       {day}
-                                      {/* An item inside one minute shows its seconds, not twice the same minute
-                                          beside a duration of 45s. */}
-                                      {format(beginDate, 'HH:mm') === format(endDate, 'HH:mm')
-                                          ? `${format(beginDate, 'HH:mm:ss')}–${format(endDate, 'HH:mm:ss')}`
-                                          : `${format(beginDate, 'HH:mm')}–${format(endDate, 'HH:mm')}`}
+                                      {/* One format down the column, also for an item inside one minute; the tooltip and the
+                                          Duration column have the seconds. */}
+                                      {`${format(beginDate, 'HH:mm')}–${format(endDate, 'HH:mm')}`}
                                   </span>
                               );
                           },

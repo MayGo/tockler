@@ -281,8 +281,24 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
         };
     };
 
-    // Status bars are too thin to carry text; their colours are explained under the chart.
-    const getBarLabel = (d) => (d.taskName === TrackItemType.StatusTrackItem ? undefined : d.app);
+    // Status bars are too thin to carry text; their colours are explained under the chart. A block of several
+    // items says how many it stands for, when there is room.
+    const getBarLabel = (d) => {
+        if (d.taskName === TrackItemType.StatusTrackItem) {
+            return undefined;
+        }
+        return isAppBlock(d)
+            ? [`${d.app} · ${d.blockItems.length} items`, `${d.app} · ${d.blockItems.length}`, d.app]
+            : d.app;
+    };
+    // What a block is made of, as shares of the recorded time in it.
+    const getMix = (d) => {
+        if (!isAppBlock(d)) {
+            return undefined;
+        }
+        const total = d.blockShares.reduce((sum, share) => sum + share.ms, 0);
+        return total > 0 ? d.blockShares.map((share) => ({ color: share.color, share: share.ms / total })) : undefined;
+    };
 
     const getAriaLabel = (d) => {
         if (isAppBlock(d)) {
@@ -365,7 +381,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
     const nowMs = Math.min(Date.now(), rangeEnd.toMillis());
 
     const countInView = (items: ITrackItem[]) => items.filter(inView).length;
-    const summary = `In view: ${countInView(logItems)} tasks, ${countInView(appItems)} app items${appBlocks ? ` shown as ${appBlocks.length} blocks` : ''} and ${countInView(statusItems)} status periods.`;
+    const summary = `In view: ${countInView(logItems)} tasks, ${countInView(appItems)} app items${appBlocks ? `, grouped into ${appBlocks.filter(isAppBlock).length} blocks where they are too small to show one by one` : ''} and ${countInView(statusItems)} status periods.`;
 
     // An edge outside the view has no handle; the times in the editor still change it.
     const startsBeforeView = !!selectedTimelineItem && selectedTimelineItem.beginDate < rangeStart.toMillis();
@@ -453,6 +469,8 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                     dataComponent={
                         <BarWithTooltip
                             draws="label"
+                            getMix={getMix}
+                            laneHeight={BAR_WIDTH}
                             getTooltipLabel={getTooltipLabel}
                             getBarLabel={getBarLabel}
                             getLabelSpan={(d) => labelSpans.get(spanKey(d))}

@@ -153,6 +153,7 @@ const LABEL_PADDING = 6;
 // Inter at 11px averages about this many pixels per character.
 const CHARACTER_WIDTH = 6.9;
 const APP_NAME_SHOWN = 8;
+const MIX_STRIP_HEIGHT = 5;
 const TASK_NAME_SHOWN = 5;
 
 interface PropsI {
@@ -161,8 +162,18 @@ interface PropsI {
     onClickBarItem?: (datum: any, clientX: number) => void;
     getTooltipLabel: (datum: any) => BarTooltipContent;
     onHoverChange: (hovered: HoveredBar | null) => void;
-    /** Text drawn inside the bar when it fits. */
-    getBarLabel?: (datum: any) => string | undefined;
+    /**
+     * Text drawn inside the bar when it fits. Several texts are tried in order and the first that fits whole is
+     * used; when none does, the last one is cut short.
+     */
+    getBarLabel?: (datum: any) => string | string[] | undefined;
+    /**
+     * What a bar that stands for several items is made of, as shares of its length. Drawn as a thin strip along
+     * the bar's lower edge, so the bar does not pass for a single item.
+     */
+    getMix?: (datum: any) => { color?: string; share: number }[] | undefined;
+    /** The height of the bars, for placing the strip. */
+    laneHeight?: number;
     /**
      * The stretch of time the label may use: several neighbouring bars of one app share one label. `null` means
      * another bar of the run draws it; without an answer the label uses the bar's own extent.
@@ -233,6 +244,8 @@ export const BarWithTooltip = ({
     isTabStop: isTabStopFn,
     isDimmed,
     draws,
+    getMix,
+    laneHeight = 0,
     x = 0,
     y = 0,
     ...rest
@@ -297,9 +310,46 @@ export const BarWithTooltip = ({
         : {};
 
     let label: ReactNode = null;
-    const text = getBarLabel?.(datum);
+    const labelTexts = getBarLabel?.(datum);
+    const candidates = labelTexts === undefined ? [] : Array.isArray(labelTexts) ? labelTexts : [labelTexts];
+    const lastCandidate = candidates[candidates.length - 1];
     const span = getLabelSpan?.(datum);
-    if (text && rest.scale?.y && span !== null) {
+
+    // The strip of what a grouped bar is made of, along its lower edge.
+    let mixStrip: ReactNode = null;
+    const mix = draws === 'bar' ? undefined : getMix?.(datum);
+    if (mix && mix.length > 1 && rest.scale?.y && laneHeight > 0) {
+        const [plotLeft, plotRight] = rest.scale.y.range();
+        const barLeft = Math.max(rest.scale.y(datum.beginDate), plotLeft);
+        const barRight = Math.min(rest.scale.y(datum.endDate), plotRight);
+        const barWidth = Math.max(barRight - barLeft, 0);
+        // Where each part starts: the shares before it, added up.
+        const starts = mix.map((_, index) => mix.slice(0, index).reduce((sum, part) => sum + part.share, 0));
+        mixStrip = (
+            <g pointerEvents="none" aria-hidden>
+                {/* A hairline in the page's surface colour sets the strip off from the block above it. */}
+                <rect
+                    x={barLeft}
+                    y={y + laneHeight / 2 - MIX_STRIP_HEIGHT - 1}
+                    width={barWidth}
+                    height={1}
+                    fill="var(--chakra-colors-bg-subtle)"
+                />
+                {mix.map((part, index) => (
+                    <rect
+                        key={index}
+                        x={barLeft + barWidth * (starts[index] ?? 0)}
+                        y={y + laneHeight / 2 - MIX_STRIP_HEIGHT}
+                        width={Math.max(barWidth * part.share, 0)}
+                        height={MIX_STRIP_HEIGHT}
+                        fill={part.color ?? 'var(--chakra-colors-border-emphasized)'}
+                    />
+                ))}
+            </g>
+        );
+    }
+
+    if (lastCandidate && rest.scale?.y && span !== null) {
         const [spanBegin, spanEnd] = span ?? [datum.beginDate, datum.endDate];
         // These charts are horizontal: Victory's `y` scale runs along the time axis and `y` is the lane's centre.
         const [plotLeft, plotRight] = rest.scale.y.range();
@@ -311,8 +361,9 @@ export const BarWithTooltip = ({
         // not. A task has no icon and few bars, so its name shows as soon as a handful of letters fit.
         const isTask = datum.taskName === TrackItemType.LogTrackItem;
         const fitsCutShort = characters >= (isTask ? TASK_NAME_SHOWN : APP_NAME_SHOWN);
-        if (text.length <= characters || fitsCutShort) {
-            const shown = text.length > characters ? `${text.slice(0, characters - 1)}…` : text;
+        const whole = candidates.find((candidate) => candidate.length <= characters);
+        if (whole || fitsCutShort) {
+            const shown = whole ?? `${lastCandidate.slice(0, characters - 1)}…`;
             // A label over several bars of one app gets a patch of their colour under it, so the lines between
             // those bars do not show through the gaps of the text.
             const backing =
@@ -361,11 +412,17 @@ export const BarWithTooltip = ({
     }
 
     if (draws === 'label') {
-        return label;
+        return (
+            <>
+                {mixStrip}
+                {label}
+            </>
+        );
     }
     return (
         <>
             <Bar datum={datum} index={index} x={x} y={y} {...rest} {...keyboardProps} events={events} />
+            {draws === 'bar' ? null : mixStrip}
             {draws === 'bar' ? null : label}
         </>
     );

@@ -243,6 +243,8 @@ const SLIVER_SHARE = 0.5;
 const MIN_FILL = 0.1;
 /** Blocks of one app this close together are drawn as one. */
 const RUN_JOIN_MS = 2000;
+/** One block joins at most this many steps, so a long day of one main app is still several blocks. */
+const MAX_JOINED_STEPS = 8;
 
 /**
  * The App lane for a zoom at which its bars would be slivers a few pixels wide: fixed steps of time, each coloured
@@ -253,7 +255,7 @@ export const getAppBlocks = (
     appItems: ITrackItem[],
     [rangeStart, rangeEnd]: [number, number],
     plotWidth: number,
-): AppBlock[] | null => {
+): (AppBlock | ITrackItem)[] | null => {
     const rangeMs = rangeEnd - rangeStart;
     if (plotWidth <= 0 || rangeMs <= 0) {
         return null;
@@ -279,6 +281,8 @@ export const getAppBlocks = (
     const firstStep = dayStart + Math.floor((rangeStart - dayStart) / stepMs) * stepMs;
 
     const blocks: AppBlock[] = [];
+    // How many steps each block has joined, by block id.
+    const joined = new Map<number, number>();
     let cursor = 0;
     for (let stepStart = firstStep; stepStart < rangeEnd; stepStart += stepMs) {
         const from = Math.max(stepStart, rangeStart);
@@ -311,7 +315,14 @@ export const getAppBlocks = (
         const end = Math.min(to, Math.max(...inside.map((item) => item.endDate)));
         const previous = blocks[blocks.length - 1];
         // The same app right after the block before it: one longer block.
-        if (previous && previous.app === top.app && begin - previous.endDate < RUN_JOIN_MS) {
+        const previousSteps = previous ? (joined.get(previous.id) ?? 1) : 0;
+        if (
+            previous &&
+            previous.app === top.app &&
+            begin - previous.endDate < RUN_JOIN_MS &&
+            previousSteps < MAX_JOINED_STEPS
+        ) {
+            joined.set(previous.id, previousSteps + 1);
             previous.endDate = end;
             for (const item of inside) {
                 if (!previous.blockItems.includes(item)) {
@@ -341,5 +352,9 @@ export const getAppBlocks = (
             blockShares: shares.map((share) => ({ ...share })),
         });
     }
-    return blocks;
+    // A block that stands for one item is that item: it keeps its own name, title and editor.
+    return blocks.map((block) => {
+        const [only, ...others] = block.blockItems;
+        return only && others.length === 0 ? only : block;
+    });
 };

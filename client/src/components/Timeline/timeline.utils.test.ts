@@ -7,6 +7,7 @@ import {
     getBarCluster,
     getFollowingTimerange,
     getRecordedRange,
+    isAppBlock,
     setDayFromTimerange,
 } from './timeline.utils';
 
@@ -277,15 +278,24 @@ describe('getAppBlocks', () => {
     });
 
     it('joins slivers into blocks of the app with the most time', () => {
-        const blocks = getAppBlocks(items, range, 600) ?? [];
-        expect(blocks.map((block) => block.app)).toEqual(['Editor', 'Browser']);
-        const [editor, browser] = blocks;
-        expect(DateTime.fromMillis(editor?.beginDate ?? 0).toFormat('HH:mm')).toBe('09:00');
-        expect(DateTime.fromMillis(editor?.endDate ?? 0).toFormat('HH:mm')).toBe('12:00');
-        expect(editor?.blockItems).toHaveLength(120);
-        expect(editor?.blockShares.map((share) => share.app)).toEqual(['Editor', 'Browser']);
-        expect(editor?.blockShares[0]?.ms).toBe(120 * 60_000);
-        expect(browser?.blockItems).toHaveLength(1);
+        const drawn = getAppBlocks(items, range, 600) ?? [];
+        const blocks = drawn.filter(isAppBlock);
+        // Three hours of mostly the editor, in blocks of at most eight steps of 15 minutes.
+        expect(blocks.map((block) => block.app)).toEqual(['Editor', 'Editor']);
+        const [first, second] = blocks;
+        expect(DateTime.fromMillis(first?.beginDate ?? 0).toFormat('HH:mm')).toBe('09:00');
+        expect(DateTime.fromMillis(first?.endDate ?? 0).toFormat('HH:mm')).toBe('11:00');
+        expect(DateTime.fromMillis(second?.endDate ?? 0).toFormat('HH:mm')).toBe('12:00');
+        expect(first?.blockItems).toHaveLength(80);
+        expect(first?.blockShares.map((share) => share.app)).toEqual(['Editor', 'Browser']);
+        expect(first?.blockShares[0]?.ms).toBe(80 * 60_000);
+    });
+
+    it('draws a block of one item as that item', () => {
+        const drawn = getAppBlocks(items, range, 600) ?? [];
+        const last = drawn[drawn.length - 1];
+        expect(isAppBlock(last)).toBe(false);
+        expect(last?.id).toBe(999);
     });
 
     it('does not paint over a gap', () => {
@@ -295,7 +305,8 @@ describe('getAppBlocks', () => {
     });
 
     it('gives blocks ids no recorded item has', () => {
-        const blocks = getAppBlocks(items, range, 600) ?? [];
+        const blocks = (getAppBlocks(items, range, 600) ?? []).filter(isAppBlock);
+        expect(blocks.length).toBeGreaterThan(0);
         expect(blocks.every((block) => block.id < 0)).toBe(true);
     });
 });
