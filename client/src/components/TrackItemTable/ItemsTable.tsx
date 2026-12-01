@@ -35,7 +35,7 @@ import { TriangleDownIcon, TriangleUpIcon } from '../ui/icons';
 declare module '@tanstack/react-table' {
     interface ColumnMeta<TFeatures extends TableFeatures, TData extends RowData, TValue> {
         Filter?: React.ComponentType<{ column: Column<TFeatures, TData, TValue> }>;
-        align?: 'right';
+        align?: 'right' | 'center';
     }
 }
 
@@ -291,9 +291,10 @@ export const ItemsTable = ({
                 enableColumnFilter: false,
                 enableSorting: !manualSortBy,
                 meta: { align: 'right' },
-                size: 104,
-                minSize: 104,
-                maxSize: 104,
+                // Room for the longest usual value with the marker for items that run past the range.
+                size: 124,
+                minSize: 124,
+                maxSize: 124,
             },
             ...extraColumns,
         ];
@@ -471,20 +472,15 @@ export const ItemsTable = ({
     const isFiltered = columnFilters.length > 0;
     const visibleRows = table.getRowModel().rows;
 
-    // In a wide window the title stops at a readable width, so the times stay near the text they belong to.
-    // The width left over goes to an empty column before the row action.
+    // In a wide window the title stops at a readable width, so a row reads as one run: name, title, times, action.
+    // The width left over goes to an empty column at the end of the row.
     const leafColumns = table.getAllLeafColumns();
     const fixedWidth = leafColumns
         .filter((column) => !FLEXIBLE_MAX[column.id])
         .reduce((total, column) => total + column.getSize(), 0);
     const flexibleMax = leafColumns.reduce((total, column) => total + (FLEXIBLE_MAX[column.id] ?? 0), 0);
     const hasSpareWidth = tableWidth - fixedWidth > flexibleMax + MIN_SPARE;
-    const spareBefore = hasSpareWidth
-        ? leafColumns.some((column) => column.id === 'actions')
-            ? 'actions'
-            : null
-        : null;
-    const spareAtEnd = hasSpareWidth && spareBefore === null;
+    const spareAtEnd = hasSpareWidth;
     const listedCount = table.getFilteredRowModel().rows.length;
 
     return (
@@ -532,9 +528,6 @@ export const ItemsTable = ({
                                         : header.column.getSize();
                                     return (
                                         <React.Fragment key={header.id}>
-                                            {spareBefore === header.column.id && (
-                                                <Table.ColumnHeader aria-hidden p={0} />
-                                            )}
                                             <Table.ColumnHeader
                                                 aria-sort={sorted ? SORT_LABELS[sorted] : undefined}
                                                 textAlign={header.column.columnDef.meta?.align}
@@ -626,7 +619,6 @@ export const ItemsTable = ({
                             >
                                 {row.getAllCells().map((cell) => (
                                     <React.Fragment key={cell.id}>
-                                        {spareBefore === cell.column.id && <Table.Cell aria-hidden p={0} />}
                                         <Table.Cell
                                             whiteSpace="nowrap"
                                             // The action button is taller than a line of text; less padding keeps the row height.

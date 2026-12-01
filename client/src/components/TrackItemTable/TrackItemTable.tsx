@@ -60,6 +60,8 @@ const editColumn: ColumnDef<TrackItemTableFeatures, ITrackItem>[] = [
     {
         id: 'actions',
         header: 'Edit',
+        // The heading sits over its icon.
+        meta: { align: 'center' },
         enableColumnFilter: false,
         enableSorting: false,
         cell: EditCell,

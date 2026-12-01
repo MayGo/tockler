@@ -76,6 +76,8 @@ const extraColumns: ColumnDef<TrackItemTableFeatures, ITrackItem>[] = [
         id: 'actions',
         // The column's one action: show the item on its day in the timeline.
         header: 'Timeline',
+        // The heading sits over its icon.
+        meta: { align: 'center' },
         enableColumnFilter: false,
         enableSorting: false,
         cell: ActionCell,

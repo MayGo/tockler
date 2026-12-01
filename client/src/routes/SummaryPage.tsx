@@ -24,7 +24,7 @@ const SummaryContent = () => {
                     xl: listsBeside ? 'minmax(0, 2fr) minmax(0, 1fr)' : 'minmax(0, 1fr)',
                 }}
                 gap={4}
-                alignItems="stretch"
+                alignItems="start"
             >
                 <CardBox position="relative">
                     <LineChart />

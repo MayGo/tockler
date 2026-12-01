@@ -343,7 +343,15 @@ export const LineChart = () => {
                         y={(d) => Math.max(hourOfDay(d.endDate), hourOfDay(d.beginDate) + 0.15)}
                         // A span of the day, not an amount of online time: the Online green as a tint with its
                         // edge, so it belongs to the chart above without reading as the same measure.
-                        style={{ data: { fill: COLORS.green, fillOpacity: 0.35, stroke: ONLINE_EDGE, strokeWidth: 1 } }}
+                        // On the dark plot the tint needs more weight and a lighter edge to stand out.
+                        style={{
+                            data: {
+                                fill: COLORS.green,
+                                fillOpacity: chartTheme.isDark ? 0.6 : 0.35,
+                                stroke: chartTheme.isDark ? '#8FCB6B' : ONLINE_EDGE,
+                                strokeWidth: 1,
+                            },
+                        }}
                     />
                 </VictoryChart>
             </Panel>

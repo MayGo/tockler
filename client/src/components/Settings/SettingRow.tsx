@@ -93,7 +93,7 @@ export const SettingRow = ({
                         ? `: ${savedValue}${savedUnit ? ` ${savedUnit}` : ''} is still in use.`
                         : '.'}
                     {onRestore && (
-                        <Button variant="outline" size="xs" ml={2} color="fg" onClick={onRestore}>
+                        <Button variant="outline" size="xs" h={7} px={2.5} ml={2} color="fg" onClick={onRestore}>
                             Restore
                         </Button>
                     )}

@@ -139,7 +139,8 @@ export const Search = memo(() => {
                     onClick={selectYesterday}
                     variant={showsYesterday ? 'subtle' : 'outline'}
                     aria-pressed={showsYesterday}
-                    display={{ base: 'none', lg: 'inline-flex' }}
+                    // A shortcut from today. With another day or several days open it would not mean the day before.
+                    display={{ base: 'none', lg: showsToday || showsYesterday ? 'inline-flex' : 'none' }}
                 >
                     Yesterday
                 </Button>

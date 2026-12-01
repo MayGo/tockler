@@ -230,7 +230,8 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
                         as="ul"
                         mt={3}
                         display="grid"
-                        gridTemplateColumns="repeat(auto-fill, minmax(17rem, 1fr))"
+                        // Wide enough for a name such as “Visual Studio Code” beside an hours-long duration.
+                        gridTemplateColumns="repeat(auto-fill, minmax(19.5rem, 1fr))"
                         columnGap={6}
                         rowGap={1}
                         listStyleType="none"
@@ -252,7 +253,7 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
                         ))}
                     </Box>
                     {(hiddenCount > 0 || showAll) && rows.length > LEGEND_LIMIT && (
-                        <Button variant="ghost" color="brand.fg" mt={2} ml={-3} onClick={() => setShowAll(!showAll)}>
+                        <Button variant="outline" mt={3} onClick={() => setShowAll(!showAll)}>
                             {showAll ? 'Show fewer' : `Show all ${rows.length}`}
                         </Button>
                     )}
