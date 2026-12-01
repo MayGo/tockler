@@ -1,10 +1,11 @@
 import { Box, Button, chakra, Flex, Text } from '@chakra-ui/react';
 import { DateTime } from 'luxon';
-import { memo, useEffect, useRef } from 'react';
-import { LuChevronRight, LuZoomIn } from 'react-icons/lu';
+import { memo, useEffect, useRef, useState } from 'react';
+import { LuArrowLeft, LuArrowRight, LuChevronRight, LuZoomIn } from 'react-icons/lu';
 import { ITrackItem } from '../../@types/ITrackItem';
 import { COLORS, displayColor, TIME_FORMAT } from '../../constants';
 import { TrackItemType } from '../../enum/TrackItemType';
+import { findNeighbourDays, NeighbourDays } from '../../services/recordedDays';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { formatDurationInternal } from '../../utils';
 import { AppIcon } from '../AppIcon';
@@ -13,6 +14,7 @@ import { MainTimelineChart } from './MainTimelineChart';
 import { useCreateNewTask } from './NewLogButton';
 import { SmallTimelineChart } from './SmallTimelineChart';
 import { TimelineItemEdit } from './TimelineItemEdit';
+import { coversWholeRange } from './timeline.utils';
 import { IDLE_PATTERN_ID } from './titleSearch.utils';
 
 // Both charts start after this gutter, so their time axes line up and the row labels have a place.
@@ -94,11 +96,41 @@ const ChartWell = ({ children, ...rest }) => (
     </Box>
 );
 
+const NO_NEIGHBOURS: NeighbourDays = { previous: null, next: null };
+
+/** The nearest recorded days either side of an empty day, so stepping out of it takes one click. */
+const useNeighbourDays = (day: DateTime, enabled: boolean): NeighbourDays => {
+    const [found, setFound] = useState<{ dayMs: number; days: NeighbourDays } | null>(null);
+    const dayMs = day.startOf('day').toMillis();
+    useEffect(() => {
+        if (!enabled) {
+            return undefined;
+        }
+        let isCurrent = true;
+        findNeighbourDays(DateTime.fromMillis(dayMs))
+            .then((days) => {
+                if (isCurrent) {
+                    setFound({ dayMs, days });
+                }
+            })
+            .catch(() => {
+                // Without an answer the day arrows above still work.
+            });
+        return () => {
+            isCurrent = false;
+        };
+    }, [dayMs, enabled]);
+    return enabled && found?.dayMs === dayMs ? found.days : NO_NEIGHBOURS;
+};
+
 export const Timeline = memo(() => {
     const isLoading = useStoreState((state) => state.isLoading);
     const timerange = useStoreState((state) => state.timerange);
+    const loadTimerange = useStoreActions((actions) => actions.loadTimerange);
 
     const isEmptyDay = useIsEmptyDay();
+    const neighbours = useNeighbourDays(timerange[0], isEmptyDay);
+    const goToDay = (day: DateTime) => loadTimerange([day.startOf('day'), day.endOf('day')]);
     const statusKey = useStatusKey();
     const createNewTask = useCreateNewTask();
 
@@ -156,7 +188,29 @@ export const Timeline = memo(() => {
                         <Text color="fg.muted" textAlign="center" mt={-2}>
                             Tockler may not have been running, or the computer was off.
                         </Text>
-                        <Button onClick={createNewTask}>Log a task for this day</Button>
+                        <Flex gap={2} flexWrap="wrap" justifyContent="center">
+                            {neighbours.previous && (
+                                <Button
+                                    variant="outline"
+                                    onClick={() => neighbours.previous && goToDay(neighbours.previous)}
+                                    aria-label={`Go to the last recorded day before this one, ${neighbours.previous.toFormat('cccc d MMMM')}`}
+                                >
+                                    <LuArrowLeft />
+                                    {neighbours.previous.toFormat('ccc d MMM')}
+                                </Button>
+                            )}
+                            <Button onClick={createNewTask}>Log a task for this day</Button>
+                            {neighbours.next && (
+                                <Button
+                                    variant="outline"
+                                    onClick={() => neighbours.next && goToDay(neighbours.next)}
+                                    aria-label={`Go to the next recorded day after this one, ${neighbours.next.toFormat('cccc d MMMM')}`}
+                                >
+                                    {neighbours.next.toFormat('ccc d MMM')}
+                                    <LuArrowRight />
+                                </Button>
+                            )}
+                        </Flex>
                     </Flex>
                 )}
             </ChartWell>
@@ -171,12 +225,21 @@ export const Timeline = memo(() => {
 export const DayOverview = () => {
     const isLoading = useStoreState((state) => state.isLoading);
     const timerange = useStoreState((state) => state.timerange);
+    const visibleTimerange = useStoreState((state) => state.visibleTimerange);
+    // With everything in view the chart below shows the same bars at the same scale: the overview folds to a track.
+    const showsAll = coversWholeRange(timerange, visibleTimerange);
     return (
-        <ChartWell py="6px">
+        <ChartWell
+            py="6px"
+            overflow="hidden"
+            transition="height 150ms ease"
+            _motionReduce={{ transition: 'none' }}
+            style={{ height: showsAll ? '30px' : '62px' }}
+        >
             <Text
                 position="absolute"
                 left={3}
-                top="18px"
+                top={showsAll ? '15px' : '18px'}
                 transform="translateY(-50%)"
                 textStyle="xs"
                 fontWeight="medium"
@@ -185,7 +248,7 @@ export const DayOverview = () => {
                 {timerange[0].hasSame(timerange[1], 'day') ? 'Day' : 'Days'}
             </Text>
             {isLoading && <Loader />}
-            <SmallTimelineChart />
+            <SmallTimelineChart slim={showsAll} />
         </ChartWell>
     );
 };

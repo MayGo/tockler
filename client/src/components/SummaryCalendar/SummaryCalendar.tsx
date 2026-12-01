@@ -80,7 +80,7 @@ const WeekTotal = ({ week, online, tasks }: { week: number; online: number; task
         {online > 0 || tasks > 0 ? (
             <>
                 <Row color={COLORS.green} label="Online" value={duration(online)} />
-                <Row color="brand.400" label="Tasks" value={duration(tasks)} />
+                <Row color={COLORS.tasks} label="Tasks" value={duration(tasks)} />
             </>
         ) : (
             <Text color="fg.subtle">{NO_VALUE}</Text>
@@ -116,13 +116,15 @@ const CellContent = ({
                 </Text>
             </Flex>
         ) : null}
+        {/* The same square as in the figures above and the week totals: one key for task time on the page. */}
         {summary.tasks ? (
-            <Text color="fg.muted" whiteSpace="nowrap">
-                Tasks{' '}
-                <Text as="span" color="fg">
+            <Flex alignItems="center" gap={1.5} minW={0}>
+                <Dot color={COLORS.tasks} />
+                <VisuallyHidden>Tasks</VisuallyHidden>
+                <Text as="span" whiteSpace="nowrap" fontVariantNumeric="tabular-nums">
                     {formatDurationCompact(summary.tasks)}
                 </Text>
-            </Text>
+            </Flex>
         ) : null}
         {showHours && summary.firstOnline && (
             <Text color="fg.muted" whiteSpace="nowrap">
@@ -254,51 +256,58 @@ export const SummaryCalendar = () => {
                 focusedDate={timerange[0].toJSDate()}
                 weekCellRender={weekCellRender}
                 belowToolbar={
-                    <Grid
-                        as="dl"
-                        m={0}
-                        px={4}
-                        pb={4}
-                        // Even rows at any width: three to a row, or all in one when the window is wide.
-                        templateColumns={{
-                            base: 'repeat(3, minmax(0, 1fr))',
-                            xl: `repeat(${figureCount}, minmax(0, 1fr))`,
-                        }}
-                        columnGap={6}
-                        rowGap={3}
-                        aria-label={`Figures for ${periodName}`}
-                    >
-                        <Figure
-                            label={isMonthMode ? 'Days recorded' : 'Months recorded'}
-                            value={String(figures.recorded)}
-                        />
-                        <Figure label="Online" color={COLORS.green} value={duration(figures.onlineTotal)} />
-                        <Figure
-                            label={`Average per recorded ${unit}`}
-                            value={duration(figures.average)}
-                            detail={
-                                isMonthMode && workdayMs > 0 && figures.recorded > 0
-                                    ? `of ${workSettings.hoursToWork}h planned`
-                                    : undefined
-                            }
-                        />
-                        <Figure label="Tasks" color="brand.400" value={duration(figures.tasksTotal)} />
-                        <Figure label={`Longest ${unit}`} value={duration(figures.longestMs)} detail={longestLabel} />
-                        {isMonthMode && workdayMs > 0 && (
+                    <>
+                        <Grid
+                            as="dl"
+                            m={0}
+                            px={4}
+                            pb={4}
+                            // Even rows at any width: three to a row, or all in one when the window is wide.
+                            templateColumns={{
+                                base: 'repeat(3, minmax(0, 1fr))',
+                                xl: `repeat(${figureCount}, minmax(0, 1fr))`,
+                            }}
+                            columnGap={6}
+                            rowGap={3}
+                            aria-label={`Figures for ${periodName}`}
+                        >
                             <Figure
-                                label={`Days of ${workSettings.hoursToWork} hours or more`}
-                                value={String(figures.reachedWorkday)}
-                                detail={figures.recorded > 0 ? `of ${figures.recorded}` : undefined}
+                                label={isMonthMode ? 'Days recorded' : 'Months recorded'}
+                                value={String(figures.recorded)}
                             />
-                        )}
-                    </Grid>
+                            <Figure label="Online" color={COLORS.green} value={duration(figures.onlineTotal)} />
+                            <Figure
+                                label={`Average per recorded ${unit}`}
+                                value={duration(figures.average)}
+                                detail={
+                                    isMonthMode && workdayMs > 0 && figures.recorded > 0
+                                        ? `of ${workSettings.hoursToWork}h planned`
+                                        : undefined
+                                }
+                            />
+                            <Figure label="Tasks" color={COLORS.tasks} value={duration(figures.tasksTotal)} />
+                            <Figure
+                                label={`Longest ${unit}`}
+                                value={duration(figures.longestMs)}
+                                detail={longestLabel}
+                            />
+                            {isMonthMode && workdayMs > 0 && (
+                                <Figure
+                                    label={`Days of ${workSettings.hoursToWork} hours or more`}
+                                    value={String(figures.reachedWorkday)}
+                                    detail={figures.recorded > 0 ? `of ${figures.recorded}` : undefined}
+                                />
+                            )}
+                        </Grid>
+                        {/* Above the cells it is about, so it is read before they are. */}
+                        <Text textStyle="xs" color="fg.muted" px={4} pb={2}>
+                            {isMonthMode
+                                ? `Select a day to open it in the timeline. The green bar is the day's online time against your ${workSettings.hoursToWork}-hour workday.`
+                                : 'Select a month to see its days.'}
+                        </Text>
+                    </>
                 }
             />
-            <Text textStyle="xs" color="fg.muted" px={4} py={2} borderTopWidth="1px" borderColor="border">
-                {isMonthMode
-                    ? `Select a day to open it in the timeline. The green bar is the day's online time against your ${workSettings.hoursToWork}-hour workday.`
-                    : 'Select a month to see its days.'}
-            </Text>
         </>
     );
 };

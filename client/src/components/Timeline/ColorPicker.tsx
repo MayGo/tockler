@@ -41,7 +41,8 @@ const swatchButtonStyle = {
     cursor: 'pointer',
     position: 'relative',
     textStyle: 'sm',
-    color: 'fg.muted',
+    // A value, not a placeholder: the colour of typed text.
+    color: 'fg',
     fontVariantNumeric: 'tabular-nums',
     _hover: { borderColor: { base: 'gray.400', _dark: 'gray.500' } },
     _focusVisible: { outline: '2px solid', outlineColor: 'brand.focusRing', outlineOffset: '2px' },

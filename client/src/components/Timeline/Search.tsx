@@ -29,7 +29,8 @@ export const Search = memo(() => {
     const toggledByButtonRef = useRef(false);
     const previousLiveViewRef = useRef(liveView);
     // When following stopped, for the note beside the switch.
-    const [pausedAt, setPausedAt] = useState<DateTime | null>(null);
+    // A view that opens paused (from a search result, or after coming back to the page) was paused just now.
+    const [pausedAt, setPausedAt] = useState<DateTime | null>(() => (liveView ? null : DateTime.now()));
     useEffect(() => {
         if (previousLiveViewRef.current === liveView) {
             return;
@@ -180,7 +181,7 @@ export const Search = memo(() => {
                     display={{ base: 'none', lg: 'block' }}
                     role="status"
                 >
-                    {pausedAt ? `View paused at ${pausedAt.toFormat('HH:mm')}` : 'View paused'}
+                    View paused at {(pausedAt ?? DateTime.now()).toFormat('HH:mm')}
                 </Text>
             )}
         </HStack>

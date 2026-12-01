@@ -2,6 +2,7 @@ import { DateTime } from 'luxon';
 import { describe, expect, it } from 'vitest';
 import { ITrackItem } from '../../@types/ITrackItem';
 import {
+    coversWholeRange,
     filterItems,
     getAppBlocks,
     getBarCluster,
@@ -308,5 +309,19 @@ describe('getAppBlocks', () => {
         const blocks = (getAppBlocks(items, range, 600) ?? []).filter(isAppBlock);
         expect(blocks.length).toBeGreaterThan(0);
         expect(blocks.every((block) => block.id < 0)).toBe(true);
+    });
+});
+
+describe('coversWholeRange', () => {
+    const day = [DateTime.fromISO('2025-10-24T00:00:00'), DateTime.fromISO('2025-10-24T23:59:59.999')];
+
+    it('is true for the whole day, and for a range typed to its last minute', () => {
+        expect(coversWholeRange(day, day)).toBe(true);
+        expect(coversWholeRange(day, [day[0], DateTime.fromISO('2025-10-24T23:59:00')])).toBe(true);
+    });
+
+    it('is false once either end moves in', () => {
+        expect(coversWholeRange(day, [DateTime.fromISO('2025-10-24T08:00:00'), day[1]])).toBe(false);
+        expect(coversWholeRange(day, [day[0], DateTime.fromISO('2025-10-24T18:00:00')])).toBe(false);
     });
 });

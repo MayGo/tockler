@@ -40,7 +40,7 @@ export const TrackItemTableButtons: React.FC<Props> = (props) => {
     return (
         <HStack gap={2}>
             {hasSelected && (
-                <Text color="fg.muted" role="status" whiteSpace="nowrap">
+                <Text color="fg.muted" role="status" whiteSpace="nowrap" data-selection-count>
                     {selectedCount} selected
                 </Text>
             )}

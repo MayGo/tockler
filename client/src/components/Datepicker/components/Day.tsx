@@ -5,6 +5,8 @@ import { OnDayRenderType, useDatepickerContext } from '../context/DatepickerCont
 import { useStyleProps } from '../context/StylesContext';
 import { DayState, DayStyles } from '../types';
 import { dayAriaLabelFormatFn } from '../utils/formatters';
+import { COLORS } from '../../../constants';
+import { useRecordedDays } from '../../../services/recordedDays';
 
 function getColor<T>(
     { isSelected, isWithinHoverRange, isFirst, isLast }: OnDayRenderType,
@@ -139,6 +141,11 @@ export function Day({ day, date }: DayProps) {
     const isFirst = isStartDate(date, startDate);
     const isLast = isEndDate(date, endDate);
 
+    // Days with time recorded carry a dot and the others are quieter, so an empty day is not a surprise.
+    const recordedDays = useRecordedDays(date.getFullYear(), date.getMonth() + 1);
+    const hasRecords = recordedDays?.has(date.getDate()) ?? false;
+    const isKnownEmpty = recordedDays !== null && !hasRecords && !disabledDate;
+
     const containerStyle = useMemo(
         () =>
             getColor(
@@ -198,7 +205,11 @@ export function Day({ day, date }: DayProps) {
                 ref={dayRef}
                 disabled={disabledDate}
                 data-testid="Day"
-                aria-label={dayAriaLabelFormatFn(date)}
+                aria-label={`${dayAriaLabelFormatFn(date)}${
+                    recordedDays === null || disabledDate ? '' : hasRecords ? ', time recorded' : ', nothing recorded'
+                }`}
+                position="relative"
+                {...(isKnownEmpty && !isFirst && !isLast ? { color: 'fg.muted' } : {})}
                 aria-pressed={isSelectedStartOrEnd || undefined}
                 type="button"
                 unstyled
@@ -213,6 +224,19 @@ export function Day({ day, date }: DayProps) {
                           disabledDate,
                       })
                     : day}
+                {hasRecords && (
+                    <Box
+                        position="absolute"
+                        bottom="4px"
+                        left="50%"
+                        ml="-2px"
+                        w="4px"
+                        h="4px"
+                        borderRadius="full"
+                        bg={isFirst || isLast ? 'white' : COLORS.green}
+                        aria-hidden
+                    />
+                )}
             </Button>
         </Box>
     );

@@ -278,6 +278,8 @@ const menu = defineSlotRecipe({
 const dialog = defineSlotRecipe({
     slots: partsOf('dialog'),
     base: {
+        // Dark on both themes: a pale veil over a pale page left the page as readable as the dialog.
+        backdrop: { bg: { base: 'rgba(20, 20, 30, 0.4)', _dark: 'rgba(0, 0, 0, 0.6)' } },
         content: { textStyle: 'sm', bg: 'bg.panel', borderRadius: 'xl', boxShadow: 'xl' },
         header: { px: '5', pt: '5', pb: '2' },
         body: { px: '5', py: '1', color: 'fg.muted' },

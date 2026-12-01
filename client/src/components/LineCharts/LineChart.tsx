@@ -1,6 +1,6 @@
 import { Box, Flex, Heading, Text } from '@chakra-ui/react';
 import { values } from 'lodash';
-import { ReactNode, useContext } from 'react';
+import { ReactNode, useCallback, useContext, useLayoutEffect, useRef, useState } from 'react';
 
 import { useMeasure } from '@uidotdev/usehooks';
 import {
@@ -17,7 +17,6 @@ import {
 import { COLORS, convertDate, TIME_FORMAT_SHORT } from '../../constants';
 import { useChartThemeState } from '../../routes/ChartThemeProvider';
 import { CALENDAR_MODE, DAY_MONTH_FORMAT } from '../../SummaryContext.util';
-import { BRAND_COLOR } from '../../theme/theme.utils';
 import { RootContext } from '../../RootContext';
 import { SummaryContext } from '../../SummaryContext';
 import { formatDurationCompact } from '../../utils';
@@ -40,7 +39,8 @@ const getXAxisDay = (d) => convertDate(d.beginDate).startOf('day').valueOf();
 
 const ONLINE_EDGE = '#2F6A17';
 const onlineStyle = { data: { fill: COLORS.green, stroke: ONLINE_EDGE, strokeWidth: 1 } };
-const tasksStyle = { data: { fill: BRAND_COLOR, stroke: '#5536C0', strokeWidth: 1 } };
+const TASKS_EDGE = '#96407A';
+const tasksStyle = { data: { fill: COLORS.tasks, stroke: TASKS_EDGE, strokeWidth: 1 } };
 
 const SeriesKey = () => (
     <Flex as="ul" listStyleType="none" gap={4} textStyle="xs" color="fg.muted" aria-label="Key">
@@ -49,7 +49,7 @@ const SeriesKey = () => (
             Online
         </Flex>
         <Flex as="li" alignItems="center" gap={1.5}>
-            <Box w="10px" h="10px" borderRadius="2px" bg={BRAND_COLOR} />
+            <Box w="10px" h="10px" borderRadius="2px" bg={COLORS.tasks} />
             Tasks
         </Flex>
     </Flex>
@@ -91,7 +91,7 @@ const YearChart = () => {
     const [ref, { width }] = useMeasure();
     const { onlineSummary, logSummary, selectedDate } = useContext(SummaryContext);
 
-    const { onHoverChange, tooltip } = useBarTooltip('beside');
+    const { onHoverChange, tooltip } = useBarTooltip('above');
 
     const months = Array.from({ length: 12 }, (_, index) => ({
         month: index + 1,
@@ -101,7 +101,10 @@ const YearChart = () => {
     const maxOnline = Math.max(...months.map((m) => Math.max(m.online, m.tasks)));
     const monthTooltip = (d): BarTooltipContent => ({
         title: `${MONTH_NAMES[d.month - 1]} ${selectedDate.year}`,
-        lines: [`Online ${formatDurationCompact(d.online)}`, `Tasks ${formatDurationCompact(d.tasks)}`],
+        lines: [
+            { text: `Online ${formatDurationCompact(d.online)}`, color: COLORS.green },
+            { text: `Tasks ${formatDurationCompact(d.tasks)}`, color: COLORS.tasks },
+        ],
     });
 
     if (maxOnline <= 0) {
@@ -182,13 +185,45 @@ const YearChart = () => {
     );
 };
 
-export const LineChart = () => {
+// The most a chart grows to fill its card: beyond this the bars would look stretched.
+const MAX_EXTRA_HEIGHT = 120;
+
+interface LineChartProps {
+    /** The height of the content beside the charts. The two charts grow to end where it does. */
+    fillHeight?: number | null;
+}
+
+export const LineChart = ({ fillHeight = null }: LineChartProps) => {
     const { chartTheme } = useChartThemeState();
-    const [ref, { width }] = useMeasure();
+    const [measureRef, { width }] = useMeasure();
+    const rootRef = useRef<HTMLDivElement | null>(null);
+    const ref = useCallback(
+        (node: HTMLDivElement | null) => {
+            rootRef.current = node;
+            measureRef(node);
+        },
+        [measureRef],
+    );
+
+    // What each of the two charts is taller by. Read from the page after each render, when its height includes
+    // the value in effect: the charts' own height is that less what they were given.
+    const [extraHeight, setExtraHeight] = useState(0);
+    useLayoutEffect(() => {
+        const height = rootRef.current?.offsetHeight ?? 0;
+        const natural = height - 2 * extraHeight;
+        const wanted =
+            fillHeight && height > 0
+                ? Math.min(Math.max(Math.floor((fillHeight - natural) / 2), 0), MAX_EXTRA_HEIGHT)
+                : 0;
+        if (wanted !== extraHeight) {
+            setExtraHeight(wanted);
+        }
+    }, [fillHeight, extraHeight, width]);
+    const chartHeight = CHART_HEIGHT + extraHeight;
 
     const { onlineTimesSummary, logSummary, selectedDate, selectedMode } = useContext(SummaryContext);
     const { workSettings } = useContext(RootContext);
-    const { onHoverChange, tooltip } = useBarTooltip('beside');
+    const { onHoverChange, tooltip } = useBarTooltip('above');
 
     if (selectedMode !== CALENDAR_MODE.MONTH) {
         return <YearChart />;
@@ -204,8 +239,11 @@ export const LineChart = () => {
 
     const daysInMonth = selectedDate.daysInMonth ?? 31;
     const targetMs = Number(workSettings.hoursToWork) * 60 * 60 * 1000;
-    // The axis reaches the target so the dashed line is always in view.
-    const maxOnline = Math.max(...onlineTimesValues.map((d) => d.online), targetMs || 0);
+    // The axis reaches the target so the dashed line is always in view, and ends on a labelled step above the
+    // longest day, so no bar pokes out past the last grid line.
+    const longest = Math.max(...onlineTimesValues.map((d) => d.online), targetMs || 0);
+    const AXIS_STEP_MS = 2 * 60 * 60 * 1000;
+    const maxOnline = longest > AXIS_STEP_MS ? Math.ceil(longest / AXIS_STEP_MS) * AXIS_STEP_MS : longest;
     const targetFraction = targetMs > 0 ? targetMs / maxOnline : 2;
     const chartWidth = width ?? 0;
     const plotWidth = Math.max(chartWidth - padding.left - padding.right, 0);
@@ -213,8 +251,8 @@ export const LineChart = () => {
     const tooltipFor = (d): BarTooltipContent => ({
         title: convertDate(d.beginDate).toFormat('cccc, d MMMM'),
         lines: [
-            `Online ${formatDurationCompact(d.online)}`,
-            `Tasks ${formatDurationCompact(tasksFor(d))}`,
+            { text: `Online ${formatDurationCompact(d.online)}`, color: COLORS.green },
+            { text: `Tasks ${formatDurationCompact(tasksFor(d))}`, color: COLORS.tasks },
             `${formatTime(d.beginDate)} – ${formatTime(d.endDate)}`,
         ],
     });
@@ -271,7 +309,7 @@ export const LineChart = () => {
                         <VictoryContainer title="Online and task time per day, as bars. The calendar above gives the figures for each day." />
                     }
                     width={chartWidth}
-                    height={CHART_HEIGHT}
+                    height={chartHeight}
                     padding={padding}
                     domainPadding={domainPadding}
                 >
@@ -325,7 +363,7 @@ export const LineChart = () => {
                         <VictoryContainer title="First and last time online per day, as bars. The calendar above gives the times for each day." />
                     }
                     width={chartWidth}
-                    height={CHART_HEIGHT}
+                    height={chartHeight}
                     padding={padding}
                     domainPadding={domainPadding}
                 >

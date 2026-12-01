@@ -14,8 +14,7 @@ import {
     useTable,
 } from '@tanstack/react-table';
 
-import { chakra, Portal, VisuallyHidden } from '@chakra-ui/react';
-import { LuUnfoldHorizontal } from 'react-icons/lu';
+import { chakra, Portal } from '@chakra-ui/react';
 import { AppIcon } from '../AppIcon';
 import { Tooltip } from '../ui/tooltip';
 import { DATE_TIME_DISPLAY_FORMAT, DATE_TIME_DISPLAY_FORMAT_SHORT } from '../../constants';
@@ -304,26 +303,31 @@ export const ItemsTable = ({
                         return full;
                     }
                     // An item that runs past the listed range shows the part inside it, like the totals above
-                    // the table; the mark and its tooltip give the full length.
-                    const note = `In the visible range. The whole item lasted ${full}.`;
+                    // the table, and then its full length: "11m 24s of 22m 31s".
+                    const note = `${formatDurationInternal(counted) || '<1s'} of this item is in the visible range. The whole item lasted ${full}.`;
                     return (
                         <Tooltip content={note}>
-                            <Flex as="span" display="inline-flex" alignItems="center" gap={1.5}>
-                                <Box as="span" color="fg.muted" display="inline-flex" role="img" aria-label={note}>
-                                    <LuUnfoldHorizontal />
-                                </Box>
+                            <Box as="span" display={isCompact ? 'block' : 'inline'} aria-label={note}>
                                 {formatDurationInternal(counted) || '<1s'}
-                            </Flex>
+                                <Box
+                                    as="span"
+                                    color="fg.muted"
+                                    display={isCompact ? 'block' : 'inline'}
+                                    textStyle={isCompact ? 'xs' : undefined}
+                                >
+                                    {isCompact ? '' : ' '}of {full}
+                                </Box>
+                            </Box>
                         </Tooltip>
                     );
                 },
                 enableColumnFilter: false,
                 enableSorting: !manualSortBy,
                 meta: { align: 'right' },
-                // Room for the longest usual value with the marker for items that run past the range.
-                size: 124,
-                minSize: 124,
-                maxSize: 124,
+                // Room for an item that runs past the range: the part inside it and its full length.
+                size: isCompact || !countedDuration ? 124 : 168,
+                minSize: isCompact || !countedDuration ? 124 : 168,
+                maxSize: isCompact || !countedDuration ? 124 : 168,
             },
             ...extraColumns,
         ];
@@ -351,9 +355,11 @@ export const ItemsTable = ({
                                       title={`${format(beginDate, DATE_TIME_DISPLAY_FORMAT)} – ${format(endDate, TIME_FORMAT)}`}
                                   >
                                       {day}
-                                      {/* One format down the column, also for an item inside one minute; the tooltip and the
-                                          Duration column have the seconds. */}
-                                      {`${format(beginDate, 'HH:mm')}–${format(endDate, 'HH:mm')}`}
+                                      {/* An item inside one minute has one time, not the same one twice; the
+                                          tooltip and the Duration column have the seconds. */}
+                                      {format(beginDate, 'HH:mm') === format(endDate, 'HH:mm')
+                                          ? format(beginDate, 'HH:mm')
+                                          : `${format(beginDate, 'HH:mm')}–${format(endDate, 'HH:mm')}`}
                                   </span>
                               );
                           },
@@ -483,7 +489,6 @@ export const ItemsTable = ({
     const sum = (items: ITrackItem[], duration: (item: ITrackItem) => number) =>
         items.reduce((total, item) => total + duration(item), 0);
     const subTotal = sum(filteredItems, countedDuration ?? fullLength);
-    const filteredFullLength = sum(filteredItems, fullLength);
 
     // Get the selected rows information for buttons/actions
     const selectedRows = table.getSelectedRowModel().rows;
@@ -564,7 +569,8 @@ export const ItemsTable = ({
             )}
             <Box overflowX="auto" ref={wrapperRef}>
                 <Table.Root size="md" minW={isCompact ? '34rem' : isOneDay ? '40rem' : '50rem'}>
-                    <Table.Header>
+                    {/* Column headings and a sort mark over no rows would promise a list that is not there. */}
+                    <Table.Header display={visibleRows.length === 0 ? 'none' : undefined}>
                         {table.getHeaderGroups().map((headerGroup) => (
                             <Table.Row key={headerGroup.id}>
                                 {headerGroup.headers
@@ -738,16 +744,6 @@ export const ItemsTable = ({
                             <Text as="span" color="fg" fontWeight="medium">
                                 {formatDurationCompact(subTotal)}
                             </Text>
-                            {countedDuration && filteredFullLength !== subTotal && (
-                                <>
-                                    {' · '}
-                                    <Box as="span" display="inline-flex" verticalAlign="-2px" aria-hidden>
-                                        <LuUnfoldHorizontal />
-                                    </Box>
-                                    <VisuallyHidden>A marked item</VisuallyHidden> runs past the range; only the part
-                                    inside is counted
-                                </>
-                            )}
                             {!countedDuration && totalLabels.all && (
                                 <>
                                     {' · '}

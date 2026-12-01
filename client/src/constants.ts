@@ -25,7 +25,9 @@ export const convertDate = (d: Date | number | DateTime): DateTime => {
 
 // The colour of time online, the same wherever it is drawn: timeline status, summary and tray.
 // Online time: a green that passes 3:1 against the light theme's surfaces.
-export const COLORS = { green: '#4C9A2A' };
+// Task time as a total (the Summary charts and calendar): the first of the colours new tasks start in. It is not
+// the violet of buttons and selection, so a series of data never looks like a control.
+export const COLORS = { green: '#4C9A2A', tasks: '#c2569b' };
 
 // The colour the app stores for online time by default. It is too pale on white, so it is drawn as the green
 // above. A colour the user picked for online time is anything else, and is drawn as picked.

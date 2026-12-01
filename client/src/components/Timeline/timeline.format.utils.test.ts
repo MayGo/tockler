@@ -1,6 +1,6 @@
 import { DateTime } from 'luxon';
 import { describe, expect, it } from 'vitest';
-import { axisLabelWidth, getDynamicTimeFormat, visibleRangeLabel } from './timeline.format.utils';
+import { axisLabelWidth, getDynamicTimeFormat, timeAxisTicks, visibleRangeLabel } from './timeline.format.utils';
 
 const at = (iso: string) => DateTime.fromISO(iso);
 
@@ -41,5 +41,43 @@ describe('visibleRangeLabel', () => {
         expect(visibleRangeLabel([at('2025-10-20T15:52:00'), at('2025-10-22T17:52:00')])).toBe(
             '20 Oct 15:52 – 22 Oct 17:52',
         );
+    });
+});
+
+describe('timeAxisTicks', () => {
+    const clock = (ticks: number[]) => ticks.map((tick) => DateTime.fromMillis(tick).toFormat('HH:mm'));
+
+    it('labels a two-hour range every five minutes in a wide plot and every ten in a narrow one', () => {
+        const range = [at('2025-10-24T15:40:00'), at('2025-10-24T17:40:00')];
+        expect(clock(timeAxisTicks(range, 1250)).slice(0, 3)).toEqual(['15:40', '15:45', '15:50']);
+        expect(clock(timeAxisTicks(range, 700)).slice(0, 3)).toEqual(['15:40', '15:50', '16:00']);
+    });
+
+    it('puts labels on whole steps when the range starts between them', () => {
+        const range = [at('2025-10-24T16:58:38'), at('2025-10-24T17:31:00')];
+        expect(clock(timeAxisTicks(range, 900))).toEqual([
+            '17:00',
+            '17:05',
+            '17:10',
+            '17:15',
+            '17:20',
+            '17:25',
+            '17:30',
+        ]);
+    });
+
+    it('never asks for more labels than fit', () => {
+        const range = [at('2025-10-24T17:00:00'), at('2025-10-24T17:30:00')];
+        for (const plotWidth of [300, 600, 900, 1250]) {
+            const ticks = timeAxisTicks(range, plotWidth);
+            expect((ticks.length - 1) * 46).toBeLessThanOrEqual(plotWidth);
+        }
+    });
+
+    it('ends a whole day on the next midnight', () => {
+        const range = [at('2025-10-24T00:00:00'), at('2025-10-24T23:59:59.999')];
+        const ticks = timeAxisTicks(range, 1250);
+        expect(ticks).toHaveLength(25);
+        expect(ticks[24]).toBe(at('2025-10-25T00:00:00').toMillis());
     });
 });

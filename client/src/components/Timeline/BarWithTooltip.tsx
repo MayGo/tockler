@@ -3,12 +3,14 @@ import { ReactNode, useCallback, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Bar } from 'victory';
 import { TrackItemType } from '../../enum/TrackItemType';
+import { useAppIcon } from '../../services/appIcons';
 import { AppIcon } from '../AppIcon';
 
 export interface BarTooltipContent {
     title: string;
     subtitle?: string;
-    lines?: string[];
+    /** A line with a colour gets a square of it in front: the key for a series. */
+    lines?: (string | { text: string; color: string })[];
     color?: string;
     /** The recorded app, when the bar is one: its icon is shown beside the name. */
     app?: string;
@@ -30,9 +32,10 @@ interface Anchor {
 
 /**
  * Where the card goes. `under-chart` keeps all of a chart with several lanes readable. `beside` puts it next to
- * the bar inside the plot, for a chart with a heading above it and more content right under it.
+ * the bar inside the plot, for a chart with a heading above it and more content right under it. `above` puts it
+ * over the bar, clear of the bars on either side, for a chart of many thin bars.
  */
-export type TooltipPlacement = 'under-chart' | 'beside';
+export type TooltipPlacement = 'under-chart' | 'beside' | 'above';
 
 interface HoveredBar {
     anchor: Anchor;
@@ -48,6 +51,14 @@ const TOOLTIP_HEIGHT = 112;
 const GAP_UNDER_CHART = 12;
 
 const position = (anchor: Anchor, placement: TooltipPlacement) => {
+    if (placement === 'above') {
+        const centre = (anchor.left + anchor.right) / 2;
+        const left = Math.min(Math.max(centre, TOOLTIP_HALF_WIDTH / 2 + 8), window.innerWidth - TOOLTIP_HALF_WIDTH - 8);
+        // Under the bar's foot instead, when the window ends before the card would.
+        return anchor.top - TOOLTIP_GAP - TOOLTIP_HEIGHT >= 0
+            ? { left, top: anchor.top - TOOLTIP_GAP, transform: 'translate(-50%, -100%)' }
+            : { left, top: anchor.bottom + TOOLTIP_GAP, transform: 'translate(-50%, 0)' };
+    }
     if (placement === 'beside') {
         // To the right of the bar, or to its left when the chart ends before the card would.
         const fitsRight =
@@ -104,11 +115,18 @@ const BarTooltip = ({ anchor, content, placement }: HoveredBar & { placement: To
                     {content.subtitle}
                 </Text>
             )}
-            {content.lines?.map((line) => (
-                <Text key={line} mt={0.5} color="fg.muted" lineClamp={1}>
-                    {line}
-                </Text>
-            ))}
+            {content.lines?.map((line) =>
+                typeof line === 'string' ? (
+                    <Text key={line} mt={0.5} color="fg.muted" lineClamp={1}>
+                        {line}
+                    </Text>
+                ) : (
+                    <Box key={line.text} mt={0.5} display="flex" alignItems="center" gap={2}>
+                        <Box w="8px" h="8px" borderRadius="2px" bg={line.color} flexShrink={0} aria-hidden />
+                        <Text lineClamp={1}>{line.text}</Text>
+                    </Box>
+                ),
+            )}
         </Box>,
         document.body,
     );
@@ -154,7 +172,12 @@ const LABEL_PADDING = 6;
 const CHARACTER_WIDTH = 6.9;
 const APP_NAME_SHOWN = 8;
 const MIX_STRIP_HEIGHT = 5;
-const TASK_NAME_SHOWN = 5;
+const TASK_NAME_SHOWN = 4;
+// A bar too short for its name still says what it is: a task by its initial, an app by its icon.
+const INITIAL_MIN_WIDTH = 14;
+const ICON_MIN_WIDTH = 24;
+const ICON_TILE = 18;
+const ICON_SIZE = 14;
 
 interface PropsI {
     datum?: any;
@@ -309,6 +332,11 @@ export const BarWithTooltip = ({
           }
         : {};
 
+    // Asked for by every bar that could show one, so the hook runs the same way on each render.
+    const appIcon = useAppIcon(
+        draws !== 'bar' && getBarLabel && datum.taskName === TrackItemType.AppTrackItem ? datum.app : undefined,
+    );
+
     let label: ReactNode = null;
     const labelTexts = getBarLabel?.(datum);
     const candidates = labelTexts === undefined ? [] : Array.isArray(labelTexts) ? labelTexts : [labelTexts];
@@ -362,7 +390,49 @@ export const BarWithTooltip = ({
         const isTask = datum.taskName === TrackItemType.LogTrackItem;
         const fitsCutShort = characters >= (isTask ? TASK_NAME_SHOWN : APP_NAME_SHOWN);
         const whole = candidates.find((candidate) => candidate.length <= characters);
-        if (whole || fitsCutShort) {
+        const width = right - left;
+        const centre = (left + right) / 2;
+        if (!whole && !fitsCutShort && isDimmed?.(datum)) {
+            label = null;
+        } else if (!whole && !fitsCutShort && isTask && width >= INITIAL_MIN_WIDTH) {
+            label = (
+                <text
+                    x={centre}
+                    y={y}
+                    dy="0.35em"
+                    textAnchor="middle"
+                    style={{ fontSize: LABEL_FONT_SIZE, fontWeight: 600 }}
+                    fill={readableOn(datum.color)}
+                    pointerEvents="none"
+                    aria-hidden
+                >
+                    {lastCandidate.trim().charAt(0).toUpperCase()}
+                </text>
+            );
+        } else if (!whole && !fitsCutShort && appIcon && width >= ICON_MIN_WIDTH) {
+            // A grouped bar has a strip along its foot; the icon sits in the part above it.
+            const iconCentreY = mix && mix.length > 1 ? y - MIX_STRIP_HEIGHT / 2 : y;
+            label = (
+                <g pointerEvents="none" aria-hidden>
+                    <rect
+                        x={centre - ICON_TILE / 2}
+                        y={iconCentreY - ICON_TILE / 2}
+                        width={ICON_TILE}
+                        height={ICON_TILE}
+                        rx={4}
+                        fill="var(--chakra-colors-bg-panel)"
+                        fillOpacity={0.92}
+                    />
+                    <image
+                        href={appIcon}
+                        x={centre - ICON_SIZE / 2}
+                        y={iconCentreY - ICON_SIZE / 2}
+                        width={ICON_SIZE}
+                        height={ICON_SIZE}
+                    />
+                </g>
+            );
+        } else if (whole || fitsCutShort) {
             const shown = whole ?? `${lastCandidate.slice(0, characters - 1)}…`;
             // A label over several bars of one app gets a patch of their colour under it, so the lines between
             // those bars do not show through the gaps of the text.

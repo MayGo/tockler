@@ -138,6 +138,14 @@ export const fitRangeInto = (bounds: DateTime[], range: DateTime[]): DateTime[] 
     return [start, end];
 };
 
+// A typed "23:59" is the last minute of the day; a range that ends there shows the whole day.
+const WHOLE_RANGE_SLACK_MS = 2 * 60 * 1000;
+
+/** True when the visible range is all of the loaded day or days. */
+export const coversWholeRange = (bounds: DateTime[], range: DateTime[]): boolean =>
+    range[0].toMillis() - bounds[0].toMillis() < WHOLE_RANGE_SLACK_MS &&
+    bounds[1].toMillis() - range[1].toMillis() < WHOLE_RANGE_SLACK_MS;
+
 /**
  * The hours of a day that have something in them: from the hour the first item starts in to the end of the hour
  * the last one ends in. When the day is today the range reaches the current time. Null when nothing was recorded.

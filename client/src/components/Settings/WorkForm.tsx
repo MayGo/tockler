@@ -108,7 +108,7 @@ export const WorkForm = () => {
         <SettingsSection
             id="workday"
             title="Workday and breaks"
-            description="A session is one stretch of time at the computer. The menu bar dial shows how far into it you are."
+            description="A session is one stretch of time at the computer. The menu bar dial shows the day's online time and how far into the current session you are."
         >
             <SettingsPanel>
                 <SettingRow

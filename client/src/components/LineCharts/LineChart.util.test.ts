@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatToHours, onlineAxisTicks } from './LineChart.util';
+import { dateToDayLabel, formatToHours, onlineAxisTicks } from './LineChart.util';
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -36,5 +36,13 @@ describe('onlineAxisTicks', () => {
 
     it('has no ticks without data', () => {
         expect(onlineAxisTicks(-Infinity)).toEqual([]);
+    });
+});
+
+describe('dateToDayLabel', () => {
+    it('writes the day as in the calendar, without a leading zero', () => {
+        const day = new Date(2025, 9, 3);
+        expect(dateToDayLabel(true)(day)).toBe('3');
+        expect(dateToDayLabel(false)(day)).toBe('3 Fri');
     });
 });

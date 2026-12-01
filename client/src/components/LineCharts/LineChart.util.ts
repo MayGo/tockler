@@ -75,7 +75,8 @@ export const formatToHours = (max: number) => (t: number) => {
 export const formatToDay = (t: DateTime) => toInteger(t.toFormat('dd'));
 
 export const dateToDayLabel = (short) => (date) => {
-    return DateTime.fromJSDate(date).toFormat(short ? 'dd' : 'dd ccc');
+    // "1", not "01": the same numbers as in the calendar above the chart.
+    return DateTime.fromJSDate(date).toFormat(short ? 'd' : 'd ccc');
 };
 
 export const timeTickValues = () => {

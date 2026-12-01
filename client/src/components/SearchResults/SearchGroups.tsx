@@ -111,7 +111,7 @@ export const SearchGroups = ({
                             <Table.ColumnHeader w={{ base: '5rem', lg: '10rem', xl: '14rem' }}>
                                 Share
                             </Table.ColumnHeader>
-                            <Table.ColumnHeader w="3.5rem">List</Table.ColumnHeader>
+                            <Table.ColumnHeader w="3.5rem">Items</Table.ColumnHeader>
                         </Table.Row>
                     </Table.Header>
                     <Table.Body>

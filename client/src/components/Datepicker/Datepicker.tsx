@@ -8,6 +8,7 @@ import { DatepickerPhrases, datepickerPhrases } from './phrases';
 import { DatepickerComponentStyles } from './types';
 import { dayLabelFormatFn, defaultDisplayFormat, monthLabelFormatFn, weekdayLabelFormatFn } from './utils/formatters';
 import { ArrowForwardIcon } from '../ui/icons';
+import { COLORS } from '../../constants';
 
 // The month arrows are the size of a day cell, so they are as easy to hit as the days.
 const MONTH_BUTTON = {
@@ -262,7 +263,11 @@ export const Datepicker = forwardRef((props: DatepickerProps, ref: Ref<Datepicke
                             ))}
                         </Stack>
 
-                        <Flex {...styleProps.datepickerHeader} justifyContent={footer ? 'space-between' : 'flex-end'}>
+                        <Flex {...styleProps.datepickerHeader} justifyContent="space-between" gap={4}>
+                            <Flex alignItems="center" gap={1.5} textStyle="xs" color="fg.muted" whiteSpace="nowrap">
+                                <Box w="4px" h="4px" borderRadius="full" bg={COLORS.green} aria-hidden />
+                                Time recorded
+                            </Flex>
                             {footer}
                             {showResetDates && (
                                 <ResetDatesButton onResetDates={dp.onResetDates} text={phrases.resetDates} />

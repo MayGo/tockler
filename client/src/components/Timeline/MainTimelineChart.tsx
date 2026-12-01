@@ -22,8 +22,8 @@ import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { rangeToDomain } from '../../timeline.util';
 import { formatDurationCompact, formatDurationInternal, ITEM_TYPES } from '../../utils';
 import { BrushHandle } from './BrushHandle';
-import { axisTickCount, BAR_WIDTH, CHART_PADDING, CHART_SCALE } from './timeline.constants';
-import { axisLabelWidth, getDynamicTimeFormat } from './timeline.format.utils';
+import { BAR_WIDTH, CHART_PADDING, CHART_SCALE } from './timeline.constants';
+import { getDynamicTimeFormat, timeAxisTicks } from './timeline.format.utils';
 import { getAppBlocks, getBarCluster, getTrackItemOrderFn, isAppBlock } from './timeline.utils';
 import { matchesLast, matchesTitleKeyword, titleHighlightBarStyle } from './titleSearch.utils';
 import { useTitleSearchMatches } from './useTitleSearchMatches';
@@ -41,10 +41,9 @@ const EDGE_HANDLE_MARGIN = CHART_PADDING.left + 12;
 // The same outline as the bar whose editor is open: one way of saying "this one" in the chart.
 const FOCUSED_STROKE = { light: '#1B1B24', dark: '#FFFFFF' };
 
-const TASK_CORNER = 6;
+const TASK_CORNER = 4;
 
-// A task bar only a few pixels long gets corners no larger than half its length; the full radius would draw a
-// pinched blob there.
+// A short task bar gets corners no larger than a quarter of its length, so it stays a bar and never a lozenge.
 const taskCorner = ({ datum, scale }: CallbackArgs) => {
     if (datum?.taskName !== TrackItemType.LogTrackItem) {
         return 0;
@@ -54,7 +53,7 @@ const taskCorner = ({ datum, scale }: CallbackArgs) => {
         return TASK_CORNER;
     }
     const length = Math.abs(Number(toPixels(datum._y)) - Number(toPixels(datum._y0)));
-    return Number.isFinite(length) ? Math.min(TASK_CORNER, length / 2) : TASK_CORNER;
+    return Number.isFinite(length) ? Math.min(TASK_CORNER, length / 4) : TASK_CORNER;
 };
 
 // Bars of one app this close together read as one stretch of work.
@@ -101,27 +100,71 @@ export const barStyle = (
 };
 
 /** A line at the current time. Victory gives chart children the scale; here time runs along its `y`. */
-const NowLine = ({ scale, now, top = 0, bottom = 80 }: { scale?: any; now: number; top?: number; bottom?: number }) => {
+const NOW_LABEL_WIDTH = 30;
+
+interface NowLineProps {
+    scale?: any;
+    now: number;
+    top?: number;
+    bottom?: number;
+    /** Where the task being edited ends. Its handle would sit under the label when it ends at the current time. */
+    draftEnd?: number;
+}
+
+const NowLine = ({ scale, now, top = 0, bottom = 80, draftEnd }: NowLineProps) => {
     const x = scale?.y?.(now);
     if (typeof x !== 'number' || Number.isNaN(x)) {
         return null;
     }
     const plotRight = Math.max(...(scale.y.range() as number[]));
     const nearRightEdge = plotRight - x < 40;
+    const draftX = draftEnd === undefined ? undefined : Number(scale.y(draftEnd));
+    // A task being edited that ends at the current time has its handle where the word would be. The line and
+    // the task's end time in the form say the same.
+    const handleInTheWay = draftX !== undefined && Math.abs(draftX - x) < NOW_LABEL_WIDTH + 14;
     return (
         <g pointerEvents="none" aria-hidden>
             <line x1={x} x2={x} y1={top} y2={bottom} stroke="var(--chakra-colors-brand-solid)" strokeWidth={1.5} />
             <circle cx={x} cy={top} r={3} fill="var(--chakra-colors-brand-solid)" />
-            <text
-                x={nearRightEdge ? x - 6 : x + 6}
-                y={top + 11}
-                textAnchor={nearRightEdge ? 'end' : 'start'}
-                style={{ fontSize: 12, fontWeight: 600 }}
-                fill="var(--chakra-colors-brand-fg)"
-            >
-                Now
-            </text>
+            {!handleInTheWay && (
+                <text
+                    x={nearRightEdge ? x - 6 : x + 6}
+                    y={top + 11}
+                    textAnchor={nearRightEdge ? 'end' : 'start'}
+                    style={{ fontSize: 12, fontWeight: 600 }}
+                    fill="var(--chakra-colors-brand-fg)"
+                >
+                    Now
+                </text>
+            )}
         </g>
+    );
+};
+
+const TASK_LANE_CENTRE = 10;
+const DRAFT_LABEL = 'New task';
+
+/** The name of a task that is not saved yet, on its draft bar, so the bar and the form under it read as one. */
+const DraftLabel = ({ scale, from, to }: { scale?: any; from: number; to: number }) => {
+    const [plotLeft, plotRight] = (scale?.y?.range() ?? [0, 0]) as number[];
+    const left = Math.max(Number(scale?.y?.(from)), plotLeft);
+    const right = Math.min(Number(scale?.y?.(to)), plotRight);
+    // Room for the words between the two handles.
+    if (!Number.isFinite(left) || !Number.isFinite(right) || right - left < 84) {
+        return null;
+    }
+    return (
+        <text
+            x={left + 12}
+            y={TASK_LANE_CENTRE}
+            dy="0.35em"
+            style={{ fontSize: 12, fontWeight: 500 }}
+            fill="var(--chakra-colors-fg)"
+            pointerEvents="none"
+            aria-hidden
+        >
+            {DRAFT_LABEL}
+        </text>
     );
 };
 
@@ -396,7 +439,16 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
     };
 
     return (
-        <div ref={ref}>
+        <Box
+            ref={ref}
+            // The bar under the pointer is outlined, so it is clear which one the card describes.
+            css={{
+                '& path[role="button"]:hover': {
+                    stroke: 'var(--chakra-colors-fg) !important',
+                    strokeWidth: '1.5px !important',
+                },
+            }}
+        >
             {tooltip}
             <VictoryChart
                 theme={chartTheme}
@@ -410,7 +462,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                     <VictoryContainer
                         role="group"
                         title="Timeline of the visible range"
-                        desc={`Three rows of bars: logged tasks, online status, and the app in use. ${summary} Tab to the first bar, move between bars with the arrow keys, and press Enter to open one. The table below lists the same items.`}
+                        desc={`Three rows of bars: logged tasks, online status, and the app in use. ${summary} Tab to the first bar, move between bars with the arrow keys, and press Enter to open one. The table below lists the tasks and the app items; status periods are in the chart only.`}
                     />
                 }
                 domain={{
@@ -420,7 +472,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
             >
                 <VictoryAxis
                     dependentAxis
-                    tickCount={axisTickCount(width, axisLabelWidth([rangeStart, rangeEnd]))}
+                    tickValues={timeAxisTicks([rangeStart, rangeEnd], plotWidth)}
                     tickFormat={(timestamp: number) =>
                         // The end of a single day reads 24:00, as in the day overview, not as the next day's 00:00.
                         timerange[0].hasSame(timerange[1], 'day') &&
@@ -486,7 +538,18 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                         />
                     }
                 />
-                {showsNow && <NowLine now={nowMs} top={-2} bottom={82} />}
+                {showsNow && (
+                    <NowLine
+                        now={nowMs}
+                        top={-2}
+                        bottom={82}
+                        draftEnd={
+                            selectedTimelineItem?.taskName === TrackItemType.LogTrackItem
+                                ? selectedTimelineItem.endDate
+                                : undefined
+                        }
+                    />
+                )}
                 {clusterSpan && <ClusterBand from={clusterSpan[0]} to={clusterSpan[1]} />}
                 {/* An app item opened from the list or the table has no bar of its own among blocks. */}
                 {appBlocks && selectedTimelineItem?.taskName === TrackItemType.AppTrackItem && (
@@ -545,6 +608,9 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                         />
                     }
                 />
+                {selectedTimelineItem?.taskName === TrackItemType.LogTrackItem && !selectedTimelineItem.id && (
+                    <DraftLabel from={selectedTimelineItem.beginDate} to={selectedTimelineItem.endDate} />
+                )}
             </VictoryChart>
             {sampleBlock && (
                 // The key for the grouped App lane, shown only while it is grouped.
@@ -565,6 +631,6 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                     </Text>
                 </Flex>
             )}
-        </div>
+        </Box>
     );
 });

@@ -63,7 +63,7 @@ const SummaryFigure = ({ label, color, children }: { label: string; color: strin
 
 /** The dial's two figures on one line, for when the dial is folded away. */
 export const OnlineSummary = ({ items }: { items: ITrackItem[] }) => {
-    const { currentSession, sessionIsOvertime } = useSessions(items);
+    const { currentSession, sessionIsOvertime, sessionLengthMs } = useSessions(items);
     const now = DateTime.now();
     const onlineToday = getOnlineTime(items, [now.startOf('day'), now.endOf('day')]);
 
@@ -74,6 +74,13 @@ export const OnlineSummary = ({ items }: { items: ITrackItem[] }) => {
             </SummaryFigure>
             <SummaryFigure label="This session" color={sessionIsOvertime ? 'red.solid' : 'brand.solid'}>
                 <ShortTimeInterval totalMs={currentSession} />
+                {/* Against the session length from Settings, so a small figure reads as "just started". */}
+                {sessionLengthMs > 0 && (
+                    <Text as="span" color="fg.muted" fontWeight="normal">
+                        {' '}
+                        of {Math.round(sessionLengthMs / MINUTES)}m
+                    </Text>
+                )}
             </SummaryFigure>
         </HStack>
     );

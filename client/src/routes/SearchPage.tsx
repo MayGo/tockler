@@ -7,8 +7,9 @@ import { SearchResults } from '../components/SearchResults/SearchResults';
 import { RestoreSearchState, SearchSnapshot, SearchSnapshotContext } from '../components/SearchResults/searchReturn';
 import { TrackItemType } from '../enum/TrackItemType';
 import { exportFromItems, ItemGroup, ItemGroupKey, searchFromItems, SearchResultI } from '../services/trackItem.api';
-import { Box, Button, ButtonGroup, Flex, Input, InputGroup, Menu, Portal, Text } from '@chakra-ui/react';
+import { Box, Button, ButtonGroup, Flex, IconButton, Input, InputGroup, Menu, Portal, Text } from '@chakra-ui/react';
 import { AiOutlineSearch } from 'react-icons/ai';
+import { LuChevronLeft, LuChevronRight, LuX } from 'react-icons/lu';
 import { useDebouncedCallback } from 'use-debounce';
 import { CardBox } from '../components/CardBox';
 import { Tooltip } from '../components/ui/tooltip';
@@ -182,6 +183,14 @@ export function SearchPage() {
     };
 
     const hasResults = searchResult.total > 0;
+    const pageCount = Math.max(Math.ceil(searchResult.total / searchPaging.pageSize), 1);
+    const goToPage = (pageIndex: number) => setSearchPaging((prev) => ({ ...prev, pageIndex }));
+    const searchInputRef = useRef<HTMLInputElement>(null);
+    const clearSearchText = () => {
+        setSearchText('');
+        resetToFirstPage();
+        searchInputRef.current?.focus();
+    };
 
     // Status items have no titles worth adding up.
     const isStatusSearch = taskName === TrackItemType.StatusTrackItem;
@@ -210,8 +219,24 @@ export function SearchPage() {
                             flex="1 1 16rem"
                             startElement={<AiOutlineSearch />}
                             startElementProps={{ color: 'fg.muted' }}
+                            // Clears the text and keeps the dates and the item type, like the filter on the timeline.
+                            endElement={
+                                searchText ? (
+                                    <IconButton
+                                        type="button"
+                                        variant="ghost"
+                                        size="xs"
+                                        aria-label="Clear search text"
+                                        onClick={clearSearchText}
+                                    >
+                                        <LuX />
+                                    </IconButton>
+                                ) : undefined
+                            }
+                            endElementProps={{ px: 1 }}
                         >
                             <Input
+                                ref={searchInputRef}
                                 placeholder="Search titles, app names and URLs"
                                 aria-label="Search text"
                                 value={searchText}
@@ -292,6 +317,36 @@ export function SearchPage() {
                         </Text>
                         <Flex alignItems="center" gap={3}>
                             <Box ref={resetButtonsRef} css={{ '& > div': { padding: 0 } }} />
+                            {/* The pages are also turned from here: the full pager is under the last row. */}
+                            {shownView === 'list' && pageCount > 1 && (
+                                <Flex alignItems="center" gap={1} role="group" aria-label="Pages of results">
+                                    <Tooltip content="Previous page">
+                                        <IconButton
+                                            type="button"
+                                            variant="outline"
+                                            aria-label="Previous page of results"
+                                            disabled={searchPaging.pageIndex === 0}
+                                            onClick={() => goToPage(searchPaging.pageIndex - 1)}
+                                        >
+                                            <LuChevronLeft />
+                                        </IconButton>
+                                    </Tooltip>
+                                    <Text color="fg.muted" whiteSpace="nowrap" fontVariantNumeric="tabular-nums" px={1}>
+                                        Page {searchPaging.pageIndex + 1} of {pageCount.toLocaleString('en-GB')}
+                                    </Text>
+                                    <Tooltip content="Next page">
+                                        <IconButton
+                                            type="button"
+                                            variant="outline"
+                                            aria-label="Next page of results"
+                                            disabled={searchPaging.pageIndex >= pageCount - 1}
+                                            onClick={() => goToPage(searchPaging.pageIndex + 1)}
+                                        >
+                                            <LuChevronRight />
+                                        </IconButton>
+                                    </Tooltip>
+                                </Flex>
+                            )}
                             <ButtonGroup attached variant="outline" role="group" aria-label="Show results as">
                                 {resultViews.map(({ value, label }) => (
                                     <Button

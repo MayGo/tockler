@@ -70,10 +70,9 @@ export function TrayListItemPlain({
             ) : (
                 <Tooltip content="Start this task again">
                     <IconButton
-                        // Eight of these down the list: quiet until the row or the button is pointed at.
-                        variant="ghost"
-                        color="fg.muted"
-                        _hover={{ color: 'fg', bg: 'bg.muted' }}
+                        // Starting a task again is what the list is for: the button is drawn as one.
+                        variant="outline"
+                        size="sm"
                         aria-label={`Start ${app}, ${title}`}
                         onClick={() => startNewLogItemFromOld(item)}
                     >

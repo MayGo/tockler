@@ -17,6 +17,15 @@ import { TrackItemTableFeatures } from '../TrackItemTable/trackItemTableFeatures
 import { SearchDeleteButtons } from './SearchDeleteButtons';
 import { FromSearchState, SearchSnapshotContext } from './searchReturn';
 
+const STEP_MS = 5 * 60 * 1000;
+const MARGIN_MS = 10 * 60 * 1000;
+
+/** The item with some of what came before and after it, from and to a whole five minutes. */
+const rangeAround = (beginDate: number, endDate: number): DateTime[] => [
+    DateTime.fromMillis(Math.floor((beginDate - MARGIN_MS) / STEP_MS) * STEP_MS),
+    DateTime.fromMillis(Math.ceil((endDate + MARGIN_MS) / STEP_MS) * STEP_MS),
+];
+
 const ActionCell = ({ cell }) => {
     const { id, beginDate, endDate, title } = cell.row.original;
 
@@ -30,10 +39,7 @@ const ActionCell = ({ cell }) => {
     const goToTimelinePage = (record) => {
         const beginDateTime = DateTime.fromMillis(record.beginDate);
         loadTimerange([beginDateTime.startOf('day'), beginDateTime.endOf('day')]);
-        setVisibleTimerange([
-            DateTime.fromMillis(record.beginDate).minus({ minutes: 15 }),
-            DateTime.fromMillis(record.endDate).plus({ minutes: 15 }),
-        ]);
+        setVisibleTimerange(rangeAround(record.beginDate, record.endDate));
         // Live view would move the range back to now. The opened item is marked; what surrounds it stays as it is.
         setLiveView(false);
         const state: FromSearchState = {

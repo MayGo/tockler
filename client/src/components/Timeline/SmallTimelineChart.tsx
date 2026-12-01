@@ -34,6 +34,7 @@ import { useTitleSearchMatches } from './useTitleSearchMatches';
 // None: the overview's plot starts and ends where the chart above it does.
 const BRUSH_DOMAIN_PADDING = 0;
 const domainPaddingBrush: DomainPaddingPropType = { y: BRUSH_DOMAIN_PADDING, x: 5 };
+const SLIM_DOMAIN_PADDING: DomainPaddingPropType = { y: BRUSH_DOMAIN_PADDING, x: 4 };
 
 // Invisible until focused: the pointer keeps using the brush underneath.
 const RangeHandle = chakra('div', {
@@ -50,9 +51,9 @@ const RangeHandle = chakra('div', {
     },
 });
 
-const brushChartBarStyle = (isDark: boolean, keyword: string): VictoryStyleInterface => ({
+const brushChartBarStyle = (isDark: boolean, keyword: string, slim: boolean): VictoryStyleInterface => ({
     data: {
-        width: 7,
+        width: slim ? 4 : 7,
         ...titleHighlightBarStyle(keyword, { isDark, stroke: isDark ? 'black' : 'white', strokeWidth: 0.5 }),
     },
 });
@@ -67,7 +68,13 @@ const EMPTY_ARRAY: ITrackItem[] = [];
 /** Selections shorter than this are slips of the pointer, not a range someone meant to pick. */
 const MIN_SELECTION_MS = 60 * 1000;
 
-export const SmallTimelineChart = memo(() => {
+// With the whole day in view the chart under the overview shows the same bars at the same scale. The overview
+// then folds to a track: the brush stays, to drag a range out of, and the lanes and hour labels go.
+const SLIM_HEIGHT = 18;
+const FULL_HEIGHT = 50;
+const SLIM_PADDING = { ...CHART_PADDING, bottom: 0 };
+
+export const SmallTimelineChart = memo(({ slim = false }: { slim?: boolean }) => {
     const { chartTheme } = useChartThemeState();
 
     const [ref, { width }] = useMeasure();
@@ -132,7 +139,10 @@ export const SmallTimelineChart = memo(() => {
     // App items are normally left out of the overview; while searching, the matching ones are added
     // so the whole day shows where they occurred.
     const matchedAppItems = matchedItems.filter((item) => item.taskName === TrackItemType.AppTrackItem);
-    const brushData = matchesLast([...statusTrackItems, ...logTrackItems, ...matchedAppItems], keyword);
+    // The track keeps the status lane alone: enough to see where the day's records are.
+    const brushData = slim
+        ? statusTrackItems
+        : matchesLast([...statusTrackItems, ...logTrackItems, ...matchedAppItems], keyword);
 
     const isSingleDay = timerange[1].diff(timerange[0]).as('hours') <= 24;
 
@@ -200,7 +210,7 @@ export const SmallTimelineChart = memo(() => {
                         aria-valuenow={minutesOfDay(time)}
                         aria-valuetext={time.toFormat(TIME_FORMAT_SHORT)}
                         title="Arrow keys move this end by 5 minutes, Page Up and Page Down by an hour. Hold Shift to move the whole range."
-                        style={{ left: `${positionOf(time) - 8}px` }}
+                        style={{ left: `${positionOf(time) - 8}px`, height: slim ? `${SLIM_HEIGHT}px` : undefined }}
                         onKeyDown={handleKeys(edge)}
                     />
                 );
@@ -208,10 +218,10 @@ export const SmallTimelineChart = memo(() => {
             <VictoryChart
                 key={brushVersion}
                 theme={chartTheme}
-                height={50}
+                height={slim ? SLIM_HEIGHT : FULL_HEIGHT}
                 width={width ?? 0}
-                domainPadding={domainPaddingBrush}
-                padding={CHART_PADDING}
+                domainPadding={slim ? SLIM_DOMAIN_PADDING : domainPaddingBrush}
+                padding={slim ? SLIM_PADDING : CHART_PADDING}
                 horizontal
                 scale={CHART_SCALE}
                 domain={domain}
@@ -241,16 +251,18 @@ export const SmallTimelineChart = memo(() => {
                     tickCount={axisTickCount(width, axisLabelWidth(timerange))}
                     // The overview always covers the loaded days, whatever the zoom of the chart above.
                     tickFormat={(timestamp: number) =>
-                        // Midnight at the end of a single day is that day's 24:00, not the next day's 00:00.
-                        isSingleDay && timestamp >= timerange[1].toMillis() - 60_000
-                            ? '24:00'
-                            : getDynamicTimeFormat(timestamp, timerange)
+                        slim
+                            ? ''
+                            : // Midnight at the end of a single day is that day's 24:00, not the next day's 00:00.
+                              isSingleDay && timestamp >= timerange[1].toMillis() - 60_000
+                              ? '24:00'
+                              : getDynamicTimeFormat(timestamp, timerange)
                     }
                 />
 
                 <VictoryBar
                     animate={false}
-                    style={brushChartBarStyle(chartTheme.isDark, keyword)}
+                    style={brushChartBarStyle(chartTheme.isDark, keyword, slim)}
                     x={getTrackItemOrderFn}
                     y={(d) => d.beginDate}
                     y0={(d) => d.endDate}

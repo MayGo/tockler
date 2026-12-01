@@ -1,4 +1,15 @@
-import { Box, Button, Field, Flex, Heading, HStack, Input, InputProps, Text, VisuallyHidden } from '@chakra-ui/react';
+import {
+    Box,
+    Button,
+    Field,
+    Flex,
+    Heading,
+    Input,
+    InputGroup,
+    InputProps,
+    Text,
+    VisuallyHidden,
+} from '@chakra-ui/react';
 import { forwardRef, ReactNode } from 'react';
 
 interface SettingsSectionProps {
@@ -115,17 +126,25 @@ interface NumberWithUnitProps extends InputProps {
     unit: string;
 }
 
-/** A short number field followed by its unit. Units share a width so the fields line up down the page. */
+/**
+ * A short number field with its unit inside the box. Every field is one width and ends at the edge the switches
+ * end at; the units start at one place inside it, whatever their length.
+ */
 export const NumberWithUnit = forwardRef<HTMLInputElement, NumberWithUnitProps>(function NumberWithUnit(
     { unit, ...inputProps },
     ref,
 ) {
     return (
-        <HStack gap={2}>
-            <Input ref={ref} w="4.5rem" textAlign="right" inputMode="numeric" autoComplete="off" {...inputProps} />
-            <Text color="fg.muted" w="3.75rem" aria-hidden>
-                {unit}
-            </Text>
-        </HStack>
+        <InputGroup
+            w="8.5rem"
+            endElement={
+                <Text color="fg.muted" w="3.75rem" aria-hidden>
+                    {unit}
+                </Text>
+            }
+            endElementProps={{ px: 0, pe: 1 }}
+        >
+            <Input ref={ref} textAlign="right" inputMode="numeric" autoComplete="off" {...inputProps} pe="4.5rem" />
+        </InputGroup>
     );
 });
