@@ -1,3 +1,4 @@
+import { Box, Flex, Text } from '@chakra-ui/react';
 import { memo } from 'react';
 import {
     DomainPaddingPropType,
@@ -329,6 +330,8 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
     // the colour of the app with the most time in it. A title filter marks single items, so it keeps them.
     const appBlocks = keyword ? null : getAppBlocks(appItems, [rangeStart.toMillis(), rangeEnd.toMillis()], plotWidth);
     const drawnAppItems: ITrackItem[] = appBlocks ?? appItems;
+    // A block of several apps, to draw the key for the grouped lane from.
+    const sampleBlock = appBlocks?.filter(isAppBlock).find((block) => block.blockShares.length > 1);
 
     const isOpenedItem = (item: ITrackItem) =>
         focusedItemId != null && item.id === focusedItemId && item.taskName === TrackItemType.AppTrackItem;
@@ -543,6 +546,25 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                     }
                 />
             </VictoryChart>
+            {sampleBlock && (
+                // The key for the grouped App lane, shown only while it is grouped.
+                <Flex alignItems="center" gap={2} pl="20px" pr={2} pb={1} textStyle="xs" color="fg.muted">
+                    <Box
+                        w="16px"
+                        h="12px"
+                        borderRadius="2px"
+                        flexShrink={0}
+                        aria-hidden
+                        style={{
+                            background: `linear-gradient(to bottom, ${sampleBlock.color ?? '#8a8f98'} 0 58%, transparent 58%), linear-gradient(to right, ${sampleBlock.blockShares[1]?.color ?? '#8a8f98'} 0 55%, ${sampleBlock.blockShares[2]?.color ?? sampleBlock.blockShares[1]?.color ?? '#8a8f98'} 55%)`,
+                        }}
+                    />
+                    <Text>
+                        A block groups nearby items: its colour is the app with the most time, the strip shows the
+                        others. Click it for the list, or zoom in.
+                    </Text>
+                </Flex>
+            )}
         </div>
     );
 });
