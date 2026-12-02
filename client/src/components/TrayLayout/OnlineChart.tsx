@@ -29,7 +29,7 @@ const QuarterLabel = ({ beside = false, ...props }: { beside?: boolean; children
 
 const MINUTES = 60 * 1000;
 
-// Between the two hours at the seam of the 12-hour dial: room for the gap in the ring above or below them.
+// Between the two hours at the seam of the 12-hour dial, so each stands on its own side of the ring's edge.
 const SEAM_GAP = '\u2003\u2002';
 
 /** How long the current stretch at the computer has lasted, and the one before it. */
@@ -90,6 +90,58 @@ const CornerFigure = ({
         </Text>
     </Box>
 );
+
+/**
+ * Where the 12-hour dial starts and ends. The ring overlaps itself there: the last hour ends in an edge and its
+ * shadow falls clockwise, on the first hour under it.
+ */
+const DialSeam = ({
+    angle,
+    width,
+    innerWidth,
+    top,
+}: {
+    /** Clockwise from the top, in degrees. */
+    angle: number;
+    width: number;
+    innerWidth: number;
+    top: number;
+}) => {
+    const ring = `radial-gradient(circle, transparent ${innerWidth / 2}px, black ${innerWidth / 2}px)`;
+
+    return (
+        <Box
+            position="absolute"
+            top={`${top}px`}
+            left="50%"
+            ml={`${-width / 2}px`}
+            w={`${width}px`}
+            h={`${width}px`}
+            transform={`rotate(${angle}deg)`}
+            zIndex={10}
+            pointerEvents="none"
+            aria-hidden
+        >
+            <Box
+                position="absolute"
+                inset={0}
+                borderRadius="full"
+                color={{ base: 'blackAlpha.400', _dark: 'blackAlpha.700' }}
+                bgImage="conic-gradient(currentColor, transparent 20deg)"
+                css={{ maskImage: ring }}
+            />
+            {/* The edge belongs to the last hour, so it stands on that side of the seam. */}
+            <Box
+                position="absolute"
+                top={0}
+                right="50%"
+                w="1px"
+                h={`${(width - innerWidth) / 2}px`}
+                bg="border.control"
+            />
+        </Box>
+    );
+};
 
 /** The dial's two figures on one line, for when the dial is folded away. */
 export const OnlineSummary = ({ items }: { items: ITrackItem[] }) => {
@@ -180,14 +232,6 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
         x: centre + radius * Math.sin(nowAngle),
         y: centre - radius * Math.cos(nowAngle),
     });
-    // Where the 12-hour dial starts and ends.
-    const seamAngle = (dialOffset * Math.PI) / 180;
-    const seamPoint = (radius: number) => ({
-        x: centre + radius * Math.sin(seamAngle),
-        y: centre - radius * Math.cos(seamAngle),
-    });
-    const seamInner = seamPoint(innerWidth / 2 - 1);
-    const seamOuter = seamPoint(width / 2 + 1);
     // The hand reaches past both edges of the ring, so it reads as a hand and not as a gap between periods.
     const nowInner = nowPoint(innerWidth / 2 - 4);
     const nowOuter = nowPoint(width / 2 + 3);
@@ -242,28 +286,13 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
                         y={(datum) => datum.diff}
                         data={pieData}
                     />
-                    {/* A gap in the ring where the twelve hours begin and end, between the two hours named there. */}
                     {mode === CLOCK_MODE.HOURS_12 && (
-                        <Box
-                            position="absolute"
-                            top={0}
-                            mt={`${QUARTER_LABEL_HEIGHT + STACK_GAP}px`}
-                            left="50%"
-                            ml={`${-centre}px`}
-                            zIndex={10}
-                            pointerEvents="none"
-                        >
-                            <svg width={width} height={width} overflow="visible" aria-hidden>
-                                <line
-                                    x1={seamInner.x}
-                                    y1={seamInner.y}
-                                    x2={seamOuter.x}
-                                    y2={seamOuter.y}
-                                    stroke="var(--chakra-colors-bg)"
-                                    strokeWidth={8}
-                                />
-                            </svg>
-                        </Box>
+                        <DialSeam
+                            angle={dialOffset}
+                            width={width}
+                            innerWidth={innerWidth}
+                            top={QUARTER_LABEL_HEIGHT + STACK_GAP}
+                        />
                     )}
                     {nowFraction >= 0 && nowFraction <= 1 && (
                         <Box
