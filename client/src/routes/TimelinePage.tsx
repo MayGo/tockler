@@ -49,7 +49,8 @@ export function TimelinePage() {
     const hasOneLineControls = useMediaQuery(ONE_LINE_CONTROLS_QUERY);
 
     const timerange = useStoreState((state) => state.timerange);
-    const dayTitle = timerange[0].hasSame(timerange[1], 'day')
+    const isOneDay = timerange[0].hasSame(timerange[1], 'day');
+    const dayTitle = isOneDay
         ? timerange[0].toFormat('cccc, d MMMM')
         : `${timerange[0].toFormat('d MMM')} – ${timerange[1].toFormat('d MMM')}`;
 
@@ -125,7 +126,15 @@ export function TimelinePage() {
                         {!isEmptyDay && <MetricTiles />}
                     </Flex>
                     {hasOneLineControls && !isEmptyDay && (
-                        <Flex gap={2} flex="1 1 15rem" maxW="23.5rem" justifyContent="flex-end">
+                        // Over several days the figures take a line of their own under the title, and the filter
+                        // has the room for a field that shows what is typed into it.
+                        <Flex
+                            gap={2}
+                            flex="1 1 15rem"
+                            minW={isOneDay ? undefined : '20.5rem'}
+                            maxW="23.5rem"
+                            justifyContent="flex-end"
+                        >
                             {pageActions}
                         </Flex>
                     )}

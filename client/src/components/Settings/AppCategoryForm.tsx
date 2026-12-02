@@ -238,8 +238,6 @@ export const AppCategoryForm = () => {
                                             aria-label={`Category for ${app.name}`}
                                             value={app.categoryId || NO_CATEGORY}
                                             onChange={(e) => handleCategoryChange(app.name, e.target.value)}
-                                            size="xs"
-                                            h={7}
                                             flex="1"
                                             minW={0}
                                         >

@@ -63,16 +63,23 @@ export const MetricTiles = memo(() => {
                 },
             }}
         >
-            {/* The title beside these figures names the day they are for; the words are for screen readers. */}
-            <Text id="day-totals-label" css={VISUALLY_HIDDEN}>
-                {isOneDay ? 'Whole day' : 'Whole range'}
+            {/* The cards below say "Visible range"; these figures say what they cover in the same way. Under
+                the `xl` width the line has no room for the words, and they are read out only. */}
+            <Text
+                fontWeight="medium"
+                color="fg.muted"
+                whiteSpace="nowrap"
+                id="day-totals-label"
+                css={{ '@media (max-width: 79.99em)': VISUALLY_HIDDEN }}
+            >
+                {isOneDay ? 'Whole day' : 'Whole range'}:
             </Text>
             <Flex as="dl" display="contents" m={0} aria-labelledby="day-totals-label">
                 <Metric title="Online" value={clock(onlineTotal)} />
                 <Metric title="Tasks" value={clock(tasksTotal)} />
                 <Metric
                     // Short, so the day's figures and its two buttons share the title's line in the default window.
-                    title="Online from"
+                    title="First to last"
                     value={
                         wakeItem && sleepItem
                             ? `${time(wakeItem.beginDate)}${isOneDay ? '–' : ' – '}${time(sleepItem.endDate)}`

@@ -51,14 +51,17 @@ interface LaneMarkProps {
     scale?: { y?: ((value: number) => number) & { range: () => number[] } };
     from: number;
     to: number;
-    /** The lane's centre and the height of its bars, in the chart's own units. */
-    centre: number;
-    height: number;
+    /**
+     * The lane's centre and the height of its bars, in the chart's own units. Not `height`: Victory gives every
+     * chart child the chart's own under that name, and the mark then ran from under the Task lane past the axis.
+     */
+    laneCentre: number;
+    laneHeight: number;
     isDark: boolean;
 }
 
 /** The selection mark round a stretch of a lane, cut to the plot like the bars are. */
-export const LaneMark = ({ scale, from, to, centre, height, isDark }: LaneMarkProps) => {
+export const LaneMark = ({ scale, from, to, laneCentre, laneHeight, isDark }: LaneMarkProps) => {
     const toPixels = scale?.y;
     if (!toPixels) {
         return null;
@@ -72,9 +75,9 @@ export const LaneMark = ({ scale, from, to, centre, height, isDark }: LaneMarkPr
     return (
         <SelectionRing
             x={left}
-            y={centre - height / 2}
+            y={laneCentre - laneHeight / 2}
             width={Math.max(right - left, 1)}
-            height={height}
+            height={laneHeight}
             isDark={isDark}
         />
     );

@@ -38,7 +38,7 @@ export function TrayListPlain({
                 Recent tasks
             </Text>
             {/* Room under the last row, so it clears the fade at the bottom of the list. */}
-            <VStack as="ul" gap={0} align="stretch" listStyleType="none" pb={4}>
+            <VStack as="ul" gap={0} align="stretch" listStyleType="none" pb={7}>
                 {items.map((item, index) => (
                     <TrayListItem
                         key={index}

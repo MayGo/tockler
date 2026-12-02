@@ -56,8 +56,9 @@ export const TaskList = () => {
     const totalMs = data.reduce((total, task) => total + task.timeDiffInMs, 0);
 
     return (
-        <>
-            <Box as="ul" listStyleType="none" display="grid" rowGap={1}>
+        // The total stands at the foot of the card, as on a receipt, when the card beside it is the taller.
+        <Flex direction="column" h="100%">
+            <Box as="ul" listStyleType="none" display="grid" rowGap={1} mb={2}>
                 {data.map(({ app, title, color, timeDiffInMs }) => (
                     <Flex as="li" alignItems="center" minW={0} gap={2} h={6} key={`${app}_${title}`}>
                         <ColorSwatch color={color} />
@@ -75,7 +76,7 @@ export const TaskList = () => {
             </Box>
             {/* Also under a single task, so the card always ends the same way. */}
             {data.length > 0 && (
-                <Flex justifyContent="space-between" mt={2} pt={2} borderTopWidth="1px" borderColor="border">
+                <Flex justifyContent="space-between" mt="auto" pt={2} borderTopWidth="1px" borderColor="border">
                     <Text color="fg.muted">Total</Text>
                     <Text fontWeight="medium" fontVariantNumeric="tabular-nums">
                         {formatDurationTotal(
@@ -85,6 +86,6 @@ export const TaskList = () => {
                     </Text>
                 </Flex>
             )}
-        </>
+        </Flex>
     );
 };

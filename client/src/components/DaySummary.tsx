@@ -1,7 +1,7 @@
 import { Box, Button, Flex, Grid, Text, useMediaQuery } from '@chakra-ui/react';
 import { useState } from 'react';
 import { LuChevronDown, LuChevronUp } from 'react-icons/lu';
-import { formatDurationCompact } from '../utils';
+import { formatDurationTotal } from '../utils';
 import { CardBox } from './CardBox';
 import { AppUsageChart } from './PieCharts/AppUsageChart';
 import { TaskList, useTaskTotals } from './TaskList';
@@ -95,7 +95,13 @@ export const DaySummary = () => {
                         borderColor="border"
                     >
                         <Text fontWeight="semibold">Tasks</Text>
-                        <Text fontVariantNumeric="tabular-nums">{formatDurationCompact(tasksMs)}</Text>
+                        {/* The same figure as the card's Total when the strip is opened. */}
+                        <Text fontVariantNumeric="tabular-nums">
+                            {formatDurationTotal(
+                                tasksMs,
+                                taskTotals.map((task) => task.timeDiffInMs),
+                            )}
+                        </Text>
                         {/* The tasks by name and colour, as the apps are beside them: the key to the Task lane
                             while the full list is folded away. */}
                         <Flex
@@ -131,7 +137,12 @@ export const DaySummary = () => {
     return (
         <Grid templateColumns={{ base: 'minmax(0, 1fr)', lg: 'minmax(0, 2fr) minmax(0, 1fr)' }} gap={3}>
             <AppUsageChart headerExtra={toggleButton} />
-            <CardBox title="Tasks" subtitle={keyword ? 'Visible range, matching titles' : 'Visible range'} h="100%">
+            <CardBox
+                title="Tasks"
+                subtitle={keyword ? 'Visible range, matching titles' : 'Visible range'}
+                h="100%"
+                fillBody
+            >
                 <TaskList />
             </CardBox>
         </Grid>

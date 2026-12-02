@@ -103,7 +103,9 @@ export const SettingRow = ({
                 </Field.HelperText>
             )}
             {error && (
-                <Field.ErrorText mt={1} display="block" role="alert">
+                // The whole width of the row's text before it wraps: balanced lines left "use." and the button
+                // on a line of their own with room to spare.
+                <Field.ErrorText mt={1} display="block" role="alert" textWrap="wrap">
                     {error}. Not saved
                     {savedValue !== undefined
                         ? `: ${savedValue}${savedUnit ? ` ${savedUnit}` : ''} is still in use.`

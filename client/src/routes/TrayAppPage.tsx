@@ -116,7 +116,7 @@ const TrayAppPageTemp = () => {
                     // Not over the scrollbar: its thumb keeps a clean end at the bottom of the list.
                     right={`${LIST_SCROLLBAR_WIDTH_PX}px`}
                     bottom={0}
-                    h="16px"
+                    h="28px"
                     pointerEvents="none"
                     bgGradient="to-b"
                     gradientFrom="transparent"

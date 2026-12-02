@@ -41,28 +41,21 @@ const Row = ({ color, label, value }: { color: string; label: string; value: str
     </Flex>
 );
 
-// From the `xl` width the figures stand on the calendar's own columns: seven days and a narrower column of week
-// totals, or the six months a year has to a row. CalendarMonth and CalendarYear do not export their columns, so
-// these repeat them and have to change with them. Every figure starts where a column starts; the two that need
-// the room (see `isWide`) take two columns, so the row uses the calendar's whole width.
-// Between `lg` and `xl` a calendar column is too narrow for a comparison such as "+9h 30m vs 1–24 Sept". The
-// six figures then share the width by what each has to hold: least for the count of days, most for the totals
-// and the longest day with its date.
-// Narrower still, six columns cannot hold a comparison on one line, and the figures stand three to a row.
+// The figures share the card's width by what each has to hold: least for the count of days, most for the totals
+// and the longest day with its date. They were set on the calendar's own columns for a while, which left a hole
+// over one column and a label that wrapped. In a narrow window six columns cannot hold a comparison on one line,
+// and the figures stand three to a row.
 const MONTH_COLUMNS = {
     base: 'repeat(3, minmax(0, 1fr))',
     lg: 'minmax(0, 0.65fr) minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.15fr) minmax(0, 1fr)',
-    xl: 'repeat(7, minmax(0, 1fr)) minmax(0, 0.9fr)',
 };
+// A year has five figures.
 const YEAR_COLUMNS = {
     base: 'repeat(3, minmax(0, 1fr))',
-    lg: 'repeat(4, minmax(0, 1fr))',
-    xl: 'repeat(6, minmax(0, 1fr))',
+    lg: 'repeat(5, minmax(0, 1fr))',
 };
-// How far a figure stands from the left edge of its column: as far as the day number or month name under it
-// where the columns are the calendar's, and otherwise so that the first figure starts with the card's own text.
-const MONTH_INSET = { base: 2, xl: 3 };
-const YEAR_INSET = { base: 2, lg: 3 };
+// With the grid's own padding, the first figure starts where the card's controls and its line of help start.
+const FIGURE_INSET = 2;
 
 interface FigureProps {
     label: string;
@@ -71,10 +64,6 @@ interface FigureProps {
     detail?: string;
     /** How the figure differs from the period before, where that is known. */
     comparison?: ComparisonText | null;
-    /** The month view, whose figures are set in as far as the day numbers. */
-    isMonth?: boolean;
-    /** Takes two of the calendar's columns where the figures stand on them (from `xl`). */
-    isWide?: boolean;
     color?: string;
 }
 
@@ -131,15 +120,8 @@ const Comparison = ({ comparison }: { comparison: ComparisonText }) => {
  * The label, the value and the comparison under it each stand in a row all the figures share: a label on two
  * lines or a missing comparison leaves the values on one baseline.
  */
-const Figure = ({ label, value, detail, comparison, isMonth = false, isWide = false, color }: FigureProps) => (
-    <Grid
-        templateRows="subgrid"
-        gridRow="span 3"
-        gridColumn={isWide ? { base: 'auto', xl: 'span 2' } : undefined}
-        minW={0}
-        pl={isMonth ? MONTH_INSET : YEAR_INSET}
-        pb={3}
-    >
+const Figure = ({ label, value, detail, comparison, color }: FigureProps) => (
+    <Grid templateRows="subgrid" gridRow="span 3" minW={0} pl={FIGURE_INSET} pb={3}>
         {/* Against the value, as a column heading on two lines stands on the line under it. */}
         <Flex as="dt" alignSelf="end" alignItems="center" gap={1.5} textStyle="xs" color="fg.muted" textWrap="balance">
             {/* Square, then label: the order of every other key in the app. */}
@@ -387,29 +369,23 @@ export const SummaryCalendar = () => {
                             as="dl"
                             m={0}
                             pb={1}
-                            // Each figure starts with a column of the calendar, set in as far as the day
-                            // numbers and month names below: label and number start on one line.
                             templateColumns={isMonthMode ? MONTH_COLUMNS : YEAR_COLUMNS}
-                            px={isMonthMode ? { base: 2, xl: 0 } : undefined}
+                            px={2}
                             columnGap="1px"
                             aria-label={`Figures for ${periodName}`}
                         >
                             <Figure
-                                isMonth={isMonthMode}
                                 label={isMonthMode ? 'Days recorded' : 'Months recorded'}
                                 value={String(figures.recorded)}
                             />
                             <Figure
-                                isMonth={isMonthMode}
                                 // The largest numbers of the row, and so the longest comparison.
-                                isWide
                                 label="Online"
                                 color={COLORS.green}
                                 value={duration(figures.onlineTotal)}
                                 comparison={comparisonOf((of) => of.onlineTotal)}
                             />
                             <Figure
-                                isMonth={isMonthMode}
                                 // Of the days or months with something recorded: the first figure counts them.
                                 label={isMonthMode ? 'Daily average' : 'Monthly average'}
                                 value={duration(figures.average)}
@@ -421,23 +397,19 @@ export const SummaryCalendar = () => {
                                 comparison={comparisonOf((of) => of.average)}
                             />
                             <Figure
-                                isMonth={isMonthMode}
                                 label="Tasks"
                                 color={COLORS.tasks}
                                 value={duration(figures.tasksTotal)}
                                 comparison={comparisonOf((of) => of.tasksTotal)}
                             />
                             <Figure
-                                isMonth={isMonthMode}
                                 label={`Longest ${unit}`}
                                 value={duration(figures.longestMs)}
                                 detail={longestLabel}
                             />
                             {isMonthMode && workdayMs > 0 && (
                                 <Figure
-                                    isMonth={isMonthMode}
                                     // The longest label of the row: one calendar column cannot hold it.
-                                    isWide
                                     label={`Days of ${workSettings.hoursToWork} hours or more`}
                                     value={String(figures.reachedWorkday)}
                                     detail={figures.recorded > 0 ? `of ${figures.recorded}` : undefined}
