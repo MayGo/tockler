@@ -6,7 +6,7 @@ import { useStoreState } from '../../store/easyPeasy';
 import { useSetVisibleRange } from './useSetVisibleRange';
 
 // Range types to identify different visible range options
-export enum RangeType {
+enum RangeType {
     ALL_DAY = 'ALL_DAY',
     AM = 'AM',
     PM = 'PM',

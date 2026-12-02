@@ -90,10 +90,6 @@ if (gotTheLock) {
 
     app.on('ready', async () => {
         try {
-            // if (config.isDev) {
-            //     await initExtensions();
-            // }
-
             WindowManager.initMainWindowEvents();
 
             if (!config.isDev || config.trayEnabledInDev) {

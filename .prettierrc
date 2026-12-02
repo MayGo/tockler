@@ -2,6 +2,5 @@
     "printWidth": 120,
     "tabWidth": 4,
     "singleQuote": true,
-    "trailingComma": "all",
-    "eslintIntegration": true
+    "trailingComma": "all"
 }

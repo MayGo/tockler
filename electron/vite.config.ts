@@ -3,7 +3,6 @@ import { builtinModules } from 'module';
 import { resolve } from 'path';
 import { defineConfig, loadEnv } from 'vite';
 import electron from 'vite-plugin-electron';
-import renderer from 'vite-plugin-electron-renderer';
 
 // Function to copy migrations to dist-electron
 function copyMigrations() {
@@ -61,7 +60,6 @@ export default defineConfig(({ mode }) => {
                     },
                 },
             ]),
-            renderer(),
             copyMigrations(),
         ],
     };

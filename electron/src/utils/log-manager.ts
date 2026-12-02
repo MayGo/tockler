@@ -69,7 +69,7 @@ const sentryTransportConsole = (msgObj: any) => {
 // Override the console transport
 log.transports.console.writeFn = isSentryEnabled ? sentryTransportConsole : origConsole;
 
-export class LogManager {
+class LogManager {
     logger: any;
 
     init(_settings: any) {

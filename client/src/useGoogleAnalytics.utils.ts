@@ -12,7 +12,3 @@ export function sendPageEvent(path: string) {
 export function sendOpenTrayEvent() {
     void sendEvent({ name: 'open_tray', params: {} });
 }
-
-export function sendSupportLinkClickedEvent() {
-    void sendEvent({ name: 'support_store', params: {} });
-}

@@ -7,7 +7,7 @@ const logger = console;
 
 const cache: Record<string, AppSetting | null> = {};
 
-export async function createAppSetting(appSettingAttributes: NewAppSetting): Promise<AppSetting> {
+async function createAppSetting(appSettingAttributes: NewAppSetting): Promise<AppSetting> {
     const [appSetting] = (await db.insert(appSettings).values(appSettingAttributes).returning()) || [null];
 
     const { name } = appSettingAttributes;
@@ -19,7 +19,7 @@ export async function createAppSetting(appSettingAttributes: NewAppSetting): Pro
     return appSetting!;
 }
 
-export async function retrieveAppSettings(name: string): Promise<AppSetting | null> {
+async function retrieveAppSettings(name: string): Promise<AppSetting | null> {
     if (cache[name]) {
         return cache[name];
     }
@@ -50,7 +50,7 @@ export async function getAppColor(appName: string): Promise<string> {
     }
 }
 
-export async function changeColorForApp(appName: string, color: string) {
+async function changeColorForApp(appName: string, color: string) {
     logger.debug('Changing color with params:', appName, color);
 
     const appSetting = await retrieveAppSettings(appName);
@@ -76,7 +76,7 @@ export async function changeColorForApp(appName: string, color: string) {
     }
 }
 
-export async function setCategoryForApp(appName: string, categoryId: number | null) {
+async function setCategoryForApp(appName: string, categoryId: number | null) {
     logger.debug('Setting category for app:', appName, categoryId);
 
     const appSetting = await retrieveAppSettings(appName);
@@ -102,7 +102,7 @@ export async function setCategoryForApp(appName: string, categoryId: number | nu
     }
 }
 
-export async function retrieveAllAppSettingsWithCategory(): Promise<(AppSetting & { category: Category | null })[]> {
+async function retrieveAllAppSettingsWithCategory(): Promise<(AppSetting & { category: Category | null })[]> {
     const results = await db.query.appSettings.findMany({
         with: {
             category: true,

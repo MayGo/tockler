@@ -143,9 +143,6 @@ const trackItemActions = {
 
         return items;
     },
-    findFirstTrackItem: async () => {
-        return dbClient.findFirstTrackItem();
-    },
 };
 
 const forwardLogItemChanges = () => {

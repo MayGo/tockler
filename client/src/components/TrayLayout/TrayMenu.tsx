@@ -6,7 +6,7 @@ import { AiOutlineArrowsAlt, AiOutlinePoweroff } from 'react-icons/ai';
 import { ElectronEventEmitter } from '../../services/ElectronEventEmitter';
 import { Header } from '../Header/Header';
 
-export const TrayMenuPlain = () => {
+const TrayMenuPlain = () => {
     const exitApp = () => {
         ElectronEventEmitter.send('close-app');
     };

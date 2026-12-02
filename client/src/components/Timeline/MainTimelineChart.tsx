@@ -35,7 +35,7 @@ import { shortTime } from '../../time.util';
 
 const domainPadding: DomainPaddingPropType = { y: 35, x: 10 };
 
-export const barStyle = (isDark: boolean, keyword: string): VictoryStyleInterface => ({
+const barStyle = (isDark: boolean, keyword: string): VictoryStyleInterface => ({
     data: {
         width: BAR_WIDTH,
         ...titleHighlightBarStyle(keyword, { isDark, stroke: isDark ? 'black' : 'white', strokeWidth: 0.5 }),

@@ -1,5 +1,4 @@
-import { eq } from 'drizzle-orm';
-import { NewTrackItem, TrackItem, trackItems } from '../../schema';
+import { NewTrackItem, trackItems } from '../../schema';
 import { db } from '../db';
 import { getAppColor } from './app-setting-service';
 import { splitTrackItemAtMidnight } from './trackItem.db.util';
@@ -26,16 +25,6 @@ async function saveSplitItems(splitItems: NewTrackItem[], originalItem: NewTrack
     }
 }
 
-export async function updateTrackItemInternal(id: number, appName: string, item: Partial<TrackItem>) {
-    console.warn('Updating end date of current log item');
-
-    const color = await getAppColor(appName);
-    item.color = color;
-
-    const query = db.update(trackItems).set(item).where(eq(trackItems.id, id));
-    await query.execute();
-}
-
 export async function insertTrackItemInternal(item: NewTrackItem) {
     console.warn('Inserting new track item:', item);
 
@@ -48,19 +37,8 @@ export async function insertTrackItemInternal(item: NewTrackItem) {
     return id;
 }
 
-export async function insertNewLogTrackItem(item: NewTrackItem) {
-    console.warn('Inserting new log item');
-
-    const splitItems = splitTrackItemAtMidnight({ ...item });
-    const id = await saveSplitItems(splitItems, item);
-
-    return id;
-}
-
 export const trackItemDb = {
-    updateTrackItemInternal,
     insertTrackItemInternal,
-    insertNewLogTrackItem,
 };
 
 export type TrackItemDb = typeof trackItemDb;

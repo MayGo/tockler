@@ -94,7 +94,7 @@ export function saveThemeToStorage(colorMode) {
     return ElectronEventEmitter.emit('saveThemeAndNotify', { theme: colorMode });
 }
 
-export async function updateByName(name, jsonData) {
+async function updateByName(name, jsonData) {
     Logger.debug('updateByName', JSON.stringify(jsonData));
     return ElectronEventEmitter.emit('updateByName', { name, jsonData: JSON.stringify(jsonData) });
 }

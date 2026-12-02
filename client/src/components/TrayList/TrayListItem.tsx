@@ -23,7 +23,7 @@ const FormattedTime = ({
     return <span>{full}</span>;
 };
 
-export function TrayListItemPlain({
+function TrayListItemPlain({
     item,
     startNewLogItemFromOld,
     stopRunningLogItem,

@@ -4,7 +4,7 @@ import { datepickerPhrases, DatepickerPhrases } from '../phrases';
 import { InputDate } from '../types';
 import { dayLabelFormatFn, defaultDisplayFormat, monthLabelFormatFn, weekdayLabelFormatFn } from '../utils/formatters';
 
-export type UseDatepickerReturnType = ReturnType<typeof useDatepicker>;
+type UseDatepickerReturnType = ReturnType<typeof useDatepicker>;
 
 export interface DatepickerFormatProps {
     dayLabelFormat: typeof dayLabelFormatFn;
@@ -21,7 +21,7 @@ export type OnDayRenderType = {
     disabledDate: boolean;
 };
 
-export interface DatepickerContextBaseProps {
+interface DatepickerContextBaseProps {
     displayFormat: FormatFunction | string;
     startDate: InputDate;
     endDate: InputDate;
@@ -77,13 +77,13 @@ const defaultUseDatepicker: UseDatepickerReturnType = {
     onResetDates: () => {},
 };
 
-export const datepickerContextDefaultValue: DatepickerContextProps = {
+const datepickerContextDefaultValue: DatepickerContextProps = {
     ...defaultBase,
     ...defaultFormatters,
     ...defaultUseDatepicker,
 };
 
-export const DatepickerContext = createContext(datepickerContextDefaultValue);
+const DatepickerContext = createContext(datepickerContextDefaultValue);
 
 export const useDatepickerContext = () => useContext(DatepickerContext);
 

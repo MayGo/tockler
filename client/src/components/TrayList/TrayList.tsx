@@ -11,7 +11,7 @@ export interface AggregatedTrackItem extends ITrackItem {
 
 const getKey = (item: ITrackItem) => `${item.app}_${item.title}`;
 
-export function TrayListPlain({
+function TrayListPlain({
     lastLogItems,
     runningLogItem,
     stopRunningLogItem,

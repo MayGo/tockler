@@ -37,7 +37,6 @@
         "db:generate": "drizzle-kit generate",
         "db:push": "drizzle-kit push:sqlite --schema=./src/drizzle/schema.ts",
         "db:studio": "drizzle-kit studio --port 3000",
-        "____pre____": "",
         "postinstall": "electron-builder install-app-deps",
         "build_mac": "electron-builder -c electron-builder.yml --mac",
         "build_linux": "electron-builder -c electron-builder.yml --linux",
@@ -64,7 +63,6 @@
         "randomcolor": "0.6.2"
     },
     "devDependencies": {
-        "@electron/notarize": "^3.1.2",
         "@libsql/client": "^0.18.0",
         "@sentry/electron": "^8.5.0",
         "@types/better-sqlite3": "^9.6.0",
@@ -79,14 +77,12 @@
         "electron": "45.5.0",
         "electron-builder": "26.18.0",
         "electron-builder-squirrel-windows": "26.18.0",
-        "electron-devtools-installer": "4.0.0",
         "fs-extra": "^11.4.1",
         "oxlint": "^1.96.0",
         "oxlint-tsgolint": "^7.0.2009",
         "typescript": "~7.0.2",
         "vite": "^8.4.0",
         "vite-plugin-electron": "^1.2.0",
-        "vite-plugin-electron-renderer": "^1.0.0",
         "vitest": "^5.1.2"
     }
 }

@@ -4,12 +4,12 @@ import { ITrackItem } from '../../@types/ITrackItem';
 import { BREAKPOINT_TIME, convertDate, TIME_FORMAT } from '../../constants';
 import { CALENDAR_MODE, DAY_MONTH_FORMAT } from '../../SummaryContext.util';
 
-export const groupByField = (mode) => (item) =>
+const groupByField = (mode) => (item) =>
     mode === CALENDAR_MODE.MONTH
         ? convertDate(item.beginDate).toFormat(DAY_MONTH_FORMAT)
         : convertDate(item.beginDate).month;
 
-export const groupByActualDay = (item) => {
+const groupByActualDay = (item) => {
     const date = convertDate(item.beginDate);
 
     if (date.toFormat(TIME_FORMAT) < BREAKPOINT_TIME) {

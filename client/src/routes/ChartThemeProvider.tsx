@@ -3,7 +3,7 @@ import { useColorMode } from '../components/ui/color-mode';
 import { Logger } from '../logger';
 import { getChartTheme } from '../components/Timeline/ChartTheme';
 import { THEMES } from '../store/theme.util';
-export const ChartThemeContext = createContext({ chartTheme: getChartTheme(false) });
+const ChartThemeContext = createContext({ chartTheme: getChartTheme(false) });
 
 export const ChartThemeProvider = ({ children }) => {
     const { colorMode } = useColorMode();

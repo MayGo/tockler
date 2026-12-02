@@ -8,7 +8,7 @@ interface ColorModeContextValue {
     toggleColorMode: () => void;
 }
 
-export const toColorMode = (value: unknown): ColorMode => (value === 'dark' ? 'dark' : 'light');
+const toColorMode = (value: unknown): ColorMode => (value === 'dark' ? 'dark' : 'light');
 
 // Chakra UI v2 remembered the mode here. Older versions of the app never wrote it to the config.
 const LEGACY_STORAGE_KEY = 'chakra-ui-color-mode';
