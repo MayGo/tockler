@@ -64,8 +64,8 @@ export const TrayMenuPlain = () => {
                                     <Button variant="outline" ref={cancelRef} onClick={() => setIsQuitOpen(false)}>
                                         Cancel
                                     </Button>
-                                    {/* Neutral: violet is for making things, red for deleting them. */}
-                                    <Button colorPalette="gray" onClick={exitApp}>
+                                    {/* Red, like every confirmation of something that stops or removes. */}
+                                    <Button colorPalette="red" onClick={exitApp}>
                                         Quit
                                     </Button>
                                 </Dialog.Footer>

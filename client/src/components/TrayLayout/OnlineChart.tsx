@@ -18,9 +18,11 @@ const STACK_GAP = 6;
 
 const hourLabel = (date: DateTime) => date.toFormat('HH:mm');
 
-const QuarterLabel = (props) => (
-    <Box minWidth="2.25rem" height={`${QUARTER_LABEL_HEIGHT}px`} aria-hidden>
-        <Text textStyle="xs" color="fg.muted" textAlign="center" {...props} />
+// A label beside the dial may take two lines (the hour the dial starts and ends at); above and below it the
+// height is fixed, because the overlays on the dial are placed from it.
+const QuarterLabel = ({ beside = false, ...props }: { beside?: boolean; children?: ReactNode }) => (
+    <Box minWidth="2.25rem" height={beside ? undefined : `${QUARTER_LABEL_HEIGHT}px`} aria-hidden>
+        <Text textStyle="xs" color="fg.muted" textAlign="center" whiteSpace="pre-line" {...props} />
     </Box>
 );
 
@@ -101,13 +103,17 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
     const [startDate, , , , endDate] = getQuarters(DateTime.now(), mode);
 
     // The 12-hour dial is laid out like a clock face: 12 at the top, whichever twelve hours it covers. The
-    // period starts part of the way round. That point is both its first and its last hour; the label there is
-    // the hour the dial runs up to, and the line under the dial gives the whole period.
+    // period starts part of the way round. That point is both its first and its last hour, and the label there
+    // gives both: side by side above or below the dial, one over the other beside it.
     const dialOffset = mode === CLOCK_MODE.HOURS_12 ? ((startDate.hour % 12) / 12) * 360 : 0;
     const labelAt = (screenAngle: number) => {
         const turned = (((screenAngle - dialOffset) % 360) + 360) % 360;
         if (turned === 0) {
-            return hourLabel(mode === CLOCK_MODE.HOURS_12 ? endDate : startDate);
+            if (mode !== CLOCK_MODE.HOURS_12) {
+                return hourLabel(startDate);
+            }
+            const isBeside = screenAngle === 90 || screenAngle === 270;
+            return `${hourLabel(startDate)}${isBeside ? '\n' : ' · '}${hourLabel(endDate)}`;
         }
         return hourLabel(startDate.plus({ hours: (turned / 360) * mode }));
     };
@@ -163,7 +169,7 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
             <QuarterLabel>{labelAt(0)}</QuarterLabel>
 
             <HStack>
-                <QuarterLabel>{labelAt(270)}</QuarterLabel>
+                <QuarterLabel beside>{labelAt(270)}</QuarterLabel>
 
                 <Box>
                     <ChartCircles
@@ -172,6 +178,7 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
                         onlineTimeMs={<ShortTimeInterval totalMs={onlineTimeMs} ticking={isOnlineNow(items)} />}
                         lastSessionMs={lastSession}
                         currentSession={<ShortTimeInterval totalMs={currentSession} />}
+                        sessionLengthMinutes={Math.round(MAX_TIMER / MINUTES)}
                     />
                     <VictoryPie
                         theme={chartTheme}
@@ -263,7 +270,7 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
                     </Box>
                 </Box>
 
-                <QuarterLabel>{labelAt(90)}</QuarterLabel>
+                <QuarterLabel beside>{labelAt(90)}</QuarterLabel>
             </HStack>
 
             <QuarterLabel>{labelAt(180)}</QuarterLabel>

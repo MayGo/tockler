@@ -1,4 +1,5 @@
-import { Box, Button, ButtonGroup, Flex, HStack, IconButton, Input, Text } from '@chakra-ui/react';
+import { Box, Button, ButtonGroup, Flex, HStack, IconButton, Input, Menu, Portal, Text } from '@chakra-ui/react';
+import { LuCheck, LuChevronDown } from 'react-icons/lu';
 import { RxZoomIn, RxZoomOut } from 'react-icons/rx';
 import { NativeSelect } from '../ui/native-select';
 import { Tooltip } from '../ui/tooltip';
@@ -27,7 +28,7 @@ interface Preset {
 const DAY_FORMAT = 'ccc d LLL';
 const BUTTONS_WITHOUT_ROOM = '@media (min-width: 1064px) and (max-width: 1279.98px)';
 
-// Presets offered in the "More" select of a wide window.
+// Presets offered in the "More" menu of a wide window.
 const MORE_PRESETS = new Set(['AM', 'PM', 'EVENING', 'HOUR']);
 // One outline around a row of options, like the other switches between views.
 const JOINED = {
@@ -184,11 +185,12 @@ export const VisibleRange = memo(() => {
         }
         return id === 'RECENT' ? showsRecent : !showsRecent && isHours(1);
     })?.id;
-    // The presets that get a button of their own. The others are in a select beside them, so the row reads as
-    // one control and not as a line of eight buttons.
+    // The presets that get a button of their own. The others open from the last segment of the same control,
+    // so the row is not a line of eight buttons.
     const mainPresets = presets.filter(({ id }) => !MORE_PRESETS.has(id));
     const morePresets = presets.filter(({ id }) => MORE_PRESETS.has(id));
     const activeMore = morePresets.find(({ id }) => id === activePreset)?.id;
+    const activeMoreLabel = morePresets.find(({ id }) => id === activePreset)?.label;
 
     // Apply the custom time range
     const updateCustomTimeRange = (newStartTime, newEndTime) => {
@@ -273,16 +275,18 @@ export const VisibleRange = memo(() => {
 
     return (
         <Flex alignItems="center" gap={2} flexWrap="wrap" role="group" aria-label="Visible range">
-            <Text
-                textStyle="sm"
-                color="fg.muted"
-                pr={1}
-                whiteSpace="nowrap"
-                // With the presets as buttons, a window under 1280px has no room for the words and the chart
-                // key on one line. The fields and the group keep the name for screen readers.
-                css={{ [BUTTONS_WITHOUT_ROOM]: { display: 'none' } }}
-            >
-                Visible range
+            {/* With the presets as buttons, a window under 1280px has room for the short form only; the fields
+                and the group keep the full name for screen readers. */}
+            <Text textStyle="sm" color="fg.muted" pr={1} whiteSpace="nowrap" aria-hidden>
+                <Box as="span" css={{ [BUTTONS_WITHOUT_ROOM]: { display: 'none' } }}>
+                    Visible range
+                </Box>
+                {/* Several days put a date beside each time field, which leaves no room for the short form either. */}
+                {!isMultiDay && (
+                    <Box as="span" display="none" css={{ [BUTTONS_WITHOUT_ROOM]: { display: 'inline' } }}>
+                        Range
+                    </Box>
+                )}
             </Text>
             <HStack gap={1.5}>
                 {isMultiDay && (
@@ -350,45 +354,53 @@ export const VisibleRange = memo(() => {
                         </Button>
                     </Tooltip>
                 ))}
+                {/* The other presets open from the last segment, so every preset is in the one control. When
+                    one of them is in effect the segment carries its name and is drawn pressed. */}
+                {morePresets.length > 0 && (
+                    <Menu.Root positioning={{ placement: 'bottom-end' }}>
+                        <Menu.Trigger asChild>
+                            <Button
+                                variant={activeMore ? 'subtle' : 'outline'}
+                                zIndex={activeMore ? 1 : undefined}
+                                aria-label={activeMoreLabel ? `More ranges, ${activeMoreLabel} chosen` : 'More ranges'}
+                            >
+                                {activeMoreLabel ?? 'More'}
+                                <LuChevronDown />
+                            </Button>
+                        </Menu.Trigger>
+                        <Portal>
+                            <Menu.Positioner>
+                                <Menu.Content minW="10rem">
+                                    {morePresets.map(({ id, label, hint, onClick }) => (
+                                        <Menu.Item key={id} value={id} onSelect={onClick}>
+                                            <Box flex="1">{label}</Box>
+                                            <Text color="fg.muted" textStyle="xs">
+                                                {hint}
+                                            </Text>
+                                            <Box w="1rem" color="brand.fg" aria-hidden>
+                                                {activeMore === id && <LuCheck />}
+                                            </Box>
+                                        </Menu.Item>
+                                    ))}
+                                </Menu.Content>
+                            </Menu.Positioner>
+                        </Portal>
+                    </Menu.Root>
+                )}
             </ButtonGroup>
-            {morePresets.length > 0 && (
-                <Box display="none" css={{ [WIDE_ENOUGH_FOR_BUTTONS]: { display: 'block' } }}>
-                    <NativeSelect
-                        w="6.25rem"
-                        aria-label="More ranges"
-                        value={activeMore ?? ''}
-                        // A range chosen here is marked like a pressed button beside it.
-                        {...(activeMore
-                            ? {
-                                  bg: 'brand.subtle',
-                                  color: 'brand.fg',
-                                  borderColor: 'brand.border',
-                                  fontWeight: 'semibold',
-                              }
-                            : {})}
-                        onChange={(event) => morePresets.find(({ id }) => id === event.target.value)?.onClick()}
-                    >
-                        <option value="">More</option>
-                        {morePresets.map(({ id, label }) => (
-                            <option key={id} value={id}>
-                                {label}
-                            </option>
-                        ))}
-                    </NativeSelect>
-                </Box>
-            )}
-            <ButtonGroup variant="outline" gap={0} css={{ '& svg': { width: '1rem', height: '1rem' }, ...JOINED }}>
+            {/* Zooming is the least used way to change the range: quieter than the presets beside it. */}
+            <HStack gap={0} css={{ '& svg': { width: '1rem', height: '1rem' } }}>
                 <Tooltip content="Zoom out">
-                    <IconButton aria-label="Zoom out" onClick={zoomOut} disabled={!canZoomOut}>
+                    <IconButton variant="ghost" aria-label="Zoom out" onClick={zoomOut} disabled={!canZoomOut}>
                         <RxZoomOut />
                     </IconButton>
                 </Tooltip>
                 <Tooltip content="Zoom in">
-                    <IconButton aria-label="Zoom in" onClick={zoomIn} disabled={!canZoomIn}>
+                    <IconButton variant="ghost" aria-label="Zoom in" onClick={zoomIn} disabled={!canZoomIn}>
                         <RxZoomIn />
                     </IconButton>
                 </Tooltip>
-            </ButtonGroup>
+            </HStack>
         </Flex>
     );
 });

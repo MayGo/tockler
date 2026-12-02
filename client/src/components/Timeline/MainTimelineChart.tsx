@@ -63,6 +63,9 @@ const taskCorner = ({ datum, scale }: CallbackArgs) => {
 const RUN_GAP_MS = 2000;
 // Entries of one task closer than this on screen share a label.
 const TASK_RUN_GAP_PX = 6;
+// The room a label needs, as the bars measure it.
+const LABEL_CHARACTER_WIDTH = 6.9;
+const LABEL_SIDE_PADDING = 6;
 const MINUTE_MS = 60 * 1000;
 // A stretch without status shorter than this on screen is not marked.
 const UNRECORDED_MIN_PX = 8;
@@ -503,10 +506,18 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
         closeRun();
     };
     addRuns(drawnAppItems, RUN_GAP_MS);
-    // Entries of one task a few pixels apart share a label too, so "Tockler" is written once across both and
-    // not cut to nothing in each.
+    // A task bar with room for its name carries it. Entries of one task that are each too short for the name,
+    // and a few pixels apart, share one label, so "Tockler" is written once across both and not dropped from each.
     const rangeMs = rangeEnd.toMillis() - rangeStart.toMillis();
-    addRuns(logItems, Math.max(RUN_GAP_MS, plotWidth > 0 ? (rangeMs * TASK_RUN_GAP_PX) / plotWidth : 0));
+    const pixelsPerMs = rangeMs > 0 ? plotWidth / rangeMs : 0;
+    const isTooShortForName = (item: ITrackItem) => {
+        const shown = Math.min(item.endDate, rangeEnd.toMillis()) - Math.max(item.beginDate, rangeStart.toMillis());
+        return shown * pixelsPerMs < (item.app?.length ?? 0) * LABEL_CHARACTER_WIDTH + LABEL_SIDE_PADDING * 2;
+    };
+    addRuns(
+        logItems.filter(isTooShortForName),
+        Math.max(RUN_GAP_MS, pixelsPerMs > 0 ? TASK_RUN_GAP_PX / pixelsPerMs : 0),
+    );
 
     // Stretches of the past with no status at all: Tockler was not running, or the computer was off.
     const recordedUntil = Math.min(rangeEnd.toMillis(), Date.now());

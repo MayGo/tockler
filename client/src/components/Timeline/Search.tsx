@@ -94,12 +94,6 @@ export const Search = memo(() => {
         setLiveView(true);
     };
 
-    const selectYesterday = () => {
-        const beginDate = getDayBefore(DateTime.now().startOf('day'));
-        const endDate = getDayBefore(DateTime.now().endOf('day'));
-        loadTimerange([beginDate, endDate]);
-    };
-
     const goBackOneDay = () => {
         const beginDate = getDayBefore(timerange[0]);
         const endDate = getDayBefore(timerange[1]);
@@ -114,7 +108,6 @@ export const Search = memo(() => {
 
     const isOneDay = timerange[0].hasSame(timerange[1], 'day');
     const showsToday = isOneDay && timerange[0].hasSame(DateTime.now(), 'day');
-    const showsYesterday = isOneDay && timerange[0].hasSame(getDayBefore(DateTime.now()), 'day');
 
     return (
         <HStack gap={2} flexWrap="wrap" role="group" aria-label="Date">
@@ -137,18 +130,8 @@ export const Search = memo(() => {
                 </Tooltip>
             </HStack>
             <HStack gap={1.5}>
-                {/* In a narrow window the arrow beside the dates does the same. */}
-                {/* Like the range presets, the button for the day on show is drawn pressed. */}
-                <Button
-                    onClick={selectYesterday}
-                    variant={showsYesterday ? 'subtle' : 'outline'}
-                    aria-pressed={showsYesterday}
-                    // Always there in a wide window, so the row of controls is the same on every day.
-                    display={{ base: 'none', lg: 'inline-flex' }}
-                >
-                    Yesterday
-                </Button>
-                {/* Pressed already says "showing today"; a tooltip there would only cover the chart. */}
+                {/* The arrow beside the date goes back a day; "Today" is the one day worth a button of its own.
+                    Pressed already says "showing today"; a tooltip there would only cover the chart. */}
                 <Tooltip content="Go to today" disabled={showsToday} positioning={{ placement: 'bottom' }}>
                     <Button onClick={selectToday} variant={showsToday ? 'subtle' : 'outline'} aria-pressed={showsToday}>
                         Today
@@ -178,11 +161,17 @@ export const Search = memo(() => {
                     textStyle="xs"
                     color="fg.muted"
                     whiteSpace="nowrap"
-                    // Only where the row has room for it beside the filter field.
-                    display={{ base: 'none', xl: 'block' }}
+                    display={{ base: 'none', lg: 'block' }}
                     role="status"
                 >
-                    View paused at {(pausedAt ?? DateTime.now()).toFormat('HH:mm')}
+                    {/* The default window has room for the short form beside the filter field. */}
+                    <Box as="span" display={{ base: 'none', xl: 'inline' }}>
+                        View paused at{' '}
+                    </Box>
+                    <Box as="span" display={{ base: 'inline', xl: 'none' }}>
+                        Paused at{' '}
+                    </Box>
+                    {(pausedAt ?? DateTime.now()).toFormat('HH:mm')}
                 </Text>
             )}
         </HStack>

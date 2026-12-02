@@ -2,7 +2,14 @@ import { Box, Flex, Text } from '@chakra-ui/react';
 import { COLORS } from '../../constants';
 import { shortTime } from '../../time.util';
 
-export const ChartCircles = ({ width, innerWidth, onlineTimeMs, lastSessionMs, currentSession }) => {
+export const ChartCircles = ({
+    width,
+    innerWidth,
+    onlineTimeMs,
+    lastSessionMs,
+    currentSession,
+    sessionLengthMinutes,
+}) => {
     const mainTextColor = 'fg.muted';
 
     return (
@@ -78,14 +85,18 @@ export const ChartCircles = ({ width, innerWidth, onlineTimeMs, lastSessionMs, c
                 </Text>
                 <Flex alignItems="center" justifyContent="center" gap={1.5} textStyle="xs" color={mainTextColor} mt={1}>
                     <Box w="8px" h="8px" borderRadius="2px" bg="brand.solid" aria-hidden />
-                    This session{' '}
+                    This session
+                </Flex>
+                {/* Against the session length from Settings, as in the folded strip. */}
+                <Text textStyle="xs" color={mainTextColor}>
                     <Text as="span" color="brand.fg" fontWeight="medium">
                         {currentSession}
                     </Text>
-                </Flex>
+                    {sessionLengthMinutes > 0 ? ` of ${sessionLengthMinutes}m` : ''}
+                </Text>
                 {lastSessionMs ? (
                     <Text textStyle="xs" color={mainTextColor}>
-                        Last session {shortTime(lastSessionMs, { largest: 2, units: ['d', 'h', 'm', 's'] })}
+                        Last {shortTime(lastSessionMs, { largest: 2, units: ['d', 'h', 'm', 's'] })}
                     </Text>
                 ) : null}
             </Flex>

@@ -1,6 +1,6 @@
 import { memo } from 'react';
 
-import { Flex, Text } from '@chakra-ui/react';
+import { Box, Flex, Text } from '@chakra-ui/react';
 import { maxBy, minBy } from 'lodash';
 import { DateTime } from 'luxon';
 import { ITrackItem } from '../../@types/ITrackItem';
@@ -47,7 +47,22 @@ export const MetricTiles = memo(() => {
                 <Metric title="Online" value={clock(onlineTotal)} />
                 <Metric title="Tasks" value={clock(tasksTotal)} />
                 <Metric
-                    title={isOneDay ? 'Online hours' : 'First and last online'}
+                    // The same name as in Summary. A narrow window keeps the day's figures on the title's line
+                    // with the shorter form of it.
+                    title={
+                        isOneDay ? (
+                            <>
+                                <Box as="span" display={{ base: 'none', lg: 'inline' }}>
+                                    First and last online
+                                </Box>
+                                <Box as="span" display={{ base: 'inline', lg: 'none' }}>
+                                    First–last
+                                </Box>
+                            </>
+                        ) : (
+                            'First and last online'
+                        )
+                    }
                     value={
                         wakeItem && sleepItem
                             ? `${time(wakeItem.beginDate)}${isOneDay ? '–' : ' – '}${time(sleepItem.endDate)}`

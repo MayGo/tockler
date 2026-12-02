@@ -138,7 +138,14 @@ export const TrackItemTable = ({ type, resetButtonsRef }) => {
                 focusedItemId={type === TrackItemType.AppTrackItem ? focusedItemId : null}
                 extraColumns={editColumn}
                 itemKind={type === TrackItemType.LogTrackItem ? 'task' : 'app'}
-                totalLabels={{ listed: 'Time in the visible range', all: '' }}
+                // App time and task time are different sums over the same range: each footer says which it is.
+                totalLabels={{
+                    listed:
+                        type === TrackItemType.LogTrackItem
+                            ? 'Task time in the visible range'
+                            : 'App time in the visible range',
+                    all: '',
+                }}
                 countedDuration={(item) =>
                     Math.max(
                         0,

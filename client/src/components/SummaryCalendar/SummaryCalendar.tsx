@@ -43,9 +43,9 @@ const Row = ({ color, label, value }: { color: string; label: string; value: str
 const Figure = ({ label, value, detail, color }: { label: string; value: string; detail?: string; color?: string }) => (
     <Box minW={0}>
         <Flex as="dt" alignItems="center" gap={1.5} textStyle="xs" color="fg.muted" whiteSpace="nowrap">
-            {label}
-            {/* After the label, so every label starts at the same edge as its figure. */}
+            {/* Square, then label: the order of every other key in the app. */}
             {color && <Dot color={color} />}
+            {label}
         </Flex>
         <Flex as="dd" m={0} alignItems="baseline" gap={1.5} whiteSpace="nowrap">
             <Text as="span" textStyle="lg" fontWeight="semibold" fontVariantNumeric="tabular-nums">

@@ -72,7 +72,8 @@ export const TaskList = () => {
                     </Flex>
                 ))}
             </Box>
-            {data.length > 1 && (
+            {/* Also under a single task, so the card always ends the same way. */}
+            {data.length > 0 && (
                 <Flex justifyContent="space-between" mt={2} pt={2} borderTopWidth="1px" borderColor="border">
                     <Text color="fg.muted">Total</Text>
                     <Text fontWeight="medium" fontVariantNumeric="tabular-nums">

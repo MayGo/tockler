@@ -14,6 +14,8 @@ export interface BarTooltipContent {
     color?: string;
     /** The recorded app, when the bar is one: its icon is shown beside the name. */
     app?: string;
+    /** Where the bar stands on its chart's own axis, for a chart that marks the pointed-at column. */
+    at?: number;
 }
 
 interface Anchor {
@@ -158,11 +160,11 @@ const LABEL_PADDING = 6;
 const CHARACTER_WIDTH = 6.9;
 const APP_NAME_SHOWN = 8;
 const MIX_STRIP_HEIGHT = 5;
-// A task's name is cut short only while two letters of it and the ellipsis still fit: one letter does not tell
-// "Tockler" from "Travel". A shorter bar has its colour, its tooltip and the Tasks list.
-const TASK_NAME_SHOWN = 3;
-// An app block too short for its name shows the app's icon.
-const ICON_MIN_WIDTH = 24;
+// A task's name is cut short only while six letters of it and the ellipsis still fit: "Bi…" names nothing. A
+// shorter bar has its colour, its tooltip and the Tasks list.
+const TASK_NAME_SHOWN = 7;
+// An app block too short for its name shows the app's icon, down to a block the icon's tile just fits in.
+const ICON_MIN_WIDTH = 20;
 const ICON_TILE = 18;
 const ICON_SIZE = 14;
 

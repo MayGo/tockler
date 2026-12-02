@@ -51,7 +51,8 @@ export const onlineAxisTicks = (max: number): number[] => {
     const steps = [1, 2, 5, 10, 15, 30, 60].map((n) => n * unit);
     const step = steps.find((s) => max / s <= 5) ?? steps[steps.length - 1];
     const ticks: number[] = [];
-    for (let value = step; value <= max; value += step) {
+    // From the baseline, so the axis says where zero is.
+    for (let value = 0; value <= max; value += step) {
         ticks.push(value / max);
     }
     return ticks;

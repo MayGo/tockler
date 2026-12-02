@@ -355,11 +355,24 @@ export const ItemsTable = ({
                                       title={`${format(beginDate, DATE_TIME_DISPLAY_FORMAT)} – ${format(endDate, TIME_FORMAT)}`}
                                   >
                                       {day}
-                                      {/* An item inside one minute has one time, not the same one twice; the
-                                          tooltip and the Duration column have the seconds. */}
-                                      {format(beginDate, 'HH:mm') === format(endDate, 'HH:mm')
-                                          ? format(beginDate, 'HH:mm')
-                                          : `${format(beginDate, 'HH:mm')}–${format(endDate, 'HH:mm')}`}
+                                      {/* An item inside one minute would read as the same time twice: it gets both
+                                          ends to the second, on the row's two lines. */}
+                                      {format(beginDate, 'HH:mm') === format(endDate, 'HH:mm') ? (
+                                          // The two lines take the height of a title over an app name, so
+                                          // every row stays the same height.
+                                          <Box
+                                              as="span"
+                                              display="inline-block"
+                                              lineHeight="1.125rem"
+                                              verticalAlign="middle"
+                                          >
+                                              {format(beginDate, TIME_FORMAT)}–
+                                              <br />
+                                              {format(endDate, TIME_FORMAT)}
+                                          </Box>
+                                      ) : (
+                                          `${format(beginDate, 'HH:mm')}–${format(endDate, 'HH:mm')}`
+                                      )}
                                   </span>
                               );
                           },

@@ -25,13 +25,13 @@ describe('onlineAxisTicks', () => {
     const labels = (max: number) => onlineAxisTicks(max).map(formatToHours(max));
 
     it('puts ticks on round hours', () => {
-        expect(labels(9.8 * HOUR)).toEqual(['2h', '4h', '6h', '8h']);
-        expect(labels(3 * HOUR)).toEqual(['1h', '2h', '3h']);
+        expect(labels(9.8 * HOUR)).toEqual(['0h', '2h', '4h', '6h', '8h']);
+        expect(labels(3 * HOUR)).toEqual(['0h', '1h', '2h', '3h']);
     });
 
     it('puts ticks on round minutes for short days', () => {
-        expect(labels(11 * MINUTE)).toEqual(['5 m', '10 m']);
-        expect(labels(40 * MINUTE)).toEqual(['10 m', '20 m', '30 m', '40 m']);
+        expect(labels(11 * MINUTE)).toEqual(['0 m', '5 m', '10 m']);
+        expect(labels(40 * MINUTE)).toEqual(['0 m', '10 m', '20 m', '30 m', '40 m']);
     });
 
     it('has no ticks without data', () => {

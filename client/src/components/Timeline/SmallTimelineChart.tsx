@@ -236,7 +236,8 @@ export const SmallTimelineChart = memo(({ slim = false }: { slim?: boolean }) =>
                             stroke: chartTheme.isDark ? '#B6A4FF' : '#5536C0',
                             strokeWidth: 1.5,
                             fill: chartTheme.isDark ? '#B6A4FF' : '#6A47E6',
-                            fillOpacity: 0.14,
+                            // Folded to a track, the brush covers everything: a faint wash, not a second colour.
+                            fillOpacity: slim ? 0.05 : 0.14,
                         }}
                         handleComponent={<BrushHandle />}
                         handleWidth={BRUSH_HANDLE_HIT_WIDTH}

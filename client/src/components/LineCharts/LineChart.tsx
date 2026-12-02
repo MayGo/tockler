@@ -41,8 +41,39 @@ const ONLINE_EDGE = '#2F6A17';
 const onlineStyle = { data: { fill: COLORS.green, stroke: ONLINE_EDGE, strokeWidth: 1 } };
 const tasksStyle = { data: { fill: COLORS.tasks, stroke: COLORS.tasksEdge, strokeWidth: 1 } };
 
-// The bar under the pointer darkens, so it is clear which day the card is about.
-const HOVERED_BAR = { [`& .${HOVERABLE_BAR_CLASS}:hover`]: { filter: 'brightness(0.78)' } };
+// The bar under the pointer darkens, so it is clear which day the line above the chart is about.
+const HOVERED_BAR = { [`& .${HOVERABLE_BAR_CLASS}:hover`]: { filter: 'brightness(0.7)' } };
+
+interface DayBandProps {
+    /** Victory gives chart children the scale. */
+    scale?: any;
+    /** The pointed-at day on the time axis, or nothing while no bar is pointed at. */
+    at: number | undefined;
+    // Not `width` and `height`: Victory gives every chart child the chart's own under those names.
+    bandWidth: number;
+    plotHeight: number;
+}
+
+/** A band behind the pointed-at day, in both charts at once, so the eye finds the day the values belong to. */
+const DayBand = ({ scale, at, bandWidth, plotHeight }: DayBandProps) => {
+    const centre = at === undefined ? Number.NaN : Number(scale?.x?.(at));
+    if (!Number.isFinite(centre)) {
+        return null;
+    }
+    return (
+        <rect
+            x={centre - bandWidth / 2}
+            y={padding.top}
+            width={bandWidth}
+            height={Math.max(plotHeight, 0)}
+            rx={3}
+            fill="var(--chakra-colors-fg)"
+            fillOpacity={0.09}
+            pointerEvents="none"
+            aria-hidden
+        />
+    );
+};
 
 const SeriesKey = () => (
     <Flex as="ul" listStyleType="none" gap={4} textStyle="xs" color="fg.muted" aria-label="Key">
@@ -274,6 +305,7 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
     const plotWidth = Math.max(chartWidth - padding.left - padding.right, 0);
     const barWidth = Math.min(Math.max((plotWidth / daysInMonth) * 0.6, 3), 22);
     const tooltipFor = (d): BarTooltipContent => ({
+        at: getXAxisDay(d),
         title: convertDate(d.beginDate).toFormat('cccc, d MMMM'),
         lines: [
             { text: `Online ${formatDurationCompact(d.online)}`, color: COLORS.green },
@@ -282,10 +314,13 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
         ],
     });
     const spanReadoutFor = (d): BarTooltipContent => ({
+        at: getXAxisDay(d),
         title: convertDate(d.beginDate).toFormat('cccc, d MMMM'),
         lines: [`${formatTime(d.beginDate)} – ${formatTime(d.endDate)}`],
     });
     const groupBarWidth = Math.max(barWidth / 2, 2);
+    const pointedAt = hoveredDay?.at ?? hoveredSpan?.at;
+    const bandWidth = Math.max((plotWidth / daysInMonth) * 0.92, barWidth + 6);
     const tasksFor = (d) => logSummary[convertDate(d.beginDate).toFormat(DAY_MONTH_FORMAT)] ?? 0;
     const domainPadding: DomainPaddingPropType = { y: 0, x: [barWidth, barWidth] };
     const xDomain: DomainTuple = [selectedDate.startOf('month').toJSDate(), selectedDate.endOf('month').toJSDate()];
@@ -348,6 +383,11 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
                         dependentAxis
                     />
                     {dayAxis}
+                    <DayBand
+                        at={pointedAt}
+                        bandWidth={bandWidth}
+                        plotHeight={chartHeight - padding.top - padding.bottom}
+                    />
                     {targetFraction <= 1.05 && (
                         <VictoryLine
                             data={[
@@ -382,15 +422,7 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
             <Panel
                 title="First and last online"
                 description="Each bar runs from the first to the last time the computer was in use that day."
-                extra={
-                    hoveredSpan ? (
-                        <Readout content={hoveredSpan} />
-                    ) : (
-                        <Text textStyle="xs" color="fg.muted">
-                            Point at a bar for its times.
-                        </Text>
-                    )
-                }
+                extra={hoveredSpan ? <Readout content={hoveredSpan} /> : undefined}
             >
                 <VictoryChart
                     theme={chartTheme}
@@ -411,6 +443,11 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
                         dependentAxis
                     />
                     {dayAxis}
+                    <DayBand
+                        at={pointedAt}
+                        bandWidth={bandWidth}
+                        plotHeight={chartHeight - padding.top - padding.bottom}
+                    />
                     <VictoryBar
                         {...barProps}
                         dataComponent={

@@ -2,7 +2,7 @@ import { Flex, Text } from '@chakra-ui/react';
 import { ReactNode } from 'react';
 
 interface MetricProps {
-    title: string;
+    title: ReactNode;
     value: ReactNode;
     /** A second, quieter figure after the main one. */
     detail?: ReactNode;
