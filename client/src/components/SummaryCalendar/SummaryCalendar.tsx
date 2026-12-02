@@ -47,7 +47,8 @@ const Row = ({ color, label, value }: { color: string; label: string; value: str
 // and the figures stand three to a row.
 const MONTH_COLUMNS = {
     base: 'repeat(3, minmax(0, 1fr))',
-    lg: 'minmax(0, 0.65fr) minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.15fr) minmax(0, 1fr)',
+    lg: 'minmax(0, 0.65fr) minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.15fr) minmax(0, 1fr)', // From a laptop's width every figure has room in a column as wide as the others, as in the year view.
+    xl: 'repeat(6, minmax(0, 1fr))',
 };
 // A year has five figures.
 const YEAR_COLUMNS = {

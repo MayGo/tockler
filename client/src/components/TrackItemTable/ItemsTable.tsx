@@ -39,7 +39,6 @@ import { LuChevronsUpDown } from 'react-icons/lu';
 import { TriangleDownIcon, TriangleUpIcon } from '../ui/icons';
 import { ColorSwatch } from '../ColorSwatch';
 import { SelectionBar } from '../SelectionBar';
-import { SHORT_WINDOW } from '../../theme/theme.utils';
 
 declare module '@tanstack/react-table' {
     interface ColumnMeta<TFeatures extends TableFeatures, TData extends RowData, TValue> {
@@ -123,9 +122,9 @@ const SMALLEST_PAGE = 10;
 const SORT_LABELS = { asc: 'ascending', desc: 'descending' } as const;
 
 // The heading row has one height, with the column names in it or with the bar for ticked rows, so the rows
-// under it stay where they are when a box is ticked. The height is set here and the padding taken away; a sort
-// button and the bar's buttons are both 24px high and fit either height.
-const HEADING_CELL = { h: '9', py: '0', verticalAlign: 'middle', css: { [SHORT_WINDOW]: { height: '2rem' } } };
+// under it stay where they are when a box is ticked. The height is set here and the padding taken away: the row
+// has room for the bar's buttons, which are the size of every other button.
+const HEADING_CELL = { h: '10', py: '0', verticalAlign: 'middle' };
 
 const SortButton = chakra('button', {
     base: {
@@ -698,7 +697,6 @@ export const ItemsTable = ({
                                         <SelectionBar
                                             label="Actions for the selected rows"
                                             counted={String(selectedRows.length)}
-                                            size="xs"
                                             onClear={() => setRowSelection({})}
                                         >
                                             {renderSelectionActions?.(selectedRows.map((row) => row.original))}

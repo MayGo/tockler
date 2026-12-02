@@ -64,13 +64,14 @@ export const MetricTiles = memo(() => {
             }}
         >
             {/* The cards below say "Visible range"; these figures say what they cover in the same way. Under
-                the `xl` width the line has no room for the words, and they are read out only. */}
+                the default window's width the line has no room for the words, and they are read out only. */}
             <Text
                 fontWeight="medium"
                 color="fg.muted"
                 whiteSpace="nowrap"
                 id="day-totals-label"
-                css={{ '@media (max-width: 79.99em)': VISUALLY_HIDDEN }}
+                // Several days have longer figures: the words would push one of them onto a third line.
+                css={{ [`@media (max-width: ${isOneDay ? 1079 : 1279}px)`]: VISUALLY_HIDDEN }}
             >
                 {isOneDay ? 'Whole day' : 'Whole range'}:
             </Text>

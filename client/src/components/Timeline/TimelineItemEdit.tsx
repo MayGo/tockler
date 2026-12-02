@@ -306,24 +306,31 @@ export const TimelineItemEdit = memo(() => {
     // One width with and without seconds, so the fields sit in the same place in both forms.
     const timeWidth = '8rem';
 
+    const colourControls = (
+        <HStack flexWrap="wrap">
+            <ColorPicker
+                color={trackItem.color}
+                onChange={changeColorHandler}
+                label={readOnly ? `Colour of ${trackItem.app}` : 'Colour'}
+            />
+            {colorChanged && (
+                <NativeSelect
+                    value={colorScope}
+                    onChange={changeColorScopeHandler}
+                    aria-label="Apply the new colour to"
+                    w="15rem"
+                >
+                    <option value="ONLY_THIS">Apply to this item only</option>
+                    <option value="NEW_ITEMS">Apply to this and future items</option>
+                    <option value="ALL_ITEMS">Apply to all items of “{trackItem.app}”</option>
+                </NativeSelect>
+            )}
+        </HStack>
+    );
     const colourField = (
         <Field.Root w="auto">
-            <Field.Label>{readOnly ? `Colour of ${trackItem.app}` : 'Colour'}</Field.Label>
-            <HStack flexWrap="wrap">
-                <ColorPicker color={trackItem.color} onChange={changeColorHandler} />
-                {colorChanged && (
-                    <NativeSelect
-                        value={colorScope}
-                        onChange={changeColorScopeHandler}
-                        aria-label="Apply the new colour to"
-                        w="15rem"
-                    >
-                        <option value="ONLY_THIS">Apply to this item only</option>
-                        <option value="NEW_ITEMS">Apply to this and future items</option>
-                        <option value="ALL_ITEMS">Apply to all items of “{trackItem.app}”</option>
-                    </NativeSelect>
-                )}
-            </HStack>
+            <Field.Label>Colour</Field.Label>
+            {colourControls}
         </Field.Root>
     );
 
@@ -345,28 +352,32 @@ export const TimelineItemEdit = memo(() => {
                 </IconButton>
             </Flex>
             {readOnly ? (
-                <Flex gap={6} flexWrap="wrap" alignItems="flex-start">
-                    <Box
-                        as="dl"
-                        display="grid"
-                        gridTemplateColumns="max-content minmax(0, 1fr)"
-                        columnGap={4}
-                        rowGap={1.5}
-                        m={0}
-                        flex="1 1 20rem"
-                    >
-                        <ReadOnlyRow label={typeLabel} value={trackItem.app} />
-                        {trackItem.title && trackItem.title !== trackItem.app && (
-                            <ReadOnlyRow label="Window title" value={trackItem.title} />
-                        )}
-                        {trackItem.url && <ReadOnlyRow label="URL" value={trackItem.url} />}
-                        <ReadOnlyRow
-                            label="Time"
-                            value={`${formatTime(trackItem.beginDate, TIME_FORMAT)}–${formatTime(trackItem.endDate, TIME_FORMAT)} (${durationText})`}
-                        />
+                <Box
+                    as="dl"
+                    display="grid"
+                    gridTemplateColumns="max-content minmax(0, 1fr)"
+                    alignItems="center"
+                    columnGap={4}
+                    rowGap={1.5}
+                    m={0}
+                >
+                    <ReadOnlyRow label={typeLabel} value={trackItem.app} />
+                    {trackItem.title && trackItem.title !== trackItem.app && (
+                        <ReadOnlyRow label="Window title" value={trackItem.title} />
+                    )}
+                    {trackItem.url && <ReadOnlyRow label="URL" value={trackItem.url} />}
+                    <ReadOnlyRow
+                        label="Time"
+                        value={`${formatTime(trackItem.beginDate, TIME_FORMAT)}–${formatTime(trackItem.endDate, TIME_FORMAT)} (${durationText})`}
+                    />
+                    {/* The one thing that can be changed is a row of the same list, under the others. */}
+                    <Text as="dt" color="fg.muted">
+                        Colour
+                    </Text>
+                    <Box as="dd" m={0}>
+                        {colourControls}
                     </Box>
-                    {colourField}
-                </Flex>
+                </Box>
             ) : (
                 <>
                     <Flex gap={3} flexWrap="wrap" alignItems="flex-start">
@@ -442,6 +453,11 @@ export const TimelineItemEdit = memo(() => {
             <Flex gap={2} mt={4} alignItems="center">
                 {!isCreating && <TimelineItemEditDeleteButton deleteItem={deleteTimelineItem} />}
                 <Box flex={1} />
+                {readOnly && !colorChanged && (
+                    <Text color="fg.muted" textStyle="xs">
+                        Choose another colour to save it.
+                    </Text>
+                )}
                 <Button variant="outline" onClick={closeEdit}>
                     Cancel
                 </Button>

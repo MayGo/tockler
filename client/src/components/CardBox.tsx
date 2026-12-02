@@ -13,7 +13,7 @@ interface CardBoxProps extends Omit<BoxProps, 'title'> {
     dense?: boolean;
     /** The body takes the height the card has left, so a short message can sit in the middle of it. */
     fillBody?: boolean;
-    /** The subtitle goes under the title, for a card too narrow to hold both beside its controls. */
+    /** The subtitle gets a line of its own under the title and its controls, for a narrow card. */
     stackedTitle?: boolean;
 }
 
@@ -43,10 +43,7 @@ export const CardBox = ({
         {...rest}
     >
         {title && (
-            <Flex
-                justifyContent="space-between"
-                alignItems="center"
-                gap={3}
+            <Box
                 px={p}
                 pt={divider ? 3 : p}
                 pb={divider ? 3 : 0}
@@ -54,23 +51,26 @@ export const CardBox = ({
                 borderColor="border"
                 minH={divider ? 12 : undefined}
             >
-                <Flex
-                    alignItems={stackedTitle ? 'flex-start' : 'baseline'}
-                    direction={stackedTitle ? 'column' : 'row'}
-                    gap={stackedTitle ? 0 : 2}
-                    minW={0}
-                >
-                    <Heading as="h2" size="md">
-                        {title}
-                    </Heading>
-                    {subtitle && (
-                        <Text textStyle="xs" color="fg.muted" whiteSpace="nowrap">
-                            {subtitle}
-                        </Text>
-                    )}
+                <Flex justifyContent="space-between" alignItems="center" gap={3}>
+                    <Flex alignItems="baseline" gap={2} minW={0}>
+                        <Heading as="h2" size="md">
+                            {title}
+                        </Heading>
+                        {subtitle && !stackedTitle && (
+                            <Text textStyle="xs" color="fg.muted" whiteSpace="nowrap">
+                                {subtitle}
+                            </Text>
+                        )}
+                    </Flex>
+                    {extra}
                 </Flex>
-                {extra}
-            </Flex>
+                {/* On a line of its own it has the card's whole width, whatever stands beside the title. */}
+                {subtitle && stackedTitle && (
+                    <Text textStyle="xs" color="fg.muted" mt={1}>
+                        {subtitle}
+                    </Text>
+                )}
+            </Box>
         )}
         <Box
             p={p}

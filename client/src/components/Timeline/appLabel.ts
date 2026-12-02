@@ -10,7 +10,7 @@ export const ICON_GAP = 5;
 /** From this width a bar may carry its app's name beside the icon. */
 const NAME_MIN_WIDTH = 48;
 /** Under this width a bar carries nothing: there is no room for the tile with air around it. */
-const ICON_MIN_WIDTH = 20;
+const ICON_MIN_WIDTH = 24;
 
 export const textWidth = (text: string) => text.length * CHARACTER_WIDTH;
 

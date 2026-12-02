@@ -245,9 +245,20 @@ export interface AppBlock extends ITrackItem {
 export const isAppBlock = (item: Partial<AppBlock> | null | undefined): item is AppBlock =>
     !!item && Array.isArray(item.blockItems);
 
-/** A block that stands for items of more than one app. The lane draws it paler than a stretch of one app. */
-export const isMixedBlock = (item: Partial<AppBlock> | null | undefined): boolean =>
-    isAppBlock(item) && item.blockShares.length > 1;
+/** From this share of a block's time, the block is its main app's: drawn solid, with that app's name. */
+const LEADING_SHARE = 0.7;
+
+/**
+ * A block of several apps in which none has most of the time. The lane draws it paler than a stretch of one app,
+ * with the icon of the app that has the most.
+ */
+export const isMixedBlock = (item: Partial<AppBlock> | null | undefined): boolean => {
+    if (!isAppBlock(item) || item.blockShares.length < 2) {
+        return false;
+    }
+    const total = item.blockShares.reduce((sum, share) => sum + share.ms, 0);
+    return total <= 0 || (item.blockShares[0]?.ms ?? 0) / total < LEADING_SHARE;
+};
 
 // Block lengths to choose from, in minutes.
 const BLOCK_STEPS_MIN = [1, 2, 5, 10, 15, 30, 60, 120, 180, 360];

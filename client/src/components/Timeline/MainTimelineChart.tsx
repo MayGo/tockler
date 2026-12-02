@@ -367,8 +367,9 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
     };
 
     // Status bars are too thin to carry text; their colours are explained under the chart. A stretch of one app
-    // carries that app's icon and name. A pale block of several apps carries neither: one name would be wrong.
-    const getBarLabel = (d) => (d.taskName === TrackItemType.StatusTrackItem || isMixedBlock(d) ? undefined : d.app);
+    // carries that app's icon and name. A pale block of several apps carries the icon of the app with the most
+    // time in it, and no name: one name would be wrong.
+    const getBarLabel = (d) => (d.taskName === TrackItemType.StatusTrackItem ? undefined : d.app);
 
     const getAriaLabel = (d) => {
         if (isAppBlock(d)) {
@@ -377,7 +378,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
             const clock = (ms: number) => convertDate(ms).toFormat(TIME_FORMAT);
             const first = Math.min(...d.blockItems.map((item: ITrackItem) => item.beginDate));
             const last = Math.max(...d.blockItems.map((item: ITrackItem) => item.endDate));
-            const name = isMixedBlock(d) ? `several apps, mostly ${d.app}` : d.app;
+            const name = d.blockShares.length > 1 ? `several apps, mostly ${d.app}` : d.app;
             return `App: ${name}, ${d.blockItems.length} items, ${clock(first)} to ${clock(last)}. Enter lists them.`;
         }
         const lane = ITEM_TYPES[d.taskName] ?? 'Item';
@@ -598,6 +599,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                             getLabelInset={(d) => (isSelectedTask(d) && clippedNotes.start ? CLIPPED_MARK_ROOM : 0)}
                             getAriaLabel={getAriaLabel}
                             isDimmed={(d) => !!keyword && !matchesTitleKeyword(d, keyword)}
+                            isIconOnly={isMixedBlock}
                             // Victory hands the bars copies of the items, so compare by identity fields.
                             isTabStop={(d) => d.id === tabStop?.id && d.taskName === tabStop?.taskName}
                             onHoverChange={onHoverChange}
@@ -626,6 +628,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                             getLabelInset={(d) => (isSelectedTask(d) && clippedNotes.start ? CLIPPED_MARK_ROOM : 0)}
                             getAriaLabel={getAriaLabel}
                             isDimmed={(d) => !!keyword && !matchesTitleKeyword(d, keyword)}
+                            isIconOnly={isMixedBlock}
                             // Victory hands the bars copies of the items, so compare by identity fields.
                             isTabStop={(d) => d.id === tabStop?.id && d.taskName === tabStop?.taskName}
                             onHoverChange={onHoverChange}

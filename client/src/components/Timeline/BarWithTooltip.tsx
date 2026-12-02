@@ -167,6 +167,8 @@ interface PropsI {
     getLabelInset?: (datum: any) => number;
     /** Read by screen readers when the bar has keyboard focus. Bars without it are not focusable. */
     getAriaLabel?: (datum: any) => string;
+    /** A bar that shows its app's icon and never the name: a block of several apps, which one name would misdescribe. */
+    isIconOnly?: (datum: any) => boolean;
     /** Bars greyed out by a search; their labels take the page's text colour. */
     isDimmed?: (datum: any) => boolean;
     /** The bar Tab lands on; the arrow keys reach the others. */
@@ -230,6 +232,7 @@ export const BarWithTooltip = ({
     getAriaLabel,
     isTabStop: isTabStopFn,
     isDimmed,
+    isIconOnly,
     draws,
     x = 0,
     y = 0,
@@ -373,7 +376,8 @@ export const BarWithTooltip = ({
             // One rule for every bar of the App lane, at any zoom: icon and whole name, the icon alone, or only
             // the bar's colour. A bar faded by the title filter keeps what it carried, fainter: nothing moves
             // when a filter is typed.
-            const shows = appLabelFor({ width, name: lastCandidate, hasIcon: !!appIcon });
+            const fits = appLabelFor({ width, name: lastCandidate, hasIcon: !!appIcon });
+            const shows = !isIconOnly?.(datum) ? fits : fits === 'icon-and-name' || fits === 'icon' ? 'icon' : 'none';
             const tileLeft = iconTileLeft(left, width);
             const icon =
                 appIcon && (shows === 'icon' || shows === 'icon-and-name') ? (

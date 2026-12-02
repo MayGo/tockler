@@ -2,7 +2,7 @@ import { Box, Button, Flex, Grid, Text, VStack } from '@chakra-ui/react';
 import { useMediaQuery } from '@uidotdev/usehooks';
 import { LuArrowLeft } from 'react-icons/lu';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { CardBox } from '../components/CardBox';
 import { DaySummary } from '../components/DaySummary';
 import { MetricTiles } from '../components/PieCharts/MetricTiles';
@@ -17,7 +17,7 @@ import {
 } from '../components/Timeline/Timeline';
 import { TitleSearch } from '../components/Timeline/TitleSearch';
 import { VisibleRange } from '../components/Timeline/VisibleRange';
-import { TrackItemTabs } from '../components/TrackItemTable/TrackItemTabs';
+import { ItemsTab, TrackItemTabs } from '../components/TrackItemTable/TrackItemTabs';
 import { useInterval } from '../hooks/intervalHook';
 import { FromSearchState, RestoreSearchState } from '../components/SearchResults/searchReturn';
 import { useStoreActions, useStoreState } from '../store/easyPeasy';
@@ -55,6 +55,7 @@ export function TimelinePage() {
     const isEmptyDay = useIsEmptyDay();
     const hasOneLineControls = useMediaQuery(ONE_LINE_CONTROLS_QUERY);
     const isSideBySide = useMediaQuery(SIDE_BY_SIDE_QUERY);
+    const [itemsTab, setItemsTab] = useState<ItemsTab>('apps');
 
     const timerange = useStoreState((state) => state.timerange);
     const isOneDay = timerange[0].hasSame(timerange[1], 'day');
@@ -115,7 +116,9 @@ export function TimelinePage() {
                 )}
                 {/* What the page is about comes first: the day, then its totals. */}
                 <Flex
-                    alignItems="center"
+                    // Over several days the figures wrap under the title; the filter and New task stay on the
+                    // title's line.
+                    alignItems={isOneDay ? 'center' : 'flex-start'}
                     justifyContent="space-between"
                     gap={4}
                     mb={3}
@@ -126,7 +129,7 @@ export function TimelinePage() {
                         <Text as="h2" textStyle="lg" fontWeight="semibold" whiteSpace="nowrap">
                             {dayTitle}
                             {/* The year is in the date fields below; a narrow window keeps the totals on this line. */}
-                            <Box as="span" display={{ base: 'none', lg: 'inline' }}>
+                            <Box as="span" display={{ base: 'none', xl: 'inline' }}>
                                 {' '}
                                 {timerange[1].toFormat('yyyy')}
                             </Box>
@@ -202,10 +205,10 @@ export function TimelinePage() {
                         maxH={isSideBySide ? `calc(100vh - ${HEADER_HEIGHT} - var(--chakra-spacing-6))` : undefined}
                         overflowY={isSideBySide ? 'auto' : undefined}
                     >
-                        <DaySummary rail={isSideBySide} />
+                        <DaySummary rail={isSideBySide} hideTasks={itemsTab === 'logs'} />
                     </Box>
                     <CardBox p={0} order={isSideBySide ? 1 : 2} minW={0}>
-                        <TrackItemTabs />
+                        <TrackItemTabs tab={itemsTab} onTabChange={setItemsTab} />
                     </CardBox>
                 </Grid>
             )}

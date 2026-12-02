@@ -1,5 +1,6 @@
 import { Box, Button, Popover } from '@chakra-ui/react';
 import { useColorMode } from '../ui/color-mode';
+import { colorName } from '../../color.util';
 import { useEffect } from 'react';
 import { LuChevronDown } from 'react-icons/lu';
 import { ColorPicker as ReactPicker, ColorService, useColor } from 'react-color-palette';
@@ -67,7 +68,7 @@ export const ColorPicker = ({ color = defaultColor, onChange, label = 'Colour' }
                         unstyled
                         css={swatchButtonStyle}
                         title={label}
-                        aria-label={`${label}: ${pickerColor.hex}. Choose another`}
+                        aria-label={`${label}: ${colorName(pickerColor.hex)}. Choose another`}
                     >
                         <Box
                             width="24px"

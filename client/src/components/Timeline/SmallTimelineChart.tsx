@@ -272,7 +272,9 @@ export const SmallTimelineChart = memo(({ slim = false }: SmallTimelineChartProp
             >
                 <VictoryAxis
                     dependentAxis
-                    tickCount={axisTickCount(width, axisLabelWidth(timerange))}
+                    // A label every three hours for one day, at any width: this strip is the overview, and the
+                    // chart under it has the axis to read times from.
+                    tickCount={Math.min(axisTickCount(width, axisLabelWidth(timerange)), isSingleDay ? 8 : 24)}
                     // The overview always covers the loaded days, whatever the zoom of the chart above.
                     tickFormat={(timestamp: number) =>
                         // Midnight at the end of a single day is that day's 24:00, not the next day's 00:00.

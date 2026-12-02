@@ -7,13 +7,31 @@ import { HEADER_HEIGHT } from '../Header/Header';
 import { TrackItemTable } from './TrackItemTable';
 import { SHORT_WINDOW } from '../../theme/theme.utils';
 
-export const TrackItemTabs = () => {
+export type ItemsTab = 'apps' | 'logs';
+
+const isItemsTab = (value: string): value is ItemsTab => value === 'apps' || value === 'logs';
+
+interface TrackItemTabsProps {
+    tab: ItemsTab;
+    onTabChange: (tab: ItemsTab) => void;
+}
+
+export const TrackItemTabs = ({ tab, onTabChange }: TrackItemTabsProps) => {
     const resetButtonsRef = useRef(null);
     const visibleTimerange = useStoreState((state) => state.visibleTimerange);
     const timerange = useStoreState((state) => state.timerange);
 
     return (
-        <Tabs.Root defaultValue="apps" lazyMount unmountOnExit>
+        <Tabs.Root
+            value={tab}
+            onValueChange={({ value }) => {
+                if (isItemsTab(value)) {
+                    onTabChange(value);
+                }
+            }}
+            lazyMount
+            unmountOnExit
+        >
             <Flex
                 alignItems="center"
                 gap={3}

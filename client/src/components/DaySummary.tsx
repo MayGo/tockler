@@ -29,13 +29,15 @@ interface DaySummaryProps {
      * both. They are always open there: the column costs the list no rows.
      */
     rail?: boolean;
+    /** In the column, the Tasks card is left out while the list beside it shows the same tasks. */
+    hideTasks?: boolean;
 }
 
 /**
  * App usage and tasks for the day. In a short window they start as one line, so the list of items below is on the
  * first screen; the choice to expand or collapse is remembered.
  */
-export const DaySummary = ({ rail = false }: DaySummaryProps) => {
+export const DaySummary = ({ rail = false, hideTasks = false }: DaySummaryProps) => {
     const [isShortWindow] = useMediaQuery([SHORT_WINDOW_QUERY]);
     const [choice, setChoice] = useState<boolean | null>(readChoice);
     const expanded = choice ?? !isShortWindow;
@@ -76,13 +78,15 @@ export const DaySummary = ({ rail = false }: DaySummaryProps) => {
         return (
             <VStack gap={3} alignItems="stretch">
                 <AppUsageChart rail />
-                <CardBox
-                    title="Tasks"
-                    subtitle={keyword ? 'Visible range, matching titles' : 'Visible range'}
-                    stackedTitle
-                >
-                    <TaskList />
-                </CardBox>
+                {!hideTasks && (
+                    <CardBox
+                        title="Tasks"
+                        subtitle={keyword ? 'Visible range, matching titles' : 'Visible range'}
+                        stackedTitle
+                    >
+                        <TaskList />
+                    </CardBox>
+                )}
             </VStack>
         );
     }

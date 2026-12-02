@@ -90,3 +90,55 @@ export const visibleOnDark = (color: string): string => {
 
 /** An item's colour as drawn on the current theme. */
 export const themedColor = (color: string, isDark: boolean): string => (isDark ? visibleOnDark(color) : color);
+
+// Where each named hue ends, in degrees round the colour wheel.
+const HUE_NAMES: [number, string][] = [
+    [15, 'red'],
+    [40, 'orange'],
+    [50, 'amber'],
+    [65, 'yellow'],
+    [90, 'lime'],
+    [160, 'green'],
+    [195, 'teal'],
+    [250, 'blue'],
+    [290, 'purple'],
+    [330, 'magenta'],
+    [345, 'pink'],
+    [360, 'red'],
+];
+
+/**
+ * A plain name for a "#rrggbb" colour, such as "magenta" or "light blue", for people who hear the page: a hex
+ * code tells them nothing. A colour in another notation is returned as it is.
+ */
+export const colorName = (color: string | null | undefined): string => {
+    const rgb = parseHex(color ?? undefined);
+    if (!rgb) {
+        return color ?? '';
+    }
+    const [red, green, blue] = rgb.map((value) => value / 255);
+    const max = Math.max(red ?? 0, green ?? 0, blue ?? 0);
+    const min = Math.min(red ?? 0, green ?? 0, blue ?? 0);
+    const lightness = (max + min) / 2;
+    const spread = max - min;
+    const saturation = spread === 0 ? 0 : spread / (1 - Math.abs(2 * lightness - 1));
+    if (saturation < 0.12) {
+        return lightness < 0.15 ? 'black' : lightness > 0.92 ? 'white' : 'grey';
+    }
+    const sixth =
+        max === red
+            ? (((green ?? 0) - (blue ?? 0)) / spread) % 6
+            : max === green
+              ? ((blue ?? 0) - (red ?? 0)) / spread + 2
+              : ((red ?? 0) - (green ?? 0)) / spread + 4;
+    const hue = (sixth * 60 + 360) % 360;
+    // Dark orange is brown, and a light red is pink: the hue alone would misname both.
+    if (hue >= 15 && hue < 45 && lightness < 0.48) {
+        return 'brown';
+    }
+    if ((hue >= 330 || hue < 15) && lightness > 0.6) {
+        return lightness > 0.75 ? 'light pink' : 'pink';
+    }
+    const name = HUE_NAMES.find(([end]) => hue < end)?.[1] ?? 'red';
+    return lightness > 0.75 ? `light ${name}` : lightness < 0.28 ? `dark ${name}` : name;
+};

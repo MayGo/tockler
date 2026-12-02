@@ -1,3 +1,4 @@
+import { colorName } from '../../color.util';
 import { Button, Field, HStack, Input, Table, Text, VisuallyHidden } from '@chakra-ui/react';
 import { useEffect, useRef, useState } from 'react';
 import { LuPencil } from 'react-icons/lu';
@@ -150,7 +151,9 @@ export const CategoryForm = () => {
                                                         color={cat.color}
                                                         aria-hidden={undefined}
                                                         role="img"
-                                                        aria-label={cat.color ? `Colour ${cat.color}` : 'No colour'}
+                                                        aria-label={
+                                                            cat.color ? `Colour: ${colorName(cat.color)}` : 'No colour'
+                                                        }
                                                     />
                                                     <Text>{cat.name}</Text>
                                                     {/* After the name, where the row has room to spare. */}

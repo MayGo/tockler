@@ -5,13 +5,13 @@ describe('appLabelFor', () => {
     const withIcon = (width: number, name = 'Slack') => appLabelFor({ width, name, hasIcon: true });
     const withoutIcon = (width: number, name = 'Slack') => appLabelFor({ width, name, hasIcon: false });
 
-    it('shows nothing under 20 pixels', () => {
-        expect(withIcon(19.9)).toBe('none');
-        expect(withoutIcon(19.9, 'X')).toBe('none');
+    it('shows nothing under 24 pixels', () => {
+        expect(withIcon(23.9)).toBe('none');
+        expect(withoutIcon(23.9, 'X')).toBe('none');
     });
 
-    it('shows the icon alone from 20 pixels to under 48', () => {
-        expect(withIcon(20)).toBe('icon');
+    it('shows the icon alone from 24 pixels to under 48', () => {
+        expect(withIcon(24)).toBe('icon');
         expect(withIcon(47.9, 'X')).toBe('icon');
     });
 

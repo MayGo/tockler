@@ -52,8 +52,6 @@ export const DeleteItemsButton = ({ items, onDeleted }: DeleteItemsButtonProps) 
 
     return (
         <ConfirmDeleteButton
-            // As high as a sort button, so the heading row keeps its height.
-            size="xs"
             title={`Delete ${pluralizeItems(items.length)}?`}
             description={<DeleteSummary items={items} />}
             onConfirm={() => void deleteItems()}

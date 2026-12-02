@@ -81,7 +81,7 @@ const useStatusKey = () => {
 };
 
 const MIXED_HELP =
-    'A pale block stands for short items of several apps. Its colour is the app with the most time in it. Open a block to list its items, or zoom in.';
+    'A pale block stands for short items of several apps, none with most of the time. Its colour and icon are those of the app with the most. Open a block to list its items, or zoom in.';
 
 /** What the Status lane's three looks mean and, while the App lane is grouped, what a block is. */
 export const StatusKey = () => {
@@ -116,9 +116,18 @@ export const StatusKey = () => {
                             {/* Solid beside pale, in the page's own grey: no app has this colour. */}
                             <Flex aria-hidden flexShrink={0} borderRadius="2px" overflow="hidden">
                                 <Box w="7px" h="10px" bg="fg.muted" />
-                                <Box w="9px" h="10px" bg="fg.muted" opacity={MIXED_BLOCK_OPACITY} />
+                                <Box
+                                    w="9px"
+                                    h="10px"
+                                    borderWidth="1px"
+                                    borderColor="fg.muted"
+                                    borderLeftWidth={0}
+                                    css={{
+                                        background: `color-mix(in srgb, var(--chakra-colors-fg-muted) ${MIXED_BLOCK_OPACITY * 100}%, transparent)`,
+                                    }}
+                                />
                             </Flex>
-                            Pale: several apps
+                            Pale: a mix of apps
                             <LuInfo aria-hidden />
                         </chakra.button>
                     </Tooltip>
