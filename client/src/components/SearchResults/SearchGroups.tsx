@@ -107,7 +107,7 @@ export const SearchGroups = ({
                                 Items
                             </Table.ColumnHeader>
                             <Table.ColumnHeader w="10rem" display={WIDE_ONLY}>
-                                Last
+                                Last seen
                             </Table.ColumnHeader>
                             {/* The groups come longest first; the mark says so, as in the list of items. */}
                             <Table.ColumnHeader w="7rem" textAlign="right" aria-sort="descending">
@@ -123,7 +123,7 @@ export const SearchGroups = ({
                                 Share
                             </Table.ColumnHeader>
                             {/* Not "Items" again: that heads the count. */}
-                            <Table.ColumnHeader w={{ base: '3.5rem', xl: '7.5rem' }}>View</Table.ColumnHeader>
+                            <Table.ColumnHeader w={{ base: '3.5rem', lg: '8rem' }}>View</Table.ColumnHeader>
                         </Table.Row>
                     </Table.Header>
                     <Table.Body>
@@ -237,7 +237,10 @@ export const SearchGroups = ({
                                                 size="xs"
                                                 h={7}
                                                 minW={7}
-                                                px={{ base: 0, xl: 2 }}
+                                                px={{ base: 0, lg: 2 }}
+                                                // The size of the row's own text: smaller, it was the smallest
+                                                // words on the page.
+                                                textStyle="sm"
                                                 // A short window has 32px rows; the button shrinks with them.
                                                 // Quiet in a column of twenty; full ink on the row being pointed at and on focus.
                                                 color="fg.muted"
@@ -251,7 +254,7 @@ export const SearchGroups = ({
                                                 onClick={() => onOpenGroup(group)}
                                             >
                                                 <LuList />
-                                                <Box as="span" display={{ base: 'none', xl: 'inline' }}>
+                                                <Box as="span" display={{ base: 'none', lg: 'inline' }}>
                                                     Show items
                                                 </Box>
                                             </Button>

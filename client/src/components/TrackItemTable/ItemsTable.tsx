@@ -632,7 +632,8 @@ export const ItemsTable = ({
                                                             {sorted === 'desc' && (
                                                                 <TriangleDownIcon boxSize={2.5} aria-hidden />
                                                             )}
-                                                            {!sorted && <SortHint />}
+                                                            {/* Not in the narrow table's shared heading, where two of them crowd "Title · App". */}
+                                                            {!sorted && !isCompact && <SortHint />}
                                                         </SortButton>
                                                     )}
                                                     {sharesNameColumn && (
@@ -655,7 +656,6 @@ export const ItemsTable = ({
                                                             {nameSorted === 'desc' && (
                                                                 <TriangleDownIcon boxSize={2.5} aria-hidden />
                                                             )}
-                                                            {!nameSorted && <SortHint />}
                                                         </SortButton>
                                                     )}
                                                 </Table.ColumnHeader>
