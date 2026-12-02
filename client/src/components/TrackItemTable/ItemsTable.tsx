@@ -35,7 +35,7 @@ import { useMeasure } from '@uidotdev/usehooks';
 import { format, isSameDay } from 'date-fns';
 import { ITrackItem } from '../../@types/ITrackItem';
 import { TIME_FORMAT } from '../../constants';
-import { LuChevronsUpDown, LuScissors } from 'react-icons/lu';
+import { LuChevronsUpDown } from 'react-icons/lu';
 import { TriangleDownIcon, TriangleUpIcon } from '../ui/icons';
 import { ColorSwatch } from '../ColorSwatch';
 
@@ -105,7 +105,7 @@ const COMPACT_BELOW = { oneDay: 780, manyDays: 900 };
 // The width of "22 Oct, 17:04:53" at the table's text size, with the cell's padding.
 const MANY_DAYS_BEGIN_WIDTH = 140;
 // The Duration column: room for "23h 59m 59s", or for the longer heading over figures cut by the visible range.
-const DURATION_WIDTH = { whole: 124, inRange: 156 };
+const DURATION_WIDTH = { whole: 124, inRange: 172, inRangeNarrow: 156 };
 
 // Title and URL share the width the other columns leave over. Past these widths in pixels every column grows in
 // step, so a wide table keeps its proportions and the row's action stays at the right edge.
@@ -190,6 +190,11 @@ export const ItemsTable = ({
     const isRangeNarrowed = !!listedRange?.isNarrowed;
 
     const columns = useMemo<ColumnDef<TrackItemTableFeatures, ITrackItem>[]>(() => {
+        const durationWidth = !isRangeNarrowed
+            ? DURATION_WIDTH.whole
+            : isCompact
+              ? DURATION_WIDTH.inRangeNarrow
+              : DURATION_WIDTH.inRange;
         const all: ColumnDef<TrackItemTableFeatures, ITrackItem>[] = [
             {
                 id: 'selection',
@@ -320,16 +325,22 @@ export const ItemsTable = ({
                         return full;
                     }
                     // An item that runs past the listed range shows the part inside it, like the totals above
-                    // the table. The scissors mark the figure as a part; the tooltip and the cell's name give
-                    // the range and the item's full length. One line, so every row keeps its height.
+                    // the table, and then its full length in the quiet colour: "11m 24s of 22m 32s". A mark in
+                    // place of the second figure left sighted readers nothing to read; the tooltip and the
+                    // cell's name still give the range.
                     const inRange = formatDurationInternal(counted) || '<1s';
                     const note = cutDurationNote({ inRange, full, range: rangeName });
                     return (
                         <Tooltip content={note}>
-                            <Box as="span" display="inline-flex" alignItems="center" gap={1} aria-label={note}>
+                            <Box as="span" display={isCompact ? 'block' : 'inline'} aria-label={note}>
                                 {inRange}
-                                <Box as="span" display="inline-flex" color="fg.muted" aria-hidden>
-                                    <LuScissors size={12} />
+                                <Box
+                                    as="span"
+                                    color="fg.muted"
+                                    display={isCompact ? 'block' : 'inline'}
+                                    textStyle={isCompact ? 'xs' : undefined}
+                                >
+                                    {isCompact ? '' : ' '}of {full}
                                 </Box>
                             </Box>
                         </Tooltip>
@@ -338,9 +349,9 @@ export const ItemsTable = ({
                 enableColumnFilter: false,
                 meta: { align: 'right' },
                 // As wide as its heading needs: "Duration in range" is longer than any figure under it.
-                size: isRangeNarrowed ? DURATION_WIDTH.inRange : DURATION_WIDTH.whole,
-                minSize: isRangeNarrowed ? DURATION_WIDTH.inRange : DURATION_WIDTH.whole,
-                maxSize: isRangeNarrowed ? DURATION_WIDTH.inRange : DURATION_WIDTH.whole,
+                size: durationWidth,
+                minSize: durationWidth,
+                maxSize: durationWidth,
             },
             ...extraColumns,
         ];

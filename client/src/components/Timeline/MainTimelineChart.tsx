@@ -160,8 +160,6 @@ export const barStyle = (isDark: boolean, keyword: string): VictoryStyleInterfac
 
 /** A line at the current time. Victory gives chart children the scale; here time runs along its `y`. */
 const NOW_LABEL_WIDTH = 30;
-// The baseline of the word when it stands between the Task lane and the Status lane.
-const NOW_LABEL_UNDER_TASKS = 33;
 
 interface NowLineProps {
     scale?: any;
@@ -180,22 +178,24 @@ const NowLine = ({ scale, now, top = 0, bottom = 80, draftEnd }: NowLineProps) =
     const plotRight = Math.max(...(scale.y.range() as number[]));
     const nearRightEdge = plotRight - x < 40;
     const draftX = draftEnd === undefined ? undefined : Number(scale.y(draftEnd));
-    // A task being edited that ends at the current time has its handle where the word would be. The word then
-    // stands just under the Task lane, so the line keeps its name.
+    // A task being edited that ends at the current time has its handle where the word would be. The line and
+    // the task's end time in the form say the same. Under the Task lane the word was half covered by the bar.
     const handleInTheWay = draftX !== undefined && Math.abs(draftX - x) < NOW_LABEL_WIDTH + 14;
     return (
         <g pointerEvents="none" aria-hidden>
             <line x1={x} x2={x} y1={top} y2={bottom} stroke="var(--chakra-colors-brand-solid)" strokeWidth={1.5} />
             <circle cx={x} cy={top} r={3} fill="var(--chakra-colors-brand-solid)" />
-            <text
-                x={nearRightEdge ? x - 6 : x + 6}
-                y={handleInTheWay ? top + NOW_LABEL_UNDER_TASKS : top + 11}
-                textAnchor={nearRightEdge ? 'end' : 'start'}
-                style={{ fontSize: 12, fontWeight: 600 }}
-                fill="var(--chakra-colors-brand-fg)"
-            >
-                Now
-            </text>
+            {!handleInTheWay && (
+                <text
+                    x={nearRightEdge ? x - 6 : x + 6}
+                    y={top + 11}
+                    textAnchor={nearRightEdge ? 'end' : 'start'}
+                    style={{ fontSize: 12, fontWeight: 600 }}
+                    fill="var(--chakra-colors-brand-fg)"
+                >
+                    Now
+                </text>
+            )}
         </g>
     );
 };

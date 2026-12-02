@@ -110,8 +110,19 @@ export const SettingRow = ({
                     {savedValue !== undefined
                         ? `: ${savedValue}${savedUnit ? ` ${savedUnit}` : ''} is still in use.`
                         : '.'}
+                    {/* Always on a line of its own, under the start of the message: beside a short message
+                        and under a long one, it stood in two places in one form. */}
                     {onRestore && (
-                        <Button variant="outline" size="xs" h={7} px={2.5} ml={2} color="fg" onClick={onRestore}>
+                        <Button
+                            variant="outline"
+                            size="xs"
+                            h={7}
+                            px={2.5}
+                            mt={1}
+                            display="flex"
+                            color="fg"
+                            onClick={onRestore}
+                        >
                             Restore
                         </Button>
                     )}

@@ -137,12 +137,7 @@ export const DaySummary = () => {
     return (
         <Grid templateColumns={{ base: 'minmax(0, 1fr)', lg: 'minmax(0, 2fr) minmax(0, 1fr)' }} gap={3}>
             <AppUsageChart headerExtra={toggleButton} />
-            <CardBox
-                title="Tasks"
-                subtitle={keyword ? 'Visible range, matching titles' : 'Visible range'}
-                h="100%"
-                fillBody
-            >
+            <CardBox title="Tasks" subtitle={keyword ? 'Visible range, matching titles' : 'Visible range'} h="100%">
                 <TaskList />
             </CardBox>
         </Grid>

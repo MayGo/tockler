@@ -48,7 +48,8 @@ describe('ItemsTable duration column', () => {
         renderTable(true);
 
         const cut = screen.getByLabelText('11m 24s inside 15:40–17:40, 22m 32s in total');
-        expect(cut).toHaveTextContent(/^11m 24s$/);
+        // The full length follows the part, to be read; a mark in its place was not understood.
+        expect(cut).toHaveTextContent(/^11m 24s ?of 22m 32s$/);
         // An item inside the range has its length and nothing else.
         expect(screen.getByRole('cell', { name: '5m' })).toBeInTheDocument();
     });
