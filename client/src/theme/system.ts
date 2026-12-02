@@ -91,8 +91,9 @@ const button = defineRecipe({
                 borderColor: 'border.emphasized',
                 bg: 'bg',
                 color: 'fg',
-                _hover: { bg: 'bg.subtle', borderColor: { base: 'gray.400', _dark: 'gray.500' } },
-                _active: { bg: 'bg.muted' },
+                // A step darker than the page's quiet panels, so the button under the pointer is plain to see.
+                _hover: { bg: 'bg.muted', borderColor: { base: 'gray.400', _dark: 'gray.500' } },
+                _active: { bg: { base: 'gray.300', _dark: 'gray.700' } },
                 _expanded: { bg: 'bg.subtle' },
             },
             // Marks the chosen option in a group of outline buttons.

@@ -13,6 +13,8 @@ interface CardBoxProps extends Omit<BoxProps, 'title'> {
     dense?: boolean;
     /** The body takes the height the card has left, so a short message can sit in the middle of it. */
     fillBody?: boolean;
+    /** The subtitle goes under the title, for a card too narrow to hold both beside its controls. */
+    stackedTitle?: boolean;
 }
 
 /** A titled section of a page. */
@@ -25,6 +27,7 @@ export const CardBox = ({
     divider,
     dense,
     fillBody,
+    stackedTitle,
     ...rest
 }: CardBoxProps) => (
     <Box
@@ -51,7 +54,12 @@ export const CardBox = ({
                 borderColor="border"
                 minH={divider ? 12 : undefined}
             >
-                <Flex alignItems="baseline" gap={2} minW={0}>
+                <Flex
+                    alignItems={stackedTitle ? 'flex-start' : 'baseline'}
+                    direction={stackedTitle ? 'column' : 'row'}
+                    gap={stackedTitle ? 0 : 2}
+                    minW={0}
+                >
                     <Heading as="h2" size="md">
                         {title}
                     </Heading>

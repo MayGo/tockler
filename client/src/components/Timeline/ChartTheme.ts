@@ -31,7 +31,8 @@ export const getLabelColor = (isDark, isEnabled) => {
 // *
 const sansSerif = "Inter, -apple-system, system-ui, 'Segoe UI', Helvetica, Arial, sans-serif";
 const letterSpacing = 'normal';
-const fontSize = 12;
+// The app's smallest text size, so chart labels are no smaller than the labels around the chart.
+const fontSize = 13;
 // *
 // * Layout
 // *

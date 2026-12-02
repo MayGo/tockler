@@ -38,6 +38,8 @@ import { TIME_FORMAT } from '../../constants';
 import { LuChevronsUpDown } from 'react-icons/lu';
 import { TriangleDownIcon, TriangleUpIcon } from '../ui/icons';
 import { ColorSwatch } from '../ColorSwatch';
+import { SelectionBar } from '../SelectionBar';
+import { SHORT_WINDOW } from '../../theme/theme.utils';
 
 declare module '@tanstack/react-table' {
     interface ColumnMeta<TFeatures extends TableFeatures, TData extends RowData, TValue> {
@@ -58,6 +60,8 @@ interface ItemsTableProps {
     sumTotal: number;
     manualSortBy: boolean;
     customTableButtons?: React.ReactElement<TableButtonsProps>;
+    /** What can be done with the ticked rows, e.g. Delete. Shown in the heading row while any row is ticked. */
+    renderSelectionActions?: (items: ITrackItem[]) => React.ReactNode;
     /** Shown above the footer totals, e.g. to explain filtering applied outside the table. */
     footerNote?: React.ReactNode;
     /** What the two totals in the footer stand for. */
@@ -118,6 +122,11 @@ const SMALLEST_PAGE = 10;
 
 const SORT_LABELS = { asc: 'ascending', desc: 'descending' } as const;
 
+// The heading row has one height, with the column names in it or with the bar for ticked rows, so the rows
+// under it stay where they are when a box is ticked. The height is set here and the padding taken away; a sort
+// button and the bar's buttons are both 24px high and fit either height.
+const HEADING_CELL = { h: '9', py: '0', verticalAlign: 'middle', css: { [SHORT_WINDOW]: { height: '2rem' } } };
+
 const SortButton = chakra('button', {
     base: {
         display: 'inline-flex',
@@ -157,6 +166,7 @@ export const ItemsTable = ({
     manualSortBy,
     isOneDay,
     customTableButtons,
+    renderSelectionActions,
     footerNote,
     totalLabels = { listed: 'Total of the listed items', all: '' },
     emptyTitle = 'Nothing recorded in the visible range',
@@ -237,7 +247,7 @@ export const ItemsTable = ({
                     </Flex>
                 ),
                 // Wide enough in a narrow table for the swatch, the icon and a name the length of “Visual Studio Code”.
-                size: isCompact ? 192 : 216,
+                size: isCompact ? 192 : 200,
                 minSize: 120,
                 maxSize: 216,
             },
@@ -515,6 +525,7 @@ export const ItemsTable = ({
 
     // Get the selected rows information for buttons/actions
     const selectedRows = table.getSelectedRowModel().rows;
+    const hasSelection = selectedRows.length > 0;
     const tableButtonsProps: TableButtonsProps = {
         selectedFlatRows: selectedRows,
         selectedRowIds: Object.fromEntries(selectedRows.map((row) => [row.id, true])),
@@ -564,7 +575,8 @@ export const ItemsTable = ({
 
     return (
         <>
-            {/* Filters and the actions for ticked rows sit beside the tabs, not in a row of their own. */}
+            {/* The app filter and the buttons that undo filters and sorting sit beside the tabs, not in a row of
+                their own. */}
             <Portal container={resetButtonsRef}>
                 <Flex alignItems="center" gap={2}>
                     {customTableButtons && React.cloneElement(customTableButtons, tableButtonsProps)}
@@ -592,16 +604,25 @@ export const ItemsTable = ({
             )}
             <Box overflowX="auto" ref={wrapperRef}>
                 <Table.Root size="md" minW={isCompact ? '34rem' : isOneDay ? '40rem' : '50rem'}>
+                    {/* The widths are set on the columns, not on the heading cells. The table's layout is fixed:
+                        without these it takes its widths from the first row, and the bar for ticked rows is one
+                        cell across most of that row. */}
+                    <Table.ColumnGroup>
+                        {leafColumns.map((column) => (
+                            <Table.Column key={column.id} style={{ width: columnWidth(column) }} />
+                        ))}
+                    </Table.ColumnGroup>
                     {/* Column headings and a sort mark over no rows would promise a list that is not there. */}
-                    <Table.Header display={visibleRows.length === 0 ? 'none' : undefined}>
+                    <Table.Header display={visibleRows.length === 0 && !hasSelection ? 'none' : undefined}>
                         {table.getHeaderGroups().map((headerGroup) => (
-                            <Table.Row key={headerGroup.id}>
+                            <Table.Row key={headerGroup.id} bg={hasSelection ? 'brand.subtle' : undefined}>
                                 {headerGroup.headers
                                     .filter((header) => isShown(header.column.id))
+                                    // While rows are ticked the tick box stays and the bar stands for the names.
+                                    .filter((header) => !hasSelection || header.column.id === 'selection')
                                     .map((header) => {
                                         const sorted = header.column.getIsSorted();
                                         const label = flexRender(header.column.columnDef.header, header.getContext());
-                                        const width = columnWidth(header.column);
                                         const nameSorted = nameColumn?.getIsSorted();
                                         const sharesNameColumn =
                                             isCompact && header.column.id === 'title' && nameColumn;
@@ -624,7 +645,7 @@ export const ItemsTable = ({
                                                                 : '1.75rem'
                                                             : undefined
                                                     }
-                                                    style={width === undefined ? undefined : { width }}
+                                                    {...HEADING_CELL}
                                                 >
                                                     {header.column.id === 'selection' &&
                                                     visibleRows.length === 0 ? null : header.column.id ===
@@ -670,6 +691,20 @@ export const ItemsTable = ({
                                             </React.Fragment>
                                         );
                                     })}
+                                {hasSelection && (
+                                    // A plain cell: as a heading it would be read out as the name of every
+                                    // column under it. It starts where the first column name starts.
+                                    <Table.Cell colSpan={leafColumns.length - 1} ps={2} pe={4} {...HEADING_CELL}>
+                                        <SelectionBar
+                                            label="Actions for the selected rows"
+                                            counted={String(selectedRows.length)}
+                                            size="xs"
+                                            onClear={() => setRowSelection({})}
+                                        >
+                                            {renderSelectionActions?.(selectedRows.map((row) => row.original))}
+                                        </SelectionBar>
+                                    </Table.Cell>
+                                )}
                             </Table.Row>
                         ))}
                     </Table.Header>

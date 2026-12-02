@@ -317,7 +317,7 @@ export function SearchPage() {
                             )}
                         </Text>
                         <Flex alignItems="center" gap={3}>
-                            <Box ref={resetButtonsRef} css={{ '& > div': { padding: 0 } }} />
+                            <Box ref={resetButtonsRef} />
                             {/* The pages are also turned from here, by the same pager as under the last row,
                                 where the page size can be set as well. */}
                             {shownView === 'list' && pageCount > 1 && (

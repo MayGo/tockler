@@ -4,6 +4,7 @@ import { CallbackArgs, NumberOrCallback, StringOrCallback } from 'victory';
 import { ITrackItem } from '../../@types/ITrackItem';
 import { themedColor } from '../../color.util';
 import { displayColor } from '../../constants';
+import { isMixedBlock } from './timeline.utils';
 
 export const normalizeKeyword = (keyword: string) => keyword.trim().toLowerCase();
 
@@ -48,6 +49,9 @@ export const getMergedDurationMs = (items: ITrackItem[], range: DateTime[]) => {
 };
 
 const HIGHLIGHT_STROKE = { light: '#d97706', dark: '#fbbf24' };
+
+/** How much of its main app's colour a block of several apps keeps. */
+export const MIXED_BLOCK_OPACITY = 0.45;
 
 /** Id of the SVG pattern that draws idle time as stripes. The timeline defines it once for the page. */
 export const IDLE_PATTERN_ID = 'tockler-idle-stripes';
@@ -104,7 +108,9 @@ export const titleHighlightBarStyle = (keyword: string, { isDark, stroke, stroke
     return {
         // On the dark theme a colour too deep to be made out against the chart is lifted until it can be.
         fill: ((args) => themedColor(statusFill(args.datum), isDark)) satisfies StringOrCallback,
-        fillOpacity: ((args) => (isFaded(args) ? 0.3 : 1)) satisfies NumberOrCallback,
+        // A block of several apps is a pale tint of its main app: only a stretch of one app is drawn solid.
+        fillOpacity: ((args) =>
+            isFaded(args) ? 0.3 : isMixedBlock(args.datum) ? MIXED_BLOCK_OPACITY : 1) satisfies NumberOrCallback,
         stroke: ((args) =>
             isMatch(args)
                 ? HIGHLIGHT_STROKE[theme]

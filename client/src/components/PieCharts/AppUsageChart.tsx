@@ -31,9 +31,11 @@ interface AppUsageChartProps {
     compact?: boolean;
     /** Shown in the card's header after the view switch. */
     headerExtra?: ReactNode;
+    /** The card stands in the column beside the list of items: as tall as its rows, one column of them. */
+    rail?: boolean;
 }
 
-export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageChartProps) => {
+export const AppUsageChart = memo(({ compact = false, headerExtra, rail = false }: AppUsageChartProps) => {
     const visibleTimerange = useStoreState((state) => state.visibleTimerange);
     const allAppItems = useStoreState((state) => state.timeItems[TrackItemType.AppTrackItem]) || EMPTY_ARRAY;
     // A title filter narrows this card like the chart and the table, so the whole page shows one selection.
@@ -226,7 +228,8 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
                     {headerExtra}
                 </Flex>
             }
-            h="100%"
+            h={rail ? undefined : '100%'}
+            stackedTitle={rail}
             fillBody={onlyUncategorized}
         >
             {onlyUncategorized ? (

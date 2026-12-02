@@ -50,6 +50,8 @@ const renderForm = async () => {
     return screen.findByRole('combobox', { name: 'Category for Slack' });
 };
 
+const columnNames = () => screen.getAllByRole('columnheader').map((heading) => heading.textContent);
+
 describe('AppCategoryForm', () => {
     beforeEach(() => {
         invokeIpc.mockReset();
@@ -82,5 +84,49 @@ describe('AppCategoryForm', () => {
         // In the row's own sign: the page's live region says it as well, for screen readers.
         expect(await within(cell).findByText('Saved')).toBe(within(cell).getByTestId('saved-sign'));
         expect(invokeIpc).toHaveBeenCalledWith('setCategoryForApp', { appName: 'Slack', categoryId: WORK.id });
+    });
+
+    it('shows the count, Clear and the category controls in place of the column names once an app is ticked', async () => {
+        await renderForm();
+        // The first heading holds the tick box and no text.
+        expect(columnNames()).toEqual(['', 'App', 'Category']);
+
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Tick Slack' }));
+
+        const bar = screen.getByRole('group', { name: 'Set a category for the ticked apps' });
+        expect(within(bar).getByRole('status')).toHaveTextContent(/^1 app selected$/);
+        expect(within(bar).getByRole('button', { name: 'Clear' })).toBeInTheDocument();
+        expect(within(bar).getByRole('combobox', { name: 'Category for the ticked apps' })).toBeInTheDocument();
+        expect(within(bar).getByRole('button', { name: 'Apply to 1 app' })).toBeInTheDocument();
+        // The bar is in the heading row, beside the tick box for every app, and the column names are gone.
+        const tickAll = screen.getByRole('checkbox', { name: 'Tick every app in the list' });
+        expect(tickAll.closest('tr')).toBe(bar.closest('tr'));
+        expect(columnNames()).toEqual(['']);
+    });
+
+    it('unticks every app on Clear and brings the column names back', async () => {
+        await renderForm();
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Tick every app in the list' }));
+
+        fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+
+        expect(screen.getByRole('checkbox', { name: 'Tick Slack' })).not.toBeChecked();
+        expect(screen.getByRole('checkbox', { name: 'Tick every app in the list' })).not.toBeChecked();
+        expect(screen.queryByText(/ selected$/)).not.toBeInTheDocument();
+        expect(columnNames()).toEqual(['', 'App', 'Category']);
+    });
+
+    it('sets the chosen category for the ticked apps from the heading row', async () => {
+        await renderForm();
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Tick Slack' }));
+
+        fireEvent.change(screen.getByRole('combobox', { name: 'Category for the ticked apps' }), {
+            target: { value: String(WORK.id) },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Apply to 1 app' }));
+
+        // Once the apps are set nothing is ticked, and the column names are back.
+        expect(await screen.findByRole('columnheader', { name: 'App' })).toBeInTheDocument();
+        expect(invokeIpc).toHaveBeenCalledWith('setCategoryForApps', { appNames: ['Slack'], categoryId: WORK.id });
     });
 });

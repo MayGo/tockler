@@ -4,6 +4,7 @@ import { AiOutlineSearch } from 'react-icons/ai';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { AppIcon } from '../AppIcon';
 import { ColorSwatch } from '../ColorSwatch';
+import { SelectionBar } from '../SelectionBar';
 import { IndeterminateCheckbox } from '../TrackItemTable/IndeterminateCheckbox';
 import { NativeSelect } from '../ui/native-select';
 import { toaster } from '../ui/toaster';
@@ -23,6 +24,10 @@ const appSavedKey = (appName: string) => `appCategory.${appName}`;
 
 // The cell's own inset, the width of the "Saved" sign (see SavedSign) and the gap after it.
 const CATEGORY_HEADING_INSET = 'calc(0.5rem + 3.75rem + 0.5rem)';
+
+// The heading row is as high as the rows under it, with the column names in it or with the bar for ticked apps:
+// room for the bar's 32px select and buttons. One height in both states, so no row moves when a box is ticked.
+const HEADING_CELL = { h: '11', py: '0', verticalAlign: 'middle' };
 
 export const AppCategoryForm = () => {
     const appSettings = useStoreState((state) => state.appSettings);
@@ -46,6 +51,7 @@ export const AppCategoryForm = () => {
     // Only apps in the list can be ticked, so a narrower filter also narrows what the bulk action changes.
     const selectedVisible = visible.filter((app) => selected.has(app.name));
     const allSelected = visible.length > 0 && selectedVisible.length === visible.length;
+    const hasSelection = selectedVisible.length > 0;
 
     const toggleApp = (appName: string) => {
         setSelected((current) => {
@@ -143,69 +149,71 @@ export const AppCategoryForm = () => {
                     />
                 </InputGroup>
             </Flex>
-            {selectedVisible.length > 0 && (
-                <Flex
-                    role="group"
-                    aria-label="Set a category for the ticked apps"
-                    alignItems="center"
-                    gap={3}
-                    flexWrap="wrap"
-                    px={4}
-                    py={2}
-                    bg="brand.subtle"
-                    borderTopWidth="1px"
-                    borderColor="border"
-                >
-                    <Text fontWeight="medium" role="status">
-                        {pluralizeApps(selectedVisible.length)} selected
-                    </Text>
-                    <Button variant="outline" onClick={() => setSelected(new Set())}>
-                        Clear
-                    </Button>
-                    <Box flex="1" />
-                    <chakra.label htmlFor="bulk-category" color="fg.muted">
-                        Category
-                    </chakra.label>
-                    <NativeSelect
-                        id="bulk-category"
-                        // Sets this select apart from the one in each row.
-                        aria-label="Category for the ticked apps"
-                        value={bulkCategory}
-                        onChange={(e) => setBulkCategory(e.target.value)}
-                        w="11rem"
-                        bg="bg"
-                    >
-                        {categoryOptions}
-                    </NativeSelect>
-                    <Button
-                        onClick={applyToSelected}
-                        loading={isApplying}
-                        // The count is beside the button; the full name is for screen readers and speech input.
-                        aria-label={`Apply to ${pluralizeApps(selectedVisible.length)}`}
-                    >
-                        Apply
-                    </Button>
-                </Flex>
-            )}
             <Box borderTopWidth="1px" borderColor="border">
                 <Table.Root size="sm">
+                    {/* The widths are set on the columns, not on the heading cells. The table's layout is fixed:
+                        without these it takes its widths from the first row, and the bar for ticked apps is one
+                        cell across two columns of that row. */}
+                    <Table.ColumnGroup>
+                        <Table.Column w="2.75rem" />
+                        <Table.Column />
+                        <Table.Column w="20.25rem" />
+                    </Table.ColumnGroup>
                     <Table.Header>
-                        <Table.Row>
-                            <Table.ColumnHeader w="2.75rem" ps={4}>
+                        <Table.Row bg={hasSelection ? 'brand.subtle' : undefined}>
+                            <Table.ColumnHeader ps={4} {...HEADING_CELL}>
                                 <IndeterminateCheckbox
                                     aria-label="Tick every app in the list"
                                     checked={allSelected}
-                                    indeterminate={selectedVisible.length > 0 && !allSelected}
+                                    indeterminate={hasSelection && !allSelected}
                                     onChange={toggleAll}
                                 />
                             </Table.ColumnHeader>
-                            <Table.ColumnHeader>App</Table.ColumnHeader>
-                            {/* The select ends at the card's inner edge, where the switches, the number
-                                fields and Apply end. Before it is the place of the "Saved" sign, and the
-                                heading is set in past that place, so it starts where the select starts. */}
-                            <Table.ColumnHeader w="20.25rem" ps={CATEGORY_HEADING_INSET} pe={4}>
-                                Category
-                            </Table.ColumnHeader>
+                            {hasSelection ? (
+                                // A plain cell: as a heading it would be read out as the name of both columns.
+                                // It starts where "App" starts and ends where the selects end.
+                                <Table.Cell colSpan={2} ps={2} pe={4} {...HEADING_CELL}>
+                                    <SelectionBar
+                                        label="Set a category for the ticked apps"
+                                        counted={pluralizeApps(selectedVisible.length)}
+                                        onClear={() => setSelected(new Set())}
+                                    >
+                                        <chakra.label htmlFor="bulk-category" color="fg.muted">
+                                            Category
+                                        </chakra.label>
+                                        <NativeSelect
+                                            id="bulk-category"
+                                            // Sets this select apart from the one in each row.
+                                            aria-label="Category for the ticked apps"
+                                            value={bulkCategory}
+                                            onChange={(e) => setBulkCategory(e.target.value)}
+                                            w="11rem"
+                                            bg="bg"
+                                        >
+                                            {categoryOptions}
+                                        </NativeSelect>
+                                        <Button
+                                            onClick={applyToSelected}
+                                            loading={isApplying}
+                                            // The count is in the same bar; the full name is for screen readers
+                                            // and speech input.
+                                            aria-label={`Apply to ${pluralizeApps(selectedVisible.length)}`}
+                                        >
+                                            Apply
+                                        </Button>
+                                    </SelectionBar>
+                                </Table.Cell>
+                            ) : (
+                                <>
+                                    <Table.ColumnHeader {...HEADING_CELL}>App</Table.ColumnHeader>
+                                    {/* The select ends at the card's inner edge, where the switches, the number
+                                        fields and Apply end. Before it is the place of the "Saved" sign, and the
+                                        heading is set in past that place, so it starts where the select starts. */}
+                                    <Table.ColumnHeader ps={CATEGORY_HEADING_INSET} pe={4} {...HEADING_CELL}>
+                                        Category
+                                    </Table.ColumnHeader>
+                                </>
+                            )}
                         </Table.Row>
                     </Table.Header>
                     <Table.Body>

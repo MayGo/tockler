@@ -35,13 +35,7 @@ export const TrackItemTabs = () => {
                     <Tabs.Trigger value="logs">Tasks</Tabs.Trigger>
                 </Tabs.List>
                 <Box flex="1" />
-                <Text
-                    textStyle="xs"
-                    color="fg.muted"
-                    whiteSpace="nowrap"
-                    // While rows are ticked, their count and actions take this place, so nothing jumps sideways.
-                    css={{ '&:has(~ * [data-selection-count])': { display: 'none' } }}
-                >
+                <Text textStyle="xs" color="fg.muted" whiteSpace="nowrap">
                     Items in the visible range,{' '}
                     {visibleRangeLabel(visibleTimerange, !timerange[0].hasSame(timerange[1], 'day'))}
                 </Text>

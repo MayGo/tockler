@@ -1,4 +1,4 @@
-import { Box, Button, Flex, Grid, Text, useMediaQuery } from '@chakra-ui/react';
+import { Box, Button, Flex, Grid, Text, useMediaQuery, VStack } from '@chakra-ui/react';
 import { useState } from 'react';
 import { LuChevronDown, LuChevronUp } from 'react-icons/lu';
 import { formatDurationTotal } from '../utils';
@@ -23,11 +23,19 @@ const readChoice = (): boolean | null => {
     }
 };
 
+interface DaySummaryProps {
+    /**
+     * The two cards stand one over the other in a column beside the list of items, in a window wide enough for
+     * both. They are always open there: the column costs the list no rows.
+     */
+    rail?: boolean;
+}
+
 /**
  * App usage and tasks for the day. In a short window they start as one line, so the list of items below is on the
  * first screen; the choice to expand or collapse is remembered.
  */
-export const DaySummary = () => {
+export const DaySummary = ({ rail = false }: DaySummaryProps) => {
     const [isShortWindow] = useMediaQuery([SHORT_WINDOW_QUERY]);
     const [choice, setChoice] = useState<boolean | null>(readChoice);
     const expanded = choice ?? !isShortWindow;
@@ -63,6 +71,21 @@ export const DaySummary = () => {
             {expanded ? <LuChevronUp /> : <LuChevronDown />}
         </Button>
     );
+
+    if (rail) {
+        return (
+            <VStack gap={3} alignItems="stretch">
+                <AppUsageChart rail />
+                <CardBox
+                    title="Tasks"
+                    subtitle={keyword ? 'Visible range, matching titles' : 'Visible range'}
+                    stackedTitle
+                >
+                    <TaskList />
+                </CardBox>
+            </VStack>
+        );
+    }
 
     if (!expanded) {
         const tasksMs = taskTotals.reduce((total, task) => total + task.timeDiffInMs, 0);

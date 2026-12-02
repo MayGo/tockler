@@ -14,10 +14,11 @@ import { DateRangeInput } from '../Datepicker';
 import { consumeQuietPause } from './liveViewNotice';
 import { getTodayTimerange } from './timeline.utils';
 
-// The note is on the line from the `lg` width. Where the range controls share that line and leave it little
-// room (the default window), it loses its first word.
+// The note is on the line from the `lg` width, always with its first word: "Paused" alone read as recording
+// having stopped. Where the range controls share that line and leave it little room (the default window), it
+// drops the time.
 const ROOM_FOR_PAUSE_NOTE = '@media (min-width: 992px)';
-const ROOM_FOR_WHOLE_NOTE = '@media (min-width: 992px) and (max-width: 1079px), (min-width: 1160px)';
+const ROOM_FOR_PAUSE_TIME = '@media (min-width: 992px) and (max-width: 1079px), (min-width: 1160px)';
 
 const getDayBefore = (d: DateTime) => d.minus({ days: 1 });
 const getDayAfter = (d: DateTime) => d.plus({ days: 1 });
@@ -178,18 +179,15 @@ export const Search = memo(() => {
                     textStyle="xs"
                     color="fg.muted"
                     whiteSpace="nowrap"
-                    // Shown where the line has room for it: not in a narrow window, and not at the widths where
-                    // the range controls have just joined this line.
+                    // Shown where the line has room for it, not in a narrow window.
                     css={{ display: 'none', [ROOM_FOR_PAUSE_NOTE]: { display: 'block' } }}
                     role="status"
                 >
-                    <Box as="span" css={{ display: 'none', [ROOM_FOR_WHOLE_NOTE]: { display: 'inline' } }}>
-                        View paused
+                    View paused
+                    <Box as="span" css={{ display: 'none', [ROOM_FOR_PAUSE_TIME]: { display: 'inline' } }}>
+                        {' '}
+                        at {(pausedAt ?? DateTime.now()).toFormat('HH:mm')}
                     </Box>
-                    <Box as="span" css={{ [ROOM_FOR_WHOLE_NOTE]: { display: 'none' } }}>
-                        Paused
-                    </Box>{' '}
-                    at {(pausedAt ?? DateTime.now()).toFormat('HH:mm')}
                 </Text>
             )}
         </HStack>

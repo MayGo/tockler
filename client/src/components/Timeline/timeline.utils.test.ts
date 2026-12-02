@@ -10,6 +10,7 @@ import {
     getFollowingTimerange,
     getRecordedRange,
     isAppBlock,
+    isMixedBlock,
     setDayFromTimerange,
 } from './timeline.utils';
 
@@ -291,15 +292,16 @@ describe('getAppBlocks', () => {
     it('joins slivers into blocks of the app with the most time', () => {
         const drawn = getAppBlocks(items, range, 600) ?? [];
         const blocks = drawn.filter(isAppBlock);
-        // Three hours of mostly the editor, in blocks of at most eight steps of 15 minutes.
-        expect(blocks.map((block) => block.app)).toEqual(['Editor', 'Editor']);
-        const [first, second] = blocks;
+        // Three hours of mostly the editor are 180 pixels: three blocks of an hour, none wider than 64 pixels.
+        expect(blocks.map((block) => block.app)).toEqual(['Editor', 'Editor', 'Editor']);
+        const [first, second, third] = blocks;
         expect(DateTime.fromMillis(first?.beginDate ?? 0).toFormat('HH:mm')).toBe('09:00');
-        expect(DateTime.fromMillis(first?.endDate ?? 0).toFormat('HH:mm')).toBe('11:00');
-        expect(DateTime.fromMillis(second?.endDate ?? 0).toFormat('HH:mm')).toBe('12:00');
-        expect(first?.blockItems).toHaveLength(80);
+        expect(DateTime.fromMillis(first?.endDate ?? 0).toFormat('HH:mm')).toBe('10:00');
+        expect(DateTime.fromMillis(second?.endDate ?? 0).toFormat('HH:mm')).toBe('11:00');
+        expect(DateTime.fromMillis(third?.endDate ?? 0).toFormat('HH:mm')).toBe('12:00');
+        expect(first?.blockItems).toHaveLength(40);
         expect(first?.blockShares.map((share) => share.app)).toEqual(['Editor', 'Browser']);
-        expect(first?.blockShares[0]?.ms).toBe(80 * 60_000);
+        expect(first?.blockShares[0]?.ms).toBe(40 * 60_000);
     });
 
     it('draws a block of one item as that item', () => {
@@ -368,7 +370,7 @@ describe('getAppRuns', () => {
 
 describe('getAppBlocks over more than four hours', () => {
     const at = (time: string) => DateTime.fromISO(`2025-10-24T${time}`).toMillis();
-    // Ten hours across 600 pixels: a pixel a minute, so a block has to last 14 minutes to stand on its own.
+    // Ten hours across 600 pixels: a pixel a minute, so a stretch of one app has to last 28 minutes to be drawn solid.
     const range: [number, number] = [at('08:00:00'), at('18:00:00')];
     const clock = (ms: number | undefined) => DateTime.fromMillis(ms ?? 0).toFormat('HH:mm:ss');
     let nextId = 1;
@@ -433,7 +435,7 @@ describe('getAppBlocks over more than four hours', () => {
         ]);
     });
 
-    it('groups the small items left between runs into steps, and not across a run', () => {
+    it('gathers the short stretches between long ones into blocks that end where their items do', () => {
         // A minute in the browser, a minute in the editor, for half an hour on each side of a long editor run.
         const switching = (from: string) =>
             Array.from({ length: 30 }, (_, minute) => {
@@ -450,19 +452,58 @@ describe('getAppBlocks over more than four hours', () => {
         const drawn = getAppBlocks([...before, ...run, ...after], range, 600) ?? [];
         expect(drawn.every(isAppBlock)).toBe(true);
         const blocks = drawn.filter(isAppBlock);
-        // The last minute before the run is the editor's, so the run starts with it.
+        // The last minute before the run is the editor's, so the run starts with it. Half an hour of switching
+        // is 30 pixels: one block, not cut on the chart's grid.
         expect(blocks.map((block) => [clock(block.beginDate), clock(block.endDate), block.blockItems.length])).toEqual([
-            ['09:00:00', '09:15:00', 15],
-            ['09:15:00', '09:29:00', 14],
+            ['09:00:00', '09:29:00', 29],
             ['09:29:00', '10:29:55', 61],
-            ['10:30:00', '10:45:00', 15],
-            ['10:45:00', '11:00:00', 15],
+            ['10:30:00', '11:00:00', 30],
         ]);
-        expect(blocks[2]?.blockShares).toHaveLength(1);
+        expect(blocks.map(isMixedBlock)).toEqual([true, false, true]);
         expect(blocks[0]?.blockShares.map((share) => share.app)).toEqual(['Browser', 'Editor']);
         expect(new Set(blocks.map((block) => block.id)).size).toBe(blocks.length);
-        // Every item is in exactly one block.
+        // Every item is in exactly one block, and no block reaches into the next.
         expect(blocks.flatMap((block) => block.blockItems)).toHaveLength(120);
+        expect(
+            blocks.every((block, index) => index === 0 || block.beginDate >= (blocks[index - 1]?.endDate ?? 0)),
+        ).toBe(true);
+    });
+
+    it('puts a stretch too short to read into a pale block with its neighbours', () => {
+        // Twenty minutes each, turn about: 20 pixels a stretch, under the 28 a solid stretch needs.
+        const turns = Array.from({ length: 6 }, (_, turn) => {
+            const start = at('09:00:00') + turn * 20 * 60_000;
+            return {
+                ...item(turn % 2 === 0 ? 'Browser' : 'Editor', '00:00:00', '00:00:00'),
+                beginDate: start,
+                endDate: start + 20 * 60_000,
+            };
+        });
+        const blocks = (getAppBlocks(turns, range, 600) ?? []).filter(isAppBlock);
+        // Two hours of it are cut into two blocks of an hour, each no wider than 64 pixels.
+        expect(blocks.map((block) => [clock(block.beginDate), clock(block.endDate), isMixedBlock(block)])).toEqual([
+            ['09:00:00', '10:00:00', true],
+            ['10:00:00', '11:00:00', true],
+        ]);
+    });
+
+    it('ends a spell of switching at a gap', () => {
+        const drawn =
+            getAppBlocks(
+                [
+                    item('Editor', '09:00:00', '09:05:00'),
+                    item('Browser', '09:05:00', '09:10:00'),
+                    // Ten minutes with nothing recorded.
+                    item('Editor', '09:20:00', '09:25:00'),
+                    item('Browser', '09:25:00', '09:30:00'),
+                ],
+                range,
+                600,
+            ) ?? [];
+        expect(drawn.map((entry) => [clock(entry.beginDate), clock(entry.endDate)])).toEqual([
+            ['09:00:00', '09:10:00'],
+            ['09:20:00', '09:30:00'],
+        ]);
     });
 
     it('is null when nothing was joined', () => {

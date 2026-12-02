@@ -245,6 +245,10 @@ export interface AppBlock extends ITrackItem {
 export const isAppBlock = (item: Partial<AppBlock> | null | undefined): item is AppBlock =>
     !!item && Array.isArray(item.blockItems);
 
+/** A block that stands for items of more than one app. The lane draws it paler than a stretch of one app. */
+export const isMixedBlock = (item: Partial<AppBlock> | null | undefined): boolean =>
+    isAppBlock(item) && item.blockShares.length > 1;
+
 // Block lengths to choose from, in minutes.
 const BLOCK_STEPS_MIN = [1, 2, 5, 10, 15, 30, 60, 120, 180, 360];
 /** A block is at least this wide on screen, so it can be seen, pointed at and often labelled. */
@@ -262,6 +266,15 @@ const MAX_JOINED_STEPS = 8;
 const MERGE_RUNS_ABOVE_MS = 4 * 60 * 60 * 1000;
 /** Items of one app less than this apart are one stretch of work in that app. */
 const RUN_MERGE_GAP_MS = 60 * 1000;
+/**
+ * At a day's scale a stretch of one app is drawn solid from this width. Anything shorter goes into a pale block
+ * with its neighbours, so the lane shows where the long stretches were and does not flicker between colours.
+ */
+const SOLID_RUN_PX = 28;
+/** Short stretches closer together than this on screen are one spell of switching between apps. */
+const MIXED_GAP_PX = 4;
+/** A pale block is at most this wide, so a long spell of switching still shows which app led when. */
+const MIXED_BLOCK_MAX_PX = 64;
 
 type AppRun = [ITrackItem, ...ITrackItem[]];
 
@@ -304,10 +317,10 @@ const toRunBlock = (run: AppRun, id: number, [rangeStart, rangeEnd]: [number, nu
 };
 
 /**
- * The App lane for a zoom at which its bars would be slivers a few pixels wide: fixed steps of time, each coloured
- * by the app with the most time in it, with neighbouring steps of one app joined into one block. A range longer
- * than four hours first joins the items of one app that follow each other. Null when the items themselves are
- * wide enough to read; the lane draws those then.
+ * The App lane for a zoom at which its bars would be slivers a few pixels wide. Up to four hours it is cut into
+ * fixed steps of time, each coloured by the app with the most time in it, with neighbouring steps of one app
+ * joined into one block. A longer range keeps the long stretches of one app and gathers the short ones between
+ * them. Null when the items themselves are wide enough to read; the lane draws those then.
  */
 export const getAppBlocks = (
     appItems: ITrackItem[],
@@ -334,16 +347,42 @@ export const getAppBlocks = (
     return getStepBlocks(inView, [rangeStart, rangeEnd], msPerPx);
 };
 
+/** Several short stretches as one block: the app with the most time in them gives it its name and colour. */
+const toMixedBlock = (runs: [AppRun, ...AppRun[]], id: number, [rangeStart, rangeEnd]: [number, number]): AppBlock => {
+    const items = runs.flat();
+    const perApp = new Map<string, { app: string; color?: string; ms: number }>();
+    for (const item of items) {
+        const ms = Math.max(Math.min(item.endDate, rangeEnd) - Math.max(item.beginDate, rangeStart), 0);
+        const entry = perApp.get(item.app) ?? { app: item.app, color: item.color, ms: 0 };
+        entry.ms += ms;
+        perApp.set(item.app, entry);
+    }
+    const shares = [...perApp.values()].sort((first, second) => second.ms - first.ms);
+    const [firstItem] = runs[0];
+    const top = shares[0] ?? { app: firstItem.app, color: firstItem.color, ms: 0 };
+    return {
+        id,
+        app: top.app,
+        color: top.color,
+        taskName: TrackItemType.AppTrackItem,
+        beginDate: firstItem.beginDate,
+        endDate: Math.max(...runs.map(runEnd)),
+        blockItems: items,
+        blockShares: shares,
+    };
+};
+
 /**
- * The App lane of a range longer than four hours. Runs of one app become one block each, and what is wide
- * enough to read stands as it is. The small items left between those are grouped into steps of time, as the lane
- * does at any zoom. Null when nothing was joined, so the lane draws the items themselves.
+ * The App lane of a range longer than four hours. A stretch of one app wide enough to read is drawn as it is,
+ * solid. The short stretches between those are gathered into blocks that begin and end where their items do, so
+ * no block reaches into its neighbour. Null when nothing was joined, so the lane draws the items themselves.
  */
 const getMergedLane = (
     inView: ITrackItem[],
-    [rangeStart, rangeEnd]: [number, number],
+    range: [number, number],
     msPerPx: number,
 ): (AppBlock | ITrackItem)[] | null => {
+    const [rangeStart, rangeEnd] = range;
     const drawn: (AppBlock | ITrackItem)[] = [];
     let blockCount = 0;
     // Negative, so a block is never taken for a recorded item.
@@ -351,64 +390,54 @@ const getMergedLane = (
         blockCount += 1;
         return -blockCount;
     };
-    const draw = (run: AppRun) =>
-        drawn.push(run.length === 1 ? run[0] : toRunBlock(run, nextBlockId(), [rangeStart, rangeEnd]));
+    const drawRun = (run: AppRun) => drawn.push(run.length === 1 ? run[0] : toRunBlock(run, nextBlockId(), range));
+    const shownMs = (begin: number, end: number) => Math.min(end, rangeEnd) - Math.max(begin, rangeStart);
 
-    const smallRuns: AppRun[] = [];
-    // The stretches taken by what stands on its own. The small items are grouped in the room between them.
-    const taken: [number, number][] = [];
+    // Short stretches that follow each other, gathered until a solid stretch or a gap ends them.
+    let spell: AppRun[] = [];
+    const closeSpell = () => {
+        const [first, ...rest] = spell;
+        spell = [];
+        if (!first) {
+            return;
+        }
+        const begin = first[0].beginDate;
+        const end = Math.max(...[first, ...rest].map(runEnd));
+        // A long spell is cut into equal parts of time, each run going to the part it starts in.
+        const parts = Math.max(1, Math.ceil(shownMs(begin, end) / (MIXED_BLOCK_MAX_PX * msPerPx)));
+        const partMs = (end - begin) / parts;
+        const chunks = new Map<number, AppRun[]>();
+        for (const run of [first, ...rest]) {
+            const index = Math.min(parts - 1, Math.floor((run[0].beginDate - begin) / partMs));
+            chunks.set(index, [...(chunks.get(index) ?? []), run]);
+        }
+        for (const chunk of chunks.values()) {
+            const [only, ...others] = chunk;
+            if (only && others.length === 0) {
+                drawRun(only);
+            } else if (only) {
+                drawn.push(toMixedBlock([only, ...others], nextBlockId(), range));
+            }
+        }
+    };
+
     for (const run of getAppRuns(inView)) {
         const [begin, end] = [run[0].beginDate, runEnd(run)];
-        if (Math.min(end, rangeEnd) - Math.max(begin, rangeStart) < MIN_BLOCK_PX * msPerPx) {
-            smallRuns.push(run);
-        } else {
-            draw(run);
-            taken.push([begin, end]);
+        if (shownMs(begin, end) >= SOLID_RUN_PX * msPerPx) {
+            closeSpell();
+            drawRun(run);
+            continue;
         }
-    }
-
-    const small = smallRuns.flat();
-    if (small.length < FEW_ITEMS) {
-        // Too few to need grouping: a short run is still one block, a single item is itself.
-        smallRuns.forEach(draw);
-    } else {
-        let cursor = 0;
-        let from = rangeStart;
-        // The room before each standing stretch, and the room after the last one.
-        const bounds: [number, number][] = [...taken, [rangeEnd, rangeEnd]];
-        for (const [begin, end] of bounds) {
-            const to = Math.min(begin, rangeEnd);
-            const between: ITrackItem[] = [];
-            while (cursor < small.length && (small[cursor]?.beginDate ?? to) < to) {
-                const item = small[cursor];
-                if (item) {
-                    between.push(item);
-                }
-                cursor += 1;
-            }
-            if (between.length > 0 && to > from) {
-                const blocks = getStepBlocks(between, [from, to], msPerPx, { firstId: blockCount + 1, fillOf: 'span' });
-                // A step that turned out to hold one item gave its number back; count past the highest one used.
-                blockCount = Math.max(blockCount, ...blocks.filter(isAppBlock).map((block) => -block.id));
-                drawn.push(...blocks);
-            }
-            from = Math.max(from, end);
+        const previous = spell[spell.length - 1];
+        if (previous && begin - runEnd(previous) >= MIXED_GAP_PX * msPerPx) {
+            closeSpell();
         }
+        spell.push(run);
     }
+    closeSpell();
 
     return drawn.some(isAppBlock) ? drawn.sort((first, second) => first.beginDate - second.beginDate) : null;
 };
-
-interface StepBlockOptions {
-    /** The first block gets this number, negated, as its id. Ids count on from it. */
-    firstId?: number;
-    /**
-     * What a step's recorded time is measured against, to tell a gap from a filled step: the whole step, or only
-     * the part of it inside the range. The second is for a range cut out between two blocks, where a short
-     * stretch packed with items is not a gap.
-     */
-    fillOf?: 'step' | 'span';
-}
 
 /**
  * Fixed steps of time across the range, each coloured by the app with the most time in it, with neighbouring steps
@@ -418,7 +447,6 @@ const getStepBlocks = (
     inView: ITrackItem[],
     [rangeStart, rangeEnd]: [number, number],
     msPerPx: number,
-    { firstId = 1, fillOf = 'step' }: StepBlockOptions = {},
 ): (AppBlock | ITrackItem)[] => {
     const stepMin =
         BLOCK_STEPS_MIN.find((minutes) => (minutes * 60_000) / msPerPx >= MIN_BLOCK_PX) ??
@@ -452,7 +480,7 @@ const getStepBlocks = (
             entry.ms += ms;
             perApp.set(item.app, entry);
         }
-        if (filled < (fillOf === 'span' ? to - from : stepMs) * MIN_FILL) {
+        if (filled < stepMs * MIN_FILL) {
             continue;
         }
         const shares = [...perApp.values()].sort((first, second) => second.ms - first.ms);
@@ -491,7 +519,7 @@ const getStepBlocks = (
         }
         blocks.push({
             // Negative, so a block is never taken for a recorded item.
-            id: -(blocks.length + firstId),
+            id: -(blocks.length + 1),
             app: top.app,
             color: top.color,
             taskName: TrackItemType.AppTrackItem,

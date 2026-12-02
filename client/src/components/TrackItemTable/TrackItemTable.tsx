@@ -15,7 +15,7 @@ import { pauseQuietly } from '../Timeline/liveViewNotice';
 import { useTitleSearchMatches } from '../Timeline/useTitleSearchMatches';
 import { ItemsTable } from './ItemsTable';
 import { defaultTableButtonsProps, rangeLabel } from './TrackItemTable.utils';
-import { TrackItemTableButtons } from './TrackItemTableButtons';
+import { DeleteItemsButton, TrackItemTableButtons } from './TrackItemTableButtons';
 import { TrackItemTableFeatures } from './trackItemTableFeatures';
 import { Tooltip } from '../ui/tooltip';
 import { SHORT_WINDOW } from '../../theme/theme.utils';
@@ -85,6 +85,7 @@ export const TrackItemTable = ({ type, resetButtonsRef }) => {
     const setTitleSearch = useStoreActions((actions) => actions.setTitleSearch);
     const focusedItemId = useStoreState((state) => state.focusedItemId);
     const setSelectedTimelineItem = useStoreActions((actions) => actions.setSelectedTimelineItem);
+    const fetchTimerange = useStoreActions((actions) => actions.fetchTimerange);
     const { keyword } = useTitleSearchMatches();
 
     const visibleItems = useMemo(() => filterItems(items, visibleTimerange), [items, visibleTimerange]);
@@ -167,6 +168,9 @@ export const TrackItemTable = ({ type, resetButtonsRef }) => {
                     )
                 }
                 customTableButtons={<TrackItemTableButtons {...defaultTableButtonsProps} />}
+                renderSelectionActions={(ticked) => (
+                    <DeleteItemsButton items={ticked} onDeleted={() => fetchTimerange()} />
+                )}
             />
         </Box>
     );

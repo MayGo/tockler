@@ -23,11 +23,11 @@ import { rangeToDomain } from '../../timeline.util';
 import { clockDuration, formatDurationCompact, formatDurationInternal, ITEM_TYPES } from '../../utils';
 import { BrushHandle } from './BrushHandle';
 import { CLIPPED_MARK_ROOM, clippedEndNotes } from './clippedEnds';
-import { GroupedSample, setGroupedSample } from './groupedKey';
+import { setHasMixedBlocks } from './groupedKey';
 import { DraftBrush, LaneMark } from './SelectionMark';
 import { BAR_WIDTH, CHART_PADDING, CHART_SCALE } from './timeline.constants';
 import { getDynamicTimeFormat, timeAxisTicks } from './timeline.format.utils';
-import { getAppBlocks, getBarCluster, getTrackItemOrderFn, isAppBlock } from './timeline.utils';
+import { getAppBlocks, getBarCluster, getTrackItemOrderFn, isAppBlock, isMixedBlock } from './timeline.utils';
 import { matchesLast, matchesTitleKeyword, titleHighlightBarStyle } from './titleSearch.utils';
 import { useTitleSearchMatches } from './useTitleSearchMatches';
 
@@ -40,8 +40,6 @@ const domainPadding: DomainPaddingPropType = { y: 0, x: 10 };
 
 // Victory pins a brush edge that lies outside the view this close to the chart's side.
 const EDGE_HANDLE_MARGIN = CHART_PADDING.left + 12;
-
-const NEUTRAL_SWATCH = '#8a8f98';
 
 const TASK_CORNER = 4;
 
@@ -69,7 +67,7 @@ const MINUTE_MS = 60 * 1000;
 // A stretch without status shorter than this on screen is not marked.
 const UNRECORDED_MIN_PX = 8;
 const UNRECORDED_LABEL = 'Not recorded';
-const UNRECORDED_LABEL_WIDTH = 76;
+const UNRECORDED_LABEL_WIDTH = 82;
 const STATUS_LANE_CENTRE = 40;
 
 const hourMinute = (ms: number) => convertDate(ms).toFormat(TIME_FORMAT_SHORT);
@@ -106,7 +104,7 @@ const Unrecorded = ({ scale, spans }: { scale?: any; spans: [number, number][] }
                                     y={STATUS_LANE_CENTRE}
                                     dy="0.35em"
                                     textAnchor="middle"
-                                    style={{ fontSize: 12 }}
+                                    style={{ fontSize: 13 }}
                                     fill="var(--chakra-colors-fg-muted)"
                                 >
                                     {UNRECORDED_LABEL}
@@ -132,19 +130,17 @@ const Unrecorded = ({ scale, spans }: { scale?: any; spans: [number, number][] }
     );
 };
 
-/** Tells the key beside the chart whether the App lane is grouped, and in which colours. */
-const GroupedKeySource = ({ sample }: { sample: GroupedSample | null }) => {
-    const main = sample?.main;
-    const first = sample?.others[0];
-    const second = sample?.others[1];
+/** Tells the key beside the chart whether the App lane shows pale blocks of several apps. */
+const MixedBlocksKeySource = ({ hasMixedBlocks }: { hasMixedBlocks: boolean }) => {
     useEffect(() => {
-        setGroupedSample(main && first && second ? { main, others: [first, second] } : null);
-        return () => setGroupedSample(null);
-    }, [main, first, second]);
+        setHasMixedBlocks(hasMixedBlocks);
+        return () => setHasMixedBlocks(false);
+    }, [hasMixedBlocks]);
     return null;
 };
 
-const STATUS_BAR_WIDTH = 12;
+// Thin, so the Status lane reads as a line under the tasks and not as the chart's heaviest band.
+const STATUS_BAR_WIDTH = 8;
 
 const laneWidth = ({ datum }: { datum?: { taskName?: string } }) =>
     datum?.taskName === TrackItemType.StatusTrackItem ? STATUS_BAR_WIDTH : BAR_WIDTH;
@@ -159,7 +155,7 @@ export const barStyle = (isDark: boolean, keyword: string): VictoryStyleInterfac
 });
 
 /** A line at the current time. Victory gives chart children the scale; here time runs along its `y`. */
-const NOW_LABEL_WIDTH = 30;
+const NOW_LABEL_WIDTH = 32;
 
 interface NowLineProps {
     scale?: any;
@@ -190,7 +186,7 @@ const NowLine = ({ scale, now, top = 0, bottom = 80, draftEnd }: NowLineProps) =
                     x={nearRightEdge ? x - 6 : x + 6}
                     y={top + 11}
                     textAnchor={nearRightEdge ? 'end' : 'start'}
-                    style={{ fontSize: 12, fontWeight: 600 }}
+                    style={{ fontSize: 13, fontWeight: 600 }}
                     fill="var(--chakra-colors-brand-fg)"
                 >
                     Now
@@ -341,7 +337,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
             return {
                 color: d.color,
                 app: d.app,
-                title: d.blockShares.length > 1 ? `Mostly ${d.app}` : d.app,
+                title: d.blockShares.length > 1 ? `Several apps, mostly ${d.app}` : d.app,
                 subtitle: `${d.blockItems.length} ${d.blockItems.length === 1 ? 'item' : 'items'}, ${clock(d.beginDate)}–${clock(d.endDate)}`,
                 lines: [
                     d.blockShares
@@ -370,17 +366,9 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
         };
     };
 
-    // Status bars are too thin to carry text; their colours are explained under the chart. A block carries its
-    // app's name like any other bar of the lane: how many items it stands for is in its tooltip and its list.
-    const getBarLabel = (d) => (d.taskName === TrackItemType.StatusTrackItem ? undefined : d.app);
-    // What a block is made of, as shares of the recorded time in it.
-    const getMix = (d) => {
-        if (!isAppBlock(d)) {
-            return undefined;
-        }
-        const total = d.blockShares.reduce((sum, share) => sum + share.ms, 0);
-        return total > 0 ? d.blockShares.map((share) => ({ color: share.color, share: share.ms / total })) : undefined;
-    };
+    // Status bars are too thin to carry text; their colours are explained under the chart. A stretch of one app
+    // carries that app's icon and name. A pale block of several apps carries neither: one name would be wrong.
+    const getBarLabel = (d) => (d.taskName === TrackItemType.StatusTrackItem || isMixedBlock(d) ? undefined : d.app);
 
     const getAriaLabel = (d) => {
         if (isAppBlock(d)) {
@@ -389,7 +377,8 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
             const clock = (ms: number) => convertDate(ms).toFormat(TIME_FORMAT);
             const first = Math.min(...d.blockItems.map((item: ITrackItem) => item.beginDate));
             const last = Math.max(...d.blockItems.map((item: ITrackItem) => item.endDate));
-            return `App: mostly ${d.app}, ${d.blockItems.length} items, ${clock(first)} to ${clock(last)}. Enter lists them.`;
+            const name = isMixedBlock(d) ? `several apps, mostly ${d.app}` : d.app;
+            return `App: ${name}, ${d.blockItems.length} items, ${clock(first)} to ${clock(last)}. Enter lists them.`;
         }
         const lane = ITEM_TYPES[d.taskName] ?? 'Item';
         const name = d.taskName === TrackItemType.StatusTrackItem ? String(d.app).toLowerCase() : d.app;
@@ -417,8 +406,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
     // the colour of the app with the most time in it. A title filter marks single items, so it keeps them.
     const appBlocks = keyword ? null : getAppBlocks(appItems, [rangeStart.toMillis(), rangeEnd.toMillis()], plotWidth);
     const drawnAppItems: ITrackItem[] = appBlocks ?? appItems;
-    // A block of several apps, to draw the key for the grouped lane from.
-    const sampleBlock = appBlocks?.filter(isAppBlock).find((block) => block.blockShares.length > 1);
+    const hasMixedBlocks = !!appBlocks?.some(isMixedBlock);
 
     // Tasks, then status, then apps: the order of the rows on screen, which is the order a screen reader meets them.
     const timelineData = matchesLast([...logItems, ...statusItems, ...drawnAppItems], keyword);
@@ -632,8 +620,6 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                     dataComponent={
                         <BarWithTooltip
                             draws="label"
-                            getMix={getMix}
-                            laneHeight={BAR_WIDTH}
                             getTooltipLabel={getTooltipLabel}
                             getBarLabel={getBarLabel}
                             getLabelSpan={(d) => labelSpans.get(spanKey(d))}
@@ -734,21 +720,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                     />
                 )}
             </VictoryChart>
-            <GroupedKeySource
-                sample={
-                    sampleBlock
-                        ? {
-                              main: sampleBlock.color ?? NEUTRAL_SWATCH,
-                              others: [
-                                  sampleBlock.blockShares[1]?.color ?? NEUTRAL_SWATCH,
-                                  sampleBlock.blockShares[2]?.color ??
-                                      sampleBlock.blockShares[1]?.color ??
-                                      NEUTRAL_SWATCH,
-                              ],
-                          }
-                        : null
-                }
-            />
+            <MixedBlocksKeySource hasMixedBlocks={hasMixedBlocks} />
         </Box>
     );
 });

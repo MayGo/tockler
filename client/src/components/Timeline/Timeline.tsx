@@ -16,9 +16,9 @@ import { MainTimelineChart } from './MainTimelineChart';
 import { useCreateNewTask } from './NewLogButton';
 import { SmallTimelineChart } from './SmallTimelineChart';
 import { TimelineItemEdit } from './TimelineItemEdit';
-import { useGroupedSample } from './groupedKey';
+import { useHasMixedBlocks } from './groupedKey';
 import { coversWholeRange } from './timeline.utils';
-import { IDLE_PATTERN_ID } from './titleSearch.utils';
+import { IDLE_PATTERN_ID, MIXED_BLOCK_OPACITY } from './titleSearch.utils';
 import { ColorSwatch } from '../ColorSwatch';
 
 // Both charts start after this gutter, so their time axes line up and the row labels have a place.
@@ -80,13 +80,13 @@ const useStatusKey = () => {
     }));
 };
 
-const GROUPED_HELP =
-    'A block groups nearby items. Its colour is the app with the most time and the strip under it shows the others. Open a block to list its items, or zoom in.';
+const MIXED_HELP =
+    'A pale block stands for short items of several apps. Its colour is the app with the most time in it. Open a block to list its items, or zoom in.';
 
 /** What the Status lane's three looks mean and, while the App lane is grouped, what a block is. */
 export const StatusKey = () => {
     const statusKey = useStatusKey();
-    const grouped = useGroupedSample();
+    const hasMixedBlocks = useHasMixedBlocks();
     return (
         <Flex as="ul" listStyleType="none" gap={2} aria-label="Chart key" flexShrink={0} ml="auto">
             {statusKey.map(({ app, label, color }) => (
@@ -95,9 +95,9 @@ export const StatusKey = () => {
                     {label}
                 </Flex>
             ))}
-            {grouped && (
+            {hasMixedBlocks && (
                 <Box as="li" display="flex">
-                    <Tooltip content={GROUPED_HELP} positioning={{ placement: 'bottom-end' }}>
+                    <Tooltip content={MIXED_HELP} positioning={{ placement: 'bottom-end' }}>
                         <chakra.button
                             type="button"
                             display="inline-flex"
@@ -113,18 +113,12 @@ export const StatusKey = () => {
                                 outlineOffset: '2px',
                             }}
                         >
-                            {/* A block with its strip, in the colours of one on the chart. */}
-                            <Box
-                                w="14px"
-                                h="12px"
-                                borderRadius="2px"
-                                flexShrink={0}
-                                aria-hidden
-                                style={{
-                                    background: `linear-gradient(to bottom, ${grouped.main} 0 58%, transparent 58%), linear-gradient(to right, ${grouped.others[0]} 0 55%, ${grouped.others[1]} 55%)`,
-                                }}
-                            />
-                            Grouped: several short items
+                            {/* Solid beside pale, in the page's own grey: no app has this colour. */}
+                            <Flex aria-hidden flexShrink={0} borderRadius="2px" overflow="hidden">
+                                <Box w="7px" h="10px" bg="fg.muted" />
+                                <Box w="9px" h="10px" bg="fg.muted" opacity={MIXED_BLOCK_OPACITY} />
+                            </Flex>
+                            Pale: several apps
                             <LuInfo aria-hidden />
                         </chakra.button>
                     </Tooltip>
@@ -135,15 +129,8 @@ export const StatusKey = () => {
 };
 
 const ChartWell = ({ children, ...rest }) => (
-    <Box
-        position="relative"
-        bg="bg.subtle"
-        borderRadius="md"
-        pl={LABEL_GUTTER}
-        pr={3}
-        py={`${WELL_PADDING_Y}px`}
-        {...rest}
-    >
+    // The grey panel is drawn once, round the overview and the chart together, by the page.
+    <Box position="relative" borderRadius="md" pl={LABEL_GUTTER} pr={3} py={`${WELL_PADDING_Y}px`} {...rest}>
         {children}
     </Box>
 );
@@ -292,7 +279,14 @@ export const DayOverview = () => {
         return null;
     }
     return (
-        <ChartWell py="6px" mt={2} overflow="hidden" style={{ height: isShortestWindow ? '50px' : '62px' }}>
+        <ChartWell
+            py="6px"
+            overflow="hidden"
+            borderBottomWidth="1px"
+            borderColor="border"
+            borderBottomRadius={0}
+            style={{ height: isShortestWindow ? '51px' : '63px' }}
+        >
             <Text
                 position="absolute"
                 left={3}

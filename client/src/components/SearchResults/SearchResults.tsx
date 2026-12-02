@@ -12,9 +12,8 @@ import { ITrackItem } from '../../@types/ITrackItem';
 import { SearchResultI } from '../../services/trackItem.api';
 import { useStoreActions } from '../../store/easyPeasy';
 import { ItemsTable } from '../TrackItemTable/ItemsTable';
-import { defaultTableButtonsProps } from '../TrackItemTable/TrackItemTable.utils';
 import { TrackItemTableFeatures } from '../TrackItemTable/trackItemTableFeatures';
-import { SearchDeleteButtons } from './SearchDeleteButtons';
+import { DeleteItemsButton } from '../TrackItemTable/TrackItemTableButtons';
 import { FromSearchState, SearchSnapshotContext } from './searchReturn';
 
 const STEP_MS = 5 * 60 * 1000;
@@ -134,7 +133,7 @@ const SearchResultsPlain = ({
             emptyHint="Try other words, another item type, or a longer date range."
             highlightText={searchText}
             emptyAction={emptyAction}
-            customTableButtons={<SearchDeleteButtons refreshData={refreshData} {...defaultTableButtonsProps} />}
+            renderSelectionActions={(ticked) => <DeleteItemsButton items={ticked} onDeleted={refreshData} />}
         />
     );
 };

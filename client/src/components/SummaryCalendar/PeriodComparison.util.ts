@@ -19,6 +19,9 @@ interface ComparisonRangeInput {
     now: DateTime;
 }
 
+// Three letters for every month: the app's British locale writes September with four.
+const dayAndMonth = (date: DateTime) => date.setLocale('en-US').toFormat('d MMM');
+
 /**
  * The stretch of the previous month or year that the one on show is compared with. A period with today in it
  * is not over yet, so it is compared with the same part of the one before: 1 to 24 October with 1 to 24
@@ -46,9 +49,9 @@ export const getComparisonRange = ({ selectedDate, mode, now }: ComparisonRangeI
         return { from, to, label: from.toFormat(isMonth ? 'MMMM' : 'yyyy'), isToDate };
     }
     if (isMonth) {
-        return { from, to, label: to.day === 1 ? to.toFormat('d MMM') : `1–${to.toFormat('d MMM')}`, isToDate };
+        return { from, to, label: to.day === 1 ? dayAndMonth(to) : `1–${dayAndMonth(to)}`, isToDate };
     }
-    return { from, to, label: `${from.toFormat('yyyy')} to ${to.toFormat('d MMM')}`, isToDate };
+    return { from, to, label: `${from.toFormat('yyyy')} to ${dayAndMonth(to)}`, isToDate };
 };
 
 export interface ComparisonText {

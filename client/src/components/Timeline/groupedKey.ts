@@ -1,27 +1,17 @@
 import { useSyncExternalStore } from 'react';
 
 /**
- * Whether the chart's App lane is drawn as grouped blocks, and in which colours, for the key beside the chart.
- * The chart knows (it depends on the chart's width); the key is drawn elsewhere on the page.
+ * Whether the chart's App lane shows pale blocks of several apps, for the key beside the chart. The chart knows
+ * (it depends on the chart's width); the key is drawn elsewhere on the page.
  */
-export interface GroupedSample {
-    /** The colour of a block: the app with the most time in it. */
-    main: string;
-    /** The colours of its strip: the other apps. */
-    others: [string, string];
-}
-
-let current: GroupedSample | null = null;
+let current = false;
 const listeners = new Set<() => void>();
 
-const isSame = (a: GroupedSample | null, b: GroupedSample | null) =>
-    a === b || (!!a && !!b && a.main === b.main && a.others[0] === b.others[0] && a.others[1] === b.others[1]);
-
-export const setGroupedSample = (sample: GroupedSample | null) => {
-    if (isSame(current, sample)) {
+export const setHasMixedBlocks = (hasMixedBlocks: boolean) => {
+    if (current === hasMixedBlocks) {
         return;
     }
-    current = sample;
+    current = hasMixedBlocks;
     listeners.forEach((listener) => listener());
 };
 
@@ -34,5 +24,5 @@ const subscribe = (listener: () => void) => {
 
 const getSnapshot = () => current;
 
-/** The sample to draw the key from, or null while the App lane shows single items. */
-export const useGroupedSample = () => useSyncExternalStore(subscribe, getSnapshot);
+/** True while the App lane shows at least one pale block. */
+export const useHasMixedBlocks = () => useSyncExternalStore(subscribe, getSnapshot);

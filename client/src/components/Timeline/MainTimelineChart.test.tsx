@@ -105,7 +105,7 @@ describe('MainTimelineChart', () => {
         const { container } = renderChart([at('08:00:00'), at('18:00:00')], [...run, browser]);
 
         expect(screen.getAllByRole('button', { name: /^App: / }).map((bar) => bar.getAttribute('aria-label'))).toEqual([
-            'App: mostly Editor, 3 items, 09:00:00 to 10:40:00. Enter lists them.',
+            'App: Editor, 3 items, 09:00:00 to 10:40:00. Enter lists them.',
             'App: Browser, Browser window, 11:00:00 to 12:00:00, 1h',
         ]);
         // The block is 167 pixels long: the icon and the whole name, with no count after it.

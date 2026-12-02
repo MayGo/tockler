@@ -1,4 +1,4 @@
-import { Box, Button, Flex, Text, VStack } from '@chakra-ui/react';
+import { Box, Button, Flex, Grid, Text, VStack } from '@chakra-ui/react';
 import { useMediaQuery } from '@uidotdev/usehooks';
 import { LuArrowLeft } from 'react-icons/lu';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -22,12 +22,19 @@ import { useInterval } from '../hooks/intervalHook';
 import { FromSearchState, RestoreSearchState } from '../components/SearchResults/searchReturn';
 import { useStoreActions, useStoreState } from '../store/easyPeasy';
 import { SHORT_WINDOW } from '../theme/theme.utils';
+import { HEADER_HEIGHT } from '../components/Header/Header';
 
 const BG_SYNC_DELAY_MS = 5000;
 
 // From this width the date and range controls share one line, and the filter and New task sit beside the day's
 // title. The default window, 1080 wide, is past it.
 const ONE_LINE_CONTROLS_QUERY = '(min-width: 1080px)';
+
+// In a wide window the list of items and the figures about it stand side by side: the list starts right under
+// the chart, and its Title column is no wider than a title. Under 1400px the column would take the room the
+// titles need, so the figures stay above the list there.
+const SIDE_BY_SIDE_QUERY = '(min-width: 1400px)';
+const RAIL_WIDTH = '20rem';
 
 export function TimelinePage() {
     const fetchTimerange = useStoreActions((actions) => actions.fetchTimerange);
@@ -47,6 +54,7 @@ export function TimelinePage() {
 
     const isEmptyDay = useIsEmptyDay();
     const hasOneLineControls = useMediaQuery(ONE_LINE_CONTROLS_QUERY);
+    const isSideBySide = useMediaQuery(SIDE_BY_SIDE_QUERY);
 
     const timerange = useStoreState((state) => state.timerange);
     const isOneDay = timerange[0].hasSame(timerange[1], 'day');
@@ -162,17 +170,14 @@ export function TimelinePage() {
                     range in detail with the key for both charts under it. The overview folds away when the whole
                     day is in view; with the controls above it, the button that was pressed stays under the
                     pointer. */}
-                {!isEmptyDay && (
-                    <>
-                        {!hasOneLineControls && (
-                            <Box mt={2}>
-                                <VisibleRange />
-                            </Box>
-                        )}
-                        <DayOverview />
-                    </>
+                {!isEmptyDay && !hasOneLineControls && (
+                    <Box mt={2}>
+                        <VisibleRange />
+                    </Box>
                 )}
-                <Box mt={2}>
+                {/* One panel for both charts: the marked part of the overview is what the lanes under it show. */}
+                <Box mt={2} bg="bg.subtle" borderRadius="md">
+                    {!isEmptyDay && <DayOverview />}
                     <Timeline />
                 </Box>
                 <BarClusterPanel />
@@ -181,12 +186,28 @@ export function TimelinePage() {
 
             {/* A day with nothing recorded has one message, in the chart, and nothing below it. */}
             {!isEmptyDay && (
-                <>
-                    <DaySummary />
-                    <CardBox p={0}>
+                // One tree at every width, so the list keeps its sorting and ticked rows when the window is resized.
+                <Grid
+                    templateColumns={isSideBySide ? `minmax(0, 1fr) ${RAIL_WIDTH}` : 'minmax(0, 1fr)'}
+                    gap={3}
+                    alignItems="start"
+                    css={{ [SHORT_WINDOW]: { gap: 'var(--chakra-spacing-2)' } }}
+                >
+                    <Box
+                        order={isSideBySide ? 2 : 1}
+                        minW={0}
+                        // The figures stay beside the list while it scrolls.
+                        position={isSideBySide ? 'sticky' : undefined}
+                        top={isSideBySide ? `calc(${HEADER_HEIGHT} + var(--chakra-spacing-3))` : undefined}
+                        maxH={isSideBySide ? `calc(100vh - ${HEADER_HEIGHT} - var(--chakra-spacing-6))` : undefined}
+                        overflowY={isSideBySide ? 'auto' : undefined}
+                    >
+                        <DaySummary rail={isSideBySide} />
+                    </Box>
+                    <CardBox p={0} order={isSideBySide ? 1 : 2} minW={0}>
                         <TrackItemTabs />
                     </CardBox>
-                </>
+                </Grid>
             )}
         </VStack>
     );

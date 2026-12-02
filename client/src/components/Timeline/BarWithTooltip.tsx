@@ -141,7 +141,6 @@ export const useHoveredBar = () => {
 };
 
 const LABEL_FONT_SIZE = 12;
-const MIX_STRIP_HEIGHT = 5;
 // A task's name is cut short only while six letters of it and the ellipsis still fit: "Bi…" names nothing, and
 // neither did one letter or two without the ellipsis. A shorter bar has its colour, its tooltip and the Tasks list.
 const TASK_NAME_SHOWN = 7;
@@ -159,13 +158,6 @@ interface PropsI {
      * whole beside the app's icon or not at all.
      */
     getBarLabel?: (datum: any) => string | string[] | undefined;
-    /**
-     * What a bar that stands for several items is made of, as shares of its length. Drawn as a thin strip along
-     * the bar's lower edge, so the bar does not pass for a single item.
-     */
-    getMix?: (datum: any) => { color?: string; share: number }[] | undefined;
-    /** The height of the bars, for placing the strip. */
-    laneHeight?: number;
     /**
      * The stretch of time the label may use: several neighbouring bars of one app share one label. `null` means
      * another bar of the run draws it; without an answer the label uses the bar's own extent.
@@ -239,8 +231,6 @@ export const BarWithTooltip = ({
     isTabStop: isTabStopFn,
     isDimmed,
     draws,
-    getMix,
-    laneHeight = 0,
     x = 0,
     y = 0,
     ...rest
@@ -318,40 +308,6 @@ export const BarWithTooltip = ({
     const lastCandidate = candidates[candidates.length - 1];
     const span = getLabelSpan?.(datum);
 
-    // The strip of what a grouped bar is made of, along its lower edge.
-    let mixStrip: ReactNode = null;
-    const mix = draws === 'bar' ? undefined : getMix?.(datum);
-    if (mix && mix.length > 1 && rest.scale?.y && laneHeight > 0) {
-        const [plotLeft, plotRight] = rest.scale.y.range();
-        const barLeft = Math.max(rest.scale.y(datum.beginDate), plotLeft);
-        const barRight = Math.min(rest.scale.y(datum.endDate), plotRight);
-        const barWidth = Math.max(barRight - barLeft, 0);
-        // Where each part starts: the shares before it, added up.
-        const starts = mix.map((_, index) => mix.slice(0, index).reduce((sum, part) => sum + part.share, 0));
-        mixStrip = (
-            <g pointerEvents="none" aria-hidden>
-                {/* A hairline in the page's surface colour sets the strip off from the block above it. */}
-                <rect
-                    x={barLeft}
-                    y={y + laneHeight / 2 - MIX_STRIP_HEIGHT - 1}
-                    width={barWidth}
-                    height={1}
-                    fill="var(--chakra-colors-bg-subtle)"
-                />
-                {mix.map((part, index) => (
-                    <rect
-                        key={index}
-                        x={barLeft + barWidth * (starts[index] ?? 0)}
-                        y={y + laneHeight / 2 - MIX_STRIP_HEIGHT}
-                        width={Math.max(barWidth * part.share, 0)}
-                        height={MIX_STRIP_HEIGHT}
-                        fill={part.color ?? 'var(--chakra-colors-border-emphasized)'}
-                    />
-                ))}
-            </g>
-        );
-    }
-
     if (lastCandidate && rest.scale?.y && span !== null) {
         const [spanBegin, spanEnd] = span ?? [datum.beginDate, datum.endDate];
         // These charts are horizontal: Victory's `y` scale runs along the time axis and `y` is the lane's centre.
@@ -360,8 +316,7 @@ export const BarWithTooltip = ({
         const right = Math.min(rest.scale.y(spanEnd), plotRight);
         const width = right - left;
         const dimmed = !!isDimmed?.(datum);
-        // A grouped bar has a strip along its foot; its icon and name sit in the part above it.
-        const labelY = mix && mix.length > 1 ? y - MIX_STRIP_HEIGHT / 2 : y;
+        const labelY = y;
 
         const nameAt = (textX: number, shown: string) => (
             <>
@@ -416,12 +371,13 @@ export const BarWithTooltip = ({
             }
         } else {
             // One rule for every bar of the App lane, at any zoom: icon and whole name, the icon alone, or only
-            // the bar's colour. A faded bar steps back, so it carries no icon tile, only its name where that fits.
-            const shows = appLabelFor({ width, name: lastCandidate, hasIcon: !!appIcon && !dimmed });
+            // the bar's colour. A bar faded by the title filter keeps what it carried, fainter: nothing moves
+            // when a filter is typed.
+            const shows = appLabelFor({ width, name: lastCandidate, hasIcon: !!appIcon });
             const tileLeft = iconTileLeft(left, width);
             const icon =
                 appIcon && (shows === 'icon' || shows === 'icon-and-name') ? (
-                    <g pointerEvents="none" aria-hidden>
+                    <g pointerEvents="none" aria-hidden opacity={dimmed ? 0.55 : 1}>
                         <rect
                             x={tileLeft}
                             y={labelY - ICON_TILE / 2}
@@ -456,12 +412,7 @@ export const BarWithTooltip = ({
     }
 
     if (draws === 'label') {
-        return (
-            <>
-                {mixStrip}
-                {label}
-            </>
-        );
+        return <>{label}</>;
     }
     return (
         <>
@@ -476,7 +427,6 @@ export const BarWithTooltip = ({
                 className={HOVERABLE_BAR_CLASS}
                 events={events}
             />
-            {draws === 'bar' ? null : mixStrip}
             {draws === 'bar' ? null : label}
         </>
     );
