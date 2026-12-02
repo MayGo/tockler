@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { SummaryContext } from '../../SummaryContext';
 import { CALENDAR_MODE, DAY_MONTH_FORMAT } from '../../SummaryContext.util';
 import { getPeriodFigures, periodKeyLabel, sumSummary } from './SummaryCalendar.util';
-import { COLORS, convertDate, TIME_FORMAT_SHORT } from '../../constants';
+import { COLORS, convertDate, TASKS_SERIES_SWATCH, TIME_FORMAT_SHORT } from '../../constants';
 import { Logger } from '../../logger';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { formatDurationCompact } from '../../utils';
@@ -20,8 +20,16 @@ interface CellSummary {
     tasks?: number;
 }
 
+// The Tasks square is outlined, as its bars are in the charts below.
 const Dot = ({ color }: { color: string }) => (
-    <Box w="8px" h="8px" borderRadius="2px" bg={color} flexShrink={0} aria-hidden />
+    <Box
+        w="8px"
+        h="8px"
+        borderRadius="2px"
+        flexShrink={0}
+        aria-hidden
+        css={color === COLORS.tasks ? TASKS_SERIES_SWATCH : { background: color }}
+    />
 );
 
 // The same square as in the day cells, at every width.

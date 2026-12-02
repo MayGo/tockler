@@ -411,6 +411,12 @@ export const TimelineItemEdit = memo(() => {
                         </Text>
                     ) : (
                         <Text color="fg.muted" textStyle="xs" mt={2}>
+                            {/* On a line of its own, under the times it is about. */}
+                            {nothingRecorded && (
+                                <Box as="span" display="block" color="fg" mb={0.5}>
+                                    No activity was recorded during these times.
+                                </Box>
+                            )}
                             {durationText}
                             {endsInFuture ? '. The end time is later than now.' : ''}
                             {/* Where a new task's times come from, so the filled-in fields are not a riddle. */}
@@ -425,7 +431,6 @@ export const TimelineItemEdit = memo(() => {
                                     Show the whole task
                                 </Button>
                             )}
-                            {nothingRecorded && ' No activity was recorded during these times.'}
                             {overlapping &&
                                 ` Overlaps “${overlapping.app}” (${formatTime(overlapping.beginDate, TIME_FORMAT_SHORT)}–${formatTime(overlapping.endDate, TIME_FORMAT_SHORT)}); both are kept if you save.`}
                         </Text>

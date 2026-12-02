@@ -316,7 +316,9 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
 
             <QuarterLabel>{labelAt(180)}</QuarterLabel>
             {nowFraction >= 0 && nowFraction <= 1 && (
-                <HStack gap={1.5} mt={-1} aria-hidden>
+                // In the corner opposite the 12h and 24h buttons: under the dial it ran into the hour labels
+                // whenever the current time was near the bottom.
+                <HStack gap={1.5} position="absolute" alignSelf="flex-start" top="3px" aria-hidden>
                     <Box w="3px" h="10px" bg="brand.solid" borderRadius="full" />
                     <Text textStyle="xs" color="fg.muted">
                         Now {DateTime.now().toFormat('HH:mm')}

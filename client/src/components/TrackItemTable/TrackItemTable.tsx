@@ -19,6 +19,7 @@ import { TrackItemTableButtons } from './TrackItemTableButtons';
 import { TrackItemTableFeatures } from './trackItemTableFeatures';
 import { Tooltip } from '../ui/tooltip';
 import { SHORT_WINDOW } from '../../theme/theme.utils';
+import { clockDuration } from '../../utils';
 
 const EMPTY_ARRAY: ITrackItem[] = [];
 
@@ -150,10 +151,9 @@ export const TrackItemTable = ({ type, resetButtonsRef }) => {
                     all: '',
                 }}
                 countedDuration={(item) =>
-                    Math.max(
-                        0,
-                        Math.min(item.endDate, visibleTimerange[1].toMillis()) -
-                            Math.max(item.beginDate, visibleTimerange[0].toMillis()),
+                    clockDuration(
+                        Math.max(item.beginDate, visibleTimerange[0].toMillis()),
+                        Math.min(item.endDate, visibleTimerange[1].toMillis()),
                     )
                 }
                 customTableButtons={<TrackItemTableButtons {...defaultTableButtonsProps} />}

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { diffAndFormatShort, formatDurationCompact, formatDurationInternal } from '../../utils';
+import { clockDuration, diffAndFormatShort, formatDurationCompact, formatDurationInternal } from '../../utils';
 import { Box, Button, Flex, Table, Text } from '@chakra-ui/react';
 import {
     Column,
@@ -26,9 +26,10 @@ import { trackItemTableFeatures, TrackItemTableFeatures } from './trackItemTable
 import { TrackItemTablePager } from './TrackItemTablePager';
 
 import { useMeasure } from '@uidotdev/usehooks';
-import { differenceInMilliseconds, format, isSameDay } from 'date-fns';
+import { format, isSameDay } from 'date-fns';
 import { ITrackItem } from '../../@types/ITrackItem';
 import { TIME_FORMAT } from '../../constants';
+import { LuChevronsUpDown } from 'react-icons/lu';
 import { TriangleDownIcon, TriangleUpIcon } from '../ui/icons';
 
 declare module '@tanstack/react-table' {
@@ -78,6 +79,14 @@ const COLUMN_NAMES = {
     app: { name: 'App', title: 'Title', all: 'All apps' },
     task: { name: 'Task', title: 'Description', all: 'All tasks' },
 };
+
+// A column that can be sorted and is not: a faint pair of arrows, so its heading reads as a control at rest.
+// The filled triangle stays for the column the rows are sorted by.
+const SortHint = () => (
+    <Box as="span" display="inline-flex" color="fg.subtle" opacity={0.7} aria-hidden>
+        <LuChevronsUpDown size={12} />
+    </Box>
+);
 
 // Below this table width the begin and end times share one column, which leaves room for the title.
 const COMPACT_BELOW = { oneDay: 780, manyDays: 900 };
@@ -487,7 +496,7 @@ export const ItemsTable = ({
 
     // Sum of all table data
     const filteredItems = table.getFilteredRowModel().rows.map((row) => row.original);
-    const fullLength = (item: ITrackItem) => differenceInMilliseconds(item.endDate, item.beginDate);
+    const fullLength = (item: ITrackItem) => clockDuration(item.beginDate, item.endDate);
     const sum = (items: ITrackItem[], duration: (item: ITrackItem) => number) =>
         items.reduce((total, item) => total + duration(item), 0);
     const subTotal = sum(filteredItems, countedDuration ?? fullLength);
@@ -623,6 +632,7 @@ export const ItemsTable = ({
                                                             {sorted === 'desc' && (
                                                                 <TriangleDownIcon boxSize={2.5} aria-hidden />
                                                             )}
+                                                            {!sorted && <SortHint />}
                                                         </SortButton>
                                                     )}
                                                     {sharesNameColumn && (
@@ -645,6 +655,7 @@ export const ItemsTable = ({
                                                             {nameSorted === 'desc' && (
                                                                 <TriangleDownIcon boxSize={2.5} aria-hidden />
                                                             )}
+                                                            {!nameSorted && <SortHint />}
                                                         </SortButton>
                                                     )}
                                                 </Table.ColumnHeader>

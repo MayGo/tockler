@@ -14,7 +14,7 @@ import {
     VictoryGroup,
     VictoryLine,
 } from 'victory';
-import { COLORS, convertDate, TIME_FORMAT_SHORT } from '../../constants';
+import { COLORS, convertDate, TASKS_SERIES_SWATCH, TIME_FORMAT_SHORT } from '../../constants';
 import { useChartThemeState } from '../../routes/ChartThemeProvider';
 import { CALENDAR_MODE, DAY_MONTH_FORMAT } from '../../SummaryContext.util';
 import { RootContext } from '../../RootContext';
@@ -39,7 +39,8 @@ const getXAxisDay = (d) => convertDate(d.beginDate).startOf('day').valueOf();
 
 // Flat fills, like every other bar in the app.
 const onlineStyle = { data: { fill: COLORS.green, strokeWidth: 0 } };
-const tasksStyle = { data: { fill: COLORS.tasks, strokeWidth: 0 } };
+// Outlined with a light fill, as in the key: Online is the solid one.
+const tasksStyle = { data: { fill: COLORS.tasks, fillOpacity: 0.3, stroke: COLORS.tasks, strokeWidth: 1.5 } };
 
 // The bar under the pointer darkens, so it is clear which day the line above the chart is about.
 const HOVERED_BAR = { [`& .${HOVERABLE_BAR_CLASS}:hover`]: { filter: 'brightness(0.7)' } };
@@ -82,7 +83,7 @@ const SeriesKey = () => (
             Online
         </Flex>
         <Flex as="li" alignItems="center" gap={1.5}>
-            <Box w="10px" h="10px" borderRadius="2px" bg={COLORS.tasks} />
+            <Box w="10px" h="10px" borderRadius="2px" css={TASKS_SERIES_SWATCH} />
             Tasks
         </Flex>
     </Flex>
@@ -411,7 +412,7 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
             </Panel>
             <Panel
                 title="First and last online"
-                description="Each bar runs from the first to the last time the computer was in use that day."
+                description="Each bar runs from the first to the last time the computer was in use that day, breaks included."
                 extra={
                     hoveredSpan ? (
                         <Readout content={hoveredSpan} />

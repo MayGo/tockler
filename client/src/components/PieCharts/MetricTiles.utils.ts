@@ -1,6 +1,7 @@
 import { DateTime } from 'luxon';
 import { ITrackItem } from '../../@types/ITrackItem';
 import { convertDate } from '../../constants';
+import { clockDuration } from '../../utils';
 
 export type SumItem = {
     app: string;
@@ -23,12 +24,13 @@ export const sumAppObject = (visibleTimerange: DateTime[]) => (newItem: { timeDi
         [convertDate(item.beginDate), convertDate(item.endDate)],
     );
 
-    const diff = endDate.diff(beginDate).milliseconds;
-    if (diff < 0) {
+    if (endDate < beginDate) {
         return { ...item, timeDiffInMs: newItem.timeDiffInMs };
     }
 
-    return { ...item, timeDiffInMs: newItem.timeDiffInMs + diff };
+    // Between the whole seconds the item's times are shown at, as in the table's rows: a total is then the sum
+    // of the durations a reader can see.
+    return { ...item, timeDiffInMs: newItem.timeDiffInMs + clockDuration(beginDate.toMillis(), endDate.toMillis()) };
 };
 
 export const sumApp = (visibleTimerange: DateTime[]) => (timeDiffInMs: number, item: ITrackItem) => {

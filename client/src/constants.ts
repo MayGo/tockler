@@ -29,6 +29,15 @@ export const convertDate = (d: Date | number | DateTime): DateTime => {
 // colour of none of them, and it is not the violet of buttons, selection and today's marker either.
 export const COLORS = { green: '#4C9A2A', tasks: '#3B82C4' };
 
+/**
+ * How the Tasks series is drawn beside Online on the Summary page: a light fill with an outline. The two series
+ * then differ in form as well as hue, which a fixed colour cannot promise next to colours the user picks.
+ */
+export const TASKS_SERIES_SWATCH = {
+    background: `color-mix(in srgb, ${COLORS.tasks} 30%, transparent)`,
+    boxShadow: `inset 0 0 0 1.5px ${COLORS.tasks}`,
+} as const;
+
 // The colour the app stores for online time by default. It is too pale on white, so it is drawn as the green
 // above. A colour the user picked for online time is anything else, and is drawn as picked.
 const STORED_ONLINE_DEFAULT = '#7ed321';

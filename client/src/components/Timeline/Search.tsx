@@ -1,4 +1,4 @@
-import { Box, Button, HStack, IconButton, Text } from '@chakra-ui/react';
+import { Box, Button, HStack, IconButton, VisuallyHidden } from '@chakra-ui/react';
 
 import { Switch } from '../ui/switch';
 import { toaster } from '../ui/toaster';
@@ -7,6 +7,7 @@ import { OnDatesChangeProps } from '@datepicker-react/hooks';
 import { DateTime } from 'luxon';
 import { memo, useEffect, useRef, useState } from 'react';
 import { AiOutlineLeft, AiOutlineRight } from 'react-icons/ai';
+import { LuPause } from 'react-icons/lu';
 import { Logger } from '../../logger';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { TIMERANGE_MODE_TODAY } from '../../store/mainStore';
@@ -67,9 +68,20 @@ export const Search = memo(() => {
 
     const showLiveViewButton = timerangeMode === TIMERANGE_MODE_TODAY;
 
+    // The switch and the button take each other's place; focus follows, so a keyboard press is not left on nothing.
+    const liveControlRef = useRef<HTMLDivElement>(null);
+    const refocusLiveControlRef = useRef(false);
+    useEffect(() => {
+        if (refocusLiveControlRef.current) {
+            refocusLiveControlRef.current = false;
+            liveControlRef.current?.querySelector<HTMLElement>('input, button')?.focus();
+        }
+    }, [liveView]);
+
     const toggleLiveView = () => {
         const newLiveView = !liveView;
         toggledByButtonRef.current = true;
+        refocusLiveControlRef.current = liveControlRef.current?.contains(document.activeElement) ?? false;
         setLiveView(newLiveView);
 
         // Log the user action
@@ -141,47 +153,42 @@ export const Search = memo(() => {
                     </Button>
                 </Tooltip>
             </HStack>
+            {/* One control for one job. While the chart follows the clock it is a switch; once it stops, by the
+                switch or by itself (a row ticked, an item opened), the switch gives way to a button that says
+                since when and is the way back. */}
             {showLiveViewButton && (
-                <Tooltip
-                    positioning={{ placement: 'top' }}
-                    content={
-                        liveView
-                            ? 'On: the chart moves with the clock. Recording is not affected. Click to hold the chart still.'
-                            : 'Off: the chart stays where it is. Recording continues. Click to follow the current time.'
-                    }
-                >
-                    <Box>
-                        <Switch checked={liveView} onChange={toggleLiveView}>
-                            Follow now
-                        </Switch>
-                    </Box>
-                </Tooltip>
+                <Box ref={liveControlRef} display="inline-flex" alignItems="center">
+                    {liveView ? (
+                        <Tooltip
+                            positioning={{ placement: 'top' }}
+                            content="The chart moves with the clock. Recording is not affected. Click to hold the chart still."
+                        >
+                            <Box>
+                                <Switch checked onChange={toggleLiveView}>
+                                    Follow now
+                                </Switch>
+                            </Box>
+                        </Tooltip>
+                    ) : (
+                        // The browser's own hint: the button appears under the pointer that paused the view, and
+                        // a card would open at once, over the day's title.
+                        <Button
+                            variant="outline"
+                            onClick={toggleLiveView}
+                            title="The chart stays where it is while you look around. Recording continues. Click to follow the current time again."
+                        >
+                            <LuPause />
+                            {/* "Paused" is the chart's view; the hint says recording goes on. */}
+                            Paused at {(pausedAt ?? DateTime.now()).toFormat('HH:mm')} · Resume
+                        </Button>
+                    )}
+                </Box>
             )}
-            {/* The switch also goes off by itself, when a row is ticked or an item opened: the words say what
-                state the view is in, whoever changed it. */}
+            {/* For screen readers, when the view stops without the control being pressed. */}
             {showLiveViewButton && !liveView && (
-                <Text
-                    textStyle="xs"
-                    color="fg.muted"
-                    whiteSpace="nowrap"
-                    display={{ base: 'none', lg: 'block' }}
-                    role="status"
-                >
-                    {/* One wording at every width. "View", because recording goes on. */}
-                    View paused at {(pausedAt ?? DateTime.now()).toFormat('HH:mm')}
-                </Text>
-            )}
-            {/* The view also pauses by itself; this is the way back, next to the note that says so. */}
-            {showLiveViewButton && !liveView && (
-                // A bordered button, like "Today" beside it: as bare words it read as part of the note.
-                <Button
-                    variant="outline"
-                    size="sm"
-                    display={{ base: 'none', lg: 'inline-flex' }}
-                    onClick={toggleLiveView}
-                >
-                    Resume
-                </Button>
+                <VisuallyHidden role="status">
+                    View paused at {(pausedAt ?? DateTime.now()).toFormat('HH:mm')}. Recording continues.
+                </VisuallyHidden>
             )}
         </HStack>
     );

@@ -431,8 +431,12 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
 
     const getAriaLabel = (d) => {
         if (isAppBlock(d)) {
-            const clock = (ms: number) => convertDate(ms).toFormat(TIME_FORMAT_SHORT);
-            return `App: mostly ${d.app}, ${d.blockItems.length} items, ${clock(d.beginDate)} to ${clock(d.endDate)}. Enter lists them.`;
+            // From the first item's start to the last one's end, as the list of the block's items heads itself:
+            // the block is drawn on the chart's grid, its items are not.
+            const clock = (ms: number) => convertDate(ms).toFormat(TIME_FORMAT);
+            const first = Math.min(...d.blockItems.map((item: ITrackItem) => item.beginDate));
+            const last = Math.max(...d.blockItems.map((item: ITrackItem) => item.endDate));
+            return `App: mostly ${d.app}, ${d.blockItems.length} items, ${clock(first)} to ${clock(last)}. Enter lists them.`;
         }
         const lane = ITEM_TYPES[d.taskName] ?? 'Item';
         const name = d.taskName === TrackItemType.StatusTrackItem ? String(d.app).toLowerCase() : d.app;

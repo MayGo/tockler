@@ -1,4 +1,4 @@
-import { Box, Flex, IconButton, Table, Text } from '@chakra-ui/react';
+import { Box, Button, Flex, Table, Text } from '@chakra-ui/react';
 import { DateTime } from 'luxon';
 import { useEffect, useState } from 'react';
 import { LuList } from 'react-icons/lu';
@@ -123,7 +123,7 @@ export const SearchGroups = ({
                                 Share
                             </Table.ColumnHeader>
                             {/* Not "Items" again: that heads the count. */}
-                            <Table.ColumnHeader w="3.5rem">View</Table.ColumnHeader>
+                            <Table.ColumnHeader w={{ base: '3.5rem', xl: '7.5rem' }}>View</Table.ColumnHeader>
                         </Table.Row>
                     </Table.Header>
                     <Table.Body>
@@ -195,12 +195,20 @@ export const SearchGroups = ({
                                         {formatDurationCompact(group.duration)}
                                     </Table.Cell>
                                     <Table.Cell>
-                                        <Flex alignItems="center" gap={2}>
-                                            {/* Capped: a bar the width of the window puts its figure a long way
-                                                from the time it is a share of. */}
+                                        {/* The figure first, beside the time it is a share of; the bar then
+                                            takes the rest of the row and ends at the row's action. */}
+                                        <Flex alignItems="center" gap={3}>
+                                            <Text
+                                                w="2.5rem"
+                                                textAlign="right"
+                                                flexShrink={0}
+                                                color="fg.muted"
+                                                fontVariantNumeric="tabular-nums"
+                                            >
+                                                {formatShare(share)}
+                                            </Text>
                                             <Box
                                                 flex="1"
-                                                maxW="15rem"
                                                 h="6px"
                                                 borderRadius="full"
                                                 bg="bg.muted"
@@ -215,23 +223,21 @@ export const SearchGroups = ({
                                                     style={{ width: `${Math.max(share * 100, 1)}%` }}
                                                 />
                                             </Box>
-                                            <Text
-                                                w="2.5rem"
-                                                textAlign="right"
-                                                color="fg.muted"
-                                                fontVariantNumeric="tabular-nums"
-                                            >
-                                                {formatShare(share)}
-                                            </Text>
                                         </Flex>
                                     </Table.Cell>
                                     <Table.Cell py={1}>
-                                        <Tooltip content="List these items" positioning={{ placement: 'left' }}>
-                                            <IconButton
+                                        {/* With room, the action says what it does; an icon alone left that
+                                            to a tooltip. */}
+                                        <Tooltip
+                                            content="Show these items in the list"
+                                            positioning={{ placement: 'left' }}
+                                        >
+                                            <Button
                                                 variant="ghost"
                                                 size="xs"
                                                 h={7}
                                                 minW={7}
+                                                px={{ base: 0, xl: 2 }}
                                                 // A short window has 32px rows; the button shrinks with them.
                                                 // Quiet in a column of twenty; full ink on the row being pointed at and on focus.
                                                 color="fg.muted"
@@ -241,11 +247,14 @@ export const SearchGroups = ({
                                                     '& svg': { width: '1rem', height: '1rem' },
                                                     [SHORT_WINDOW]: { height: '1.5rem', minWidth: '1.5rem' },
                                                 }}
-                                                aria-label={`List these items: ${label}`}
+                                                aria-label={`Show items: ${label}`}
                                                 onClick={() => onOpenGroup(group)}
                                             >
                                                 <LuList />
-                                            </IconButton>
+                                                <Box as="span" display={{ base: 'none', xl: 'inline' }}>
+                                                    Show items
+                                                </Box>
+                                            </Button>
                                         </Tooltip>
                                     </Table.Cell>
                                 </Table.Row>
