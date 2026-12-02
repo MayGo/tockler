@@ -42,7 +42,15 @@ const markWords = (value: string, highlight?: string): ReactNode => {
 export const OverflowTextCell = ({ value, highlight, lines = 1, ...props }: IProps) => {
     return (
         <Tooltip content={value} disabled={!value}>
-            <Text lineClamp={lines} whiteSpace={lines > 1 ? 'normal' : undefined} minW={0} {...props}>
+            <Text
+                // One line is cut where the cell ends. Clamping it would cut at the last whole word and leave
+                // the rest of the cell empty.
+                truncate={lines === 1}
+                lineClamp={lines > 1 ? lines : undefined}
+                whiteSpace={lines > 1 ? 'normal' : undefined}
+                minW={0}
+                {...props}
+            >
                 {markWords(value ?? '', highlight)}
             </Text>
         </Tooltip>

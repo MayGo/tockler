@@ -40,7 +40,7 @@ interface DeleteItemsButtonProps {
     onDeleted: () => void;
 }
 
-/** Deletes the ticked items after asking. It stands in the table's heading row, at the end of the selection bar. */
+/** Deletes the ticked items after asking. It stands at the end of the selection bar, above the column names. */
 export const DeleteItemsButton = ({ items, onDeleted }: DeleteItemsButtonProps) => {
     const deleteItems = async () => {
         const ids = items.map((item) => item.id);

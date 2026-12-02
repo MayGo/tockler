@@ -27,7 +27,14 @@ import { setHasMixedBlocks } from './groupedKey';
 import { DraftBrush, LaneMark } from './SelectionMark';
 import { BAR_WIDTH, CHART_PADDING, CHART_SCALE } from './timeline.constants';
 import { getDynamicTimeFormat, timeAxisTicks } from './timeline.format.utils';
-import { getAppBlocks, getBarCluster, getTrackItemOrderFn, isAppBlock, isMixedBlock } from './timeline.utils';
+import {
+    getAppBlocks,
+    getBarCluster,
+    getBlockLayers,
+    getTrackItemOrderFn,
+    isAppBlock,
+    isMixedBlock,
+} from './timeline.utils';
 import { matchesLast, matchesTitleKeyword, titleHighlightBarStyle } from './titleSearch.utils';
 import { useTitleSearchMatches } from './useTitleSearchMatches';
 
@@ -130,7 +137,7 @@ const Unrecorded = ({ scale, spans }: { scale?: any; spans: [number, number][] }
     );
 };
 
-/** Tells the key beside the chart whether the App lane shows pale blocks of several apps. */
+/** Tells the key beside the chart whether the App lane shows striped blocks of several apps. */
 const MixedBlocksKeySource = ({ hasMixedBlocks }: { hasMixedBlocks: boolean }) => {
     useEffect(() => {
         setHasMixedBlocks(hasMixedBlocks);
@@ -367,8 +374,8 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
     };
 
     // Status bars are too thin to carry text; their colours are explained under the chart. A stretch of one app
-    // carries that app's icon and name. A pale block of several apps carries the icon of the app with the most
-    // time in it, and no name: one name would be wrong.
+    // carries that app's icon and name. A block of several apps with no clear leader carries the icon of the app
+    // with the most time in it, and no name: one name would be wrong.
     const getBarLabel = (d) => (d.taskName === TrackItemType.StatusTrackItem ? undefined : d.app);
 
     const getAriaLabel = (d) => {
@@ -407,7 +414,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
     // the colour of the app with the most time in it. A title filter marks single items, so it keeps them.
     const appBlocks = keyword ? null : getAppBlocks(appItems, [rangeStart.toMillis(), rangeEnd.toMillis()], plotWidth);
     const drawnAppItems: ITrackItem[] = appBlocks ?? appItems;
-    const hasMixedBlocks = !!appBlocks?.some(isMixedBlock);
+    const hasMixedBlocks = !!appBlocks?.some((block) => getBlockLayers(block).length > 1);
 
     // Tasks, then status, then apps: the order of the rows on screen, which is the order a screen reader meets them.
     const timelineData = matchesLast([...logItems, ...statusItems, ...drawnAppItems], keyword);
@@ -622,6 +629,8 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                     dataComponent={
                         <BarWithTooltip
                             draws="label"
+                            getLayers={getBlockLayers}
+                            laneHeight={BAR_WIDTH}
                             getTooltipLabel={getTooltipLabel}
                             getBarLabel={getBarLabel}
                             getLabelSpan={(d) => labelSpans.get(spanKey(d))}

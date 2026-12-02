@@ -74,27 +74,29 @@ export const TrayItemEdit = ({ saveTimelineItem, knownTasks = [] }: TrayItemEdit
 
     return (
         <form onSubmit={onSubmit} aria-label="Start a task" noValidate>
-            <HStack gap={2} alignItems="flex-end">
-                <Field.Root width="38%" required invalid={nameMissing}>
-                    <Field.Label mb={1} textStyle="xs">
-                        Task
-                        <Field.RequiredIndicator />
-                    </Field.Label>
-                    <Input
-                        ref={nameRef}
-                        value={trackItem.app}
-                        placeholder="e.g. Client project"
-                        aria-describedby={nameMissing ? 'tray-task-name-error' : undefined}
-                        onChange={changeAppName}
-                    />
-                </Field.Root>
+            {/* Two rows: the name has the popup's whole width, and the description has what the colour and
+                Start leave of the second, so a sentence fits while it is typed. */}
+            <Field.Root required invalid={nameMissing}>
+                <Field.Label mb={1} textStyle="xs">
+                    Task
+                    <Field.RequiredIndicator />
+                </Field.Label>
+                <Input
+                    ref={nameRef}
+                    value={trackItem.app}
+                    placeholder="e.g. Client project"
+                    aria-describedby={nameMissing ? 'tray-task-name-error' : undefined}
+                    onChange={changeAppName}
+                />
+            </Field.Root>
+            <HStack gap={2} alignItems="flex-end" mt={2}>
                 <Field.Root flex="1">
                     <Field.Label mb={1} textStyle="xs">
                         Description
                     </Field.Label>
                     <Input value={trackItem.title} placeholder="Optional" onChange={changeAppTitle} />
                 </Field.Root>
-                {/* Labelled like the two fields beside it. */}
+                {/* Labelled like the field beside it. */}
                 <Box>
                     <Text textStyle="xs" fontWeight="medium" mb={1} aria-hidden>
                         Colour

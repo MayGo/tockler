@@ -18,7 +18,7 @@ import { SmallTimelineChart } from './SmallTimelineChart';
 import { TimelineItemEdit } from './TimelineItemEdit';
 import { useHasMixedBlocks } from './groupedKey';
 import { coversWholeRange } from './timeline.utils';
-import { IDLE_PATTERN_ID, MIXED_BLOCK_OPACITY } from './titleSearch.utils';
+import { IDLE_PATTERN_ID } from './titleSearch.utils';
 import { ColorSwatch } from '../ColorSwatch';
 
 // Both charts start after this gutter, so their time axes line up and the row labels have a place.
@@ -81,7 +81,7 @@ const useStatusKey = () => {
 };
 
 const MIXED_HELP =
-    'A pale block stands for short items of several apps, none with most of the time. Its colour and icon are those of the app with the most. Open a block to list its items, or zoom in.';
+    'A striped block stands for short items of several apps. The top band is the app with the most time in it, and the bands under it are the next ones. Open a block to list its items, or zoom in.';
 
 /** What the Status lane's three looks mean and, while the App lane is grouped, what a block is. */
 export const StatusKey = () => {
@@ -113,21 +113,20 @@ export const StatusKey = () => {
                                 outlineOffset: '2px',
                             }}
                         >
-                            {/* Solid beside pale, in the page's own grey: no app has this colour. */}
-                            <Flex aria-hidden flexShrink={0} borderRadius="2px" overflow="hidden">
-                                <Box w="7px" h="10px" bg="fg.muted" />
-                                <Box
-                                    w="9px"
-                                    h="10px"
-                                    borderWidth="1px"
-                                    borderColor="fg.muted"
-                                    borderLeftWidth={0}
-                                    css={{
-                                        background: `color-mix(in srgb, var(--chakra-colors-fg-muted) ${MIXED_BLOCK_OPACITY * 100}%, transparent)`,
-                                    }}
-                                />
+                            {/* Three bands in the page's own grey: no app has this colour. */}
+                            <Flex
+                                aria-hidden
+                                direction="column"
+                                flexShrink={0}
+                                w="14px"
+                                borderRadius="2px"
+                                overflow="hidden"
+                            >
+                                <Box h="5px" bg="fg.muted" />
+                                <Box h="3px" bg="fg.muted" opacity={0.6} />
+                                <Box h="2px" bg="fg.muted" opacity={0.3} />
                             </Flex>
-                            Pale: a mix of apps
+                            Striped: several apps
                             <LuInfo aria-hidden />
                         </chakra.button>
                     </Tooltip>

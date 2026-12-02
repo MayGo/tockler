@@ -4,7 +4,7 @@ import { DateTime } from 'luxon';
 import { LuPencil } from 'react-icons/lu';
 import { TIME_FORMAT } from '../../constants';
 import { TrackItemType } from '../../enum/TrackItemType';
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { ITrackItem } from '../../@types/ITrackItem';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { TIMERANGE_MODE_TODAY } from '../../store/mainStore';
@@ -105,6 +105,16 @@ export const TrackItemTable = ({ type, resetButtonsRef }) => {
         [timerange, visibleTimerange],
     );
     const isToday = timerangeMode === TIMERANGE_MODE_TODAY;
+    // The same function until the range changes. The table builds its columns from it, and new columns put new
+    // tick boxes in place of the old, which takes keyboard focus from the one that has it.
+    const countedDuration = useCallback(
+        (item: ITrackItem) =>
+            clockDuration(
+                Math.max(item.beginDate, visibleTimerange[0].toMillis()),
+                Math.min(item.endDate, visibleTimerange[1].toMillis()),
+            ),
+        [visibleTimerange],
+    );
 
     const handleClick = (e) => {
         e.stopPropagation();
@@ -161,12 +171,7 @@ export const TrackItemTable = ({ type, resetButtonsRef }) => {
                     all: '',
                 }}
                 listedRange={listedRange}
-                countedDuration={(item) =>
-                    clockDuration(
-                        Math.max(item.beginDate, visibleTimerange[0].toMillis()),
-                        Math.min(item.endDate, visibleTimerange[1].toMillis()),
-                    )
-                }
+                countedDuration={countedDuration}
                 customTableButtons={<TrackItemTableButtons {...defaultTableButtonsProps} />}
                 renderSelectionActions={(ticked) => (
                     <DeleteItemsButton items={ticked} onDeleted={() => fetchTimerange()} />

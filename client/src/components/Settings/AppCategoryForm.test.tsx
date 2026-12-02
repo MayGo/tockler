@@ -14,7 +14,7 @@ const { invokeIpc } = vi.hoisted(() => {
     return { invokeIpc: invoke };
 });
 
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { StoreProvider } from 'easy-peasy';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { mainStore } from '../../store/mainStore';
@@ -86,7 +86,7 @@ describe('AppCategoryForm', () => {
         expect(invokeIpc).toHaveBeenCalledWith('setCategoryForApp', { appName: 'Slack', categoryId: WORK.id });
     });
 
-    it('shows the count, Clear and the category controls in place of the column names once an app is ticked', async () => {
+    it('shows the count, Clear and the category controls above the column names once an app is ticked', async () => {
         await renderForm();
         // The first heading holds the tick box and no text.
         expect(columnNames()).toEqual(['', 'App', 'Category']);
@@ -98,25 +98,42 @@ describe('AppCategoryForm', () => {
         expect(within(bar).getByRole('button', { name: 'Clear' })).toBeInTheDocument();
         expect(within(bar).getByRole('combobox', { name: 'Category for the ticked apps' })).toBeInTheDocument();
         expect(within(bar).getByRole('button', { name: 'Apply to 1 app' })).toBeInTheDocument();
-        // The bar is in the heading row, beside the tick box for every app, and the column names are gone.
-        const tickAll = screen.getByRole('checkbox', { name: 'Tick every app in the list' });
-        expect(tickAll.closest('tr')).toBe(bar.closest('tr'));
-        expect(columnNames()).toEqual(['']);
+        // The bar is outside the table and before it, and the column names stay.
+        const table = screen.getByRole('table');
+        expect(table).not.toContainElement(bar);
+        expect(bar.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(columnNames()).toEqual(['', 'App', 'Category']);
     });
 
-    it('unticks every app on Clear and brings the column names back', async () => {
+    it('keeps the title and the filter field in place, unseen, while the bar is over them', async () => {
+        await renderForm();
+        const title = screen.getByText('Category for each app');
+        const topRow = title.parentElement?.parentElement;
+        expect(topRow).toBeVisible();
+
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Tick Slack' }));
+
+        // Still in the page, so the row keeps the height they give it.
+        expect(title).toBeInTheDocument();
+        expect(topRow).not.toBeVisible();
+        expect(screen.getByRole('group', { name: 'Set a category for the ticked apps' })).toBeVisible();
+    });
+
+    it('unticks every app on Clear and moves focus to the tick box for every app', async () => {
         await renderForm();
         fireEvent.click(screen.getByRole('checkbox', { name: 'Tick every app in the list' }));
 
         fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
 
         expect(screen.getByRole('checkbox', { name: 'Tick Slack' })).not.toBeChecked();
-        expect(screen.getByRole('checkbox', { name: 'Tick every app in the list' })).not.toBeChecked();
+        const tickAll = screen.getByRole('checkbox', { name: 'Tick every app in the list' });
+        expect(tickAll).not.toBeChecked();
+        expect(tickAll).toHaveFocus();
         expect(screen.queryByText(/ selected$/)).not.toBeInTheDocument();
         expect(columnNames()).toEqual(['', 'App', 'Category']);
     });
 
-    it('sets the chosen category for the ticked apps from the heading row', async () => {
+    it('sets the chosen category for the ticked apps from the bar', async () => {
         await renderForm();
         fireEvent.click(screen.getByRole('checkbox', { name: 'Tick Slack' }));
 
@@ -125,8 +142,11 @@ describe('AppCategoryForm', () => {
         });
         fireEvent.click(screen.getByRole('button', { name: 'Apply to 1 app' }));
 
-        // Once the apps are set nothing is ticked, and the column names are back.
-        expect(await screen.findByRole('columnheader', { name: 'App' })).toBeInTheDocument();
+        // Once the apps are set nothing is ticked, and the bar is gone.
+        await waitFor(() =>
+            expect(screen.queryByRole('group', { name: 'Set a category for the ticked apps' })).not.toBeInTheDocument(),
+        );
+        expect(screen.getByRole('checkbox', { name: 'Tick Slack' })).not.toBeChecked();
         expect(invokeIpc).toHaveBeenCalledWith('setCategoryForApps', { appNames: ['Slack'], categoryId: WORK.id });
     });
 });

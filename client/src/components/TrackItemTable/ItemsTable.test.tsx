@@ -95,12 +95,12 @@ const renderWithActions = (isOneDay = true) =>
         </Provider>,
     );
 
-describe('ItemsTable heading row with rows ticked', () => {
+describe('ItemsTable with rows ticked', () => {
     afterEach(() => {
         measured.width = undefined;
     });
 
-    it('names the columns while nothing is ticked', () => {
+    it('names the columns and shows no bar while nothing is ticked', () => {
         renderWithActions();
 
         // The first heading holds the tick box and no text.
@@ -109,7 +109,7 @@ describe('ItemsTable heading row with rows ticked', () => {
         expect(screen.queryByRole('button', { name: 'Clear' })).not.toBeInTheDocument();
     });
 
-    it('shows the count, Clear and the actions in place of the column names', () => {
+    it('shows the count, Clear and the actions, and keeps the column names with their sort buttons', () => {
         renderWithActions();
 
         fireEvent.click(screen.getByRole('checkbox', { name: /^Select Editor, notes\.md/ }));
@@ -121,18 +121,23 @@ describe('ItemsTable heading row with rows ticked', () => {
         expect(within(bar).getByRole('button', { name: 'Clear' })).toBeInTheDocument();
         expect(within(bar).getByRole('button', { name: 'Delete 1' })).toBeInTheDocument();
 
-        // Only the heading with the tick box for all rows is left, and the bar is in the same row.
-        expect(columnNames()).toEqual(['']);
-        const selectAll = screen.getByRole('checkbox', { name: 'Select all rows' });
-        expect(selectAll.closest('tr')).toBe(bar.closest('tr'));
-        for (const name of COLUMN_NAMES) {
-            expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
-        }
-        // One cell over every column after the tick box, so the columns keep their places.
-        expect(bar.closest('td')).toHaveAttribute('colspan', String(COLUMN_NAMES.length));
+        // The bar is outside the table, and the heading row is as it was.
+        expect(bar.closest('table')).toBeNull();
+        expect(columnNames()).toEqual(['', ...COLUMN_NAMES]);
+        expect(screen.getByRole('button', { name: 'Title' })).toHaveAttribute('title', 'Sort by title');
     });
 
-    it('keeps the column widths on the columns, so the one wide cell does not change them', () => {
+    it('sorts by a column while rows are ticked, and keeps them ticked', () => {
+        renderWithActions();
+        fireEvent.click(screen.getByRole('checkbox', { name: 'Select all rows' }));
+
+        fireEvent.click(screen.getByRole('button', { name: 'Title' }));
+
+        expect(screen.getByRole('columnheader', { name: 'Title' })).toHaveAttribute('aria-sort', 'ascending');
+        expect(screen.getByRole('status')).toHaveTextContent(/^2 selected$/);
+    });
+
+    it('keeps the column widths when rows are ticked', () => {
         measured.width = 1000;
         const { container } = renderWithActions();
         const widths = () => Array.from(container.querySelectorAll('col')).map((column) => column.style.width);
@@ -146,29 +151,15 @@ describe('ItemsTable heading row with rows ticked', () => {
         expect(widths()).toEqual(before);
     });
 
-    it('spans the columns of the narrow table, where the name has no column of its own', () => {
+    it('keeps the two headings of the narrow table, where the name has no column of its own', () => {
         measured.width = 600;
         renderWithActions();
         expect(columnNames()).toEqual(['', 'TitleApp', 'Time', 'Duration']);
 
         fireEvent.click(screen.getByRole('checkbox', { name: 'Select all rows' }));
 
-        const bar = screen.getByRole('group', { name: 'Actions for the selected rows' });
-        expect(columnNames()).toEqual(['']);
-        expect(bar.closest('td')).toHaveAttribute('colspan', '3');
-
-        fireEvent.click(within(bar).getByRole('button', { name: 'Clear' }));
+        expect(screen.getByRole('group', { name: 'Actions for the selected rows' })).toBeInTheDocument();
         expect(columnNames()).toEqual(['', 'TitleApp', 'Time', 'Duration']);
-    });
-
-    it('spans the columns of a table over several days', () => {
-        renderWithActions(false);
-
-        fireEvent.click(screen.getByRole('checkbox', { name: 'Select all rows' }));
-
-        const bar = screen.getByRole('group', { name: 'Actions for the selected rows' });
-        expect(within(bar).getByRole('status')).toHaveTextContent(/^2 selected$/);
-        expect(bar.closest('td')).toHaveAttribute('colspan', String(COLUMN_NAMES.length));
     });
 
     it('counts every ticked row', () => {
@@ -180,7 +171,7 @@ describe('ItemsTable heading row with rows ticked', () => {
         expect(screen.getByRole('button', { name: 'Delete 2' })).toBeInTheDocument();
     });
 
-    it('unticks every row on Clear and brings the column names back, with their sort buttons', () => {
+    it('unticks every row on Clear and moves focus to the tick box for all rows', () => {
         renderWithActions();
         fireEvent.click(screen.getByRole('checkbox', { name: 'Select all rows' }));
 
@@ -190,7 +181,29 @@ describe('ItemsTable heading row with rows ticked', () => {
             expect(box).not.toBeChecked();
         }
         expect(screen.queryByRole('status')).not.toBeInTheDocument();
+        expect(screen.getByRole('checkbox', { name: 'Select all rows' })).toHaveFocus();
         expect(columnNames()).toEqual(['', ...COLUMN_NAMES]);
-        expect(screen.getByRole('button', { name: 'Title' })).toHaveAttribute('title', 'Sort by title');
+    });
+});
+
+describe('ItemsTable begin and end columns', () => {
+    it('prints the whole time and sets the seconds apart', () => {
+        renderWithActions();
+
+        const begin = screen.getByRole('cell', { name: '15:28:52' });
+        // One text for tests, scripts and copying; only the seconds are in an element of their own.
+        expect(begin).toHaveTextContent(/^15:28:52$/);
+        expect(begin.querySelector('span')).toHaveTextContent(/^:52$/);
+        expect(screen.getByRole('cell', { name: '15:51:24' }).querySelector('span')).toHaveTextContent(/^:24$/);
+    });
+
+    it('does the same after a date, in a table over several days', () => {
+        renderWithActions(false);
+
+        const year = new Date().getFullYear() === 2025 ? '' : ' 2025';
+        const begin = screen.getByRole('cell', { name: `24 Oct${year}, 15:28:52` });
+        expect(begin.querySelector('span')).toHaveTextContent(/^:52$/);
+        // The end is on the same day and has the time alone.
+        expect(screen.getByRole('cell', { name: '15:51:24' }).querySelector('span')).toHaveTextContent(/^:24$/);
     });
 });

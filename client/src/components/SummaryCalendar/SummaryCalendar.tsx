@@ -98,9 +98,11 @@ const Comparison = ({ comparison }: { comparison: ComparisonText }) => {
             {Arrow ? (
                 <>
                     <Flex as="span" flex="none" alignItems="center" gap={0.5}>
-                        {/* The sign says the same in words, so the arrow is for the eye only. */}
+                        {/* The arrow says which way for the eye, and a word says it for a screen reader. The
+                            sign beside the arrow said it twice. */}
                         <Arrow size={12} aria-hidden />
-                        {comparison.change}
+                        <VisuallyHidden>{comparison.direction === 'up' ? 'Up' : 'Down'} </VisuallyHidden>
+                        {comparison.change.replace(/^[+−]/, '')}
                     </Flex>{' '}
                     <Text as="span" flex="none">
                         {comparison.reference}

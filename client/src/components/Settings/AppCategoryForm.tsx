@@ -1,5 +1,5 @@
-import { Box, Button, chakra, Flex, Input, InputGroup, Table, Text } from '@chakra-ui/react';
-import { useEffect, useMemo, useState } from 'react';
+import { Box, Button, chakra, Flex, Grid, Input, InputGroup, Table, Text } from '@chakra-ui/react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AiOutlineSearch } from 'react-icons/ai';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { AppIcon } from '../AppIcon';
@@ -25,10 +25,6 @@ const appSavedKey = (appName: string) => `appCategory.${appName}`;
 // The cell's own inset, the width of the "Saved" sign (see SavedSign) and the gap after it.
 const CATEGORY_HEADING_INSET = 'calc(0.5rem + 3.75rem + 0.5rem)';
 
-// The heading row is as high as the rows under it, with the column names in it or with the bar for ticked apps:
-// room for the bar's 32px select and buttons. One height in both states, so no row moves when a box is ticked.
-const HEADING_CELL = { h: '11', py: '0', verticalAlign: 'middle' };
-
 export const AppCategoryForm = () => {
     const appSettings = useStoreState((state) => state.appSettings);
     const categories = useStoreState((state) => state.categories);
@@ -40,6 +36,7 @@ export const AppCategoryForm = () => {
     const [bulkCategory, setBulkCategory] = useState(NO_CATEGORY);
     const [isApplying, setIsApplying] = useState(false);
     const reportSaved = useReportSaved();
+    const tickAllCellRef = useRef<HTMLTableCellElement>(null);
     const assignedCount = appSettings.filter((app) => app.categoryId).length;
     const { visible, total } = useMemo(() => filterApps(appSettings, query, VISIBLE_APPS), [appSettings, query]);
 
@@ -127,41 +124,86 @@ export const AppCategoryForm = () => {
 
     return (
         <SettingsPanel mt={4}>
-            <Flex alignItems="center" justifyContent="space-between" gap={3} px={4} py={3}>
-                <Box>
-                    <Text as="h3" fontWeight="medium">
-                        Category for each app
-                    </Text>
-                    <Text color="fg.muted" textStyle="xs" mt={0.5}>
-                        {total === 0
-                            ? 'No apps match.'
-                            : visible.length < total
-                              ? `Showing ${visible.length} of ${total} apps. Filter to find others.`
-                              : `${assignedCount} of ${total} apps have a category. Tick apps to set several at once.`}
-                    </Text>
-                </Box>
-                <InputGroup w="14rem" startElement={<AiOutlineSearch />} startElementProps={{ color: 'fg.muted' }}>
-                    <Input
-                        placeholder="Filter apps"
-                        aria-label="Filter apps"
-                        value={query}
-                        onChange={(e) => setQuery(e.target.value)}
-                    />
-                </InputGroup>
-            </Flex>
+            {/* The card's top row. While apps are ticked the bar for them is drawn over it, and the title and
+                the filter field keep their place unseen. The row is as high as they make it at any width, so
+                the table under it stays where it is when the first box is ticked. */}
+            <Grid templateColumns="minmax(0, 1fr)" px={4} py={3}>
+                <Flex
+                    gridArea="1 / 1"
+                    alignItems="center"
+                    justifyContent="space-between"
+                    gap={3}
+                    visibility={hasSelection ? 'hidden' : undefined}
+                >
+                    <Box>
+                        <Text as="h3" fontWeight="medium">
+                            Category for each app
+                        </Text>
+                        <Text color="fg.muted" textStyle="xs" mt={0.5}>
+                            {total === 0
+                                ? 'No apps match.'
+                                : visible.length < total
+                                  ? `Showing ${visible.length} of ${total} apps. Filter to find others.`
+                                  : `${assignedCount} of ${total} apps have a category. Tick apps to set several at once.`}
+                        </Text>
+                    </Box>
+                    <InputGroup w="14rem" startElement={<AiOutlineSearch />} startElementProps={{ color: 'fg.muted' }}>
+                        <Input
+                            placeholder="Filter apps"
+                            aria-label="Filter apps"
+                            value={query}
+                            onChange={(e) => setQuery(e.target.value)}
+                        />
+                    </InputGroup>
+                </Flex>
+                {hasSelection && (
+                    <Flex gridArea="1 / 1" alignItems="center" minW={0}>
+                        <SelectionBar
+                            label="Set a category for the ticked apps"
+                            counted={pluralizeApps(selectedVisible.length)}
+                            onClear={() => setSelected(new Set())}
+                            focusAfterClear={() =>
+                                tickAllCellRef.current?.querySelector<HTMLElement>('input[type="checkbox"]')
+                            }
+                        >
+                            <chakra.label htmlFor="bulk-category" color="fg.muted">
+                                Category
+                            </chakra.label>
+                            <NativeSelect
+                                id="bulk-category"
+                                // Sets this select apart from the one in each row.
+                                aria-label="Category for the ticked apps"
+                                value={bulkCategory}
+                                onChange={(e) => setBulkCategory(e.target.value)}
+                                w="11rem"
+                                bg="bg"
+                            >
+                                {categoryOptions}
+                            </NativeSelect>
+                            <Button
+                                onClick={applyToSelected}
+                                loading={isApplying}
+                                // The count is in the same bar; the full name is for screen readers and
+                                // speech input.
+                                aria-label={`Apply to ${pluralizeApps(selectedVisible.length)}`}
+                            >
+                                Apply
+                            </Button>
+                        </SelectionBar>
+                    </Flex>
+                )}
+            </Grid>
             <Box borderTopWidth="1px" borderColor="border">
                 <Table.Root size="sm">
-                    {/* The widths are set on the columns, not on the heading cells. The table's layout is fixed:
-                        without these it takes its widths from the first row, and the bar for ticked apps is one
-                        cell across two columns of that row. */}
+                    {/* The table's layout is fixed. The widths are set on the columns, not on the heading cells. */}
                     <Table.ColumnGroup>
                         <Table.Column w="2.75rem" />
                         <Table.Column />
                         <Table.Column w="20.25rem" />
                     </Table.ColumnGroup>
                     <Table.Header>
-                        <Table.Row bg={hasSelection ? 'brand.subtle' : undefined}>
-                            <Table.ColumnHeader ps={4} {...HEADING_CELL}>
+                        <Table.Row>
+                            <Table.ColumnHeader ref={tickAllCellRef} ps={4}>
                                 <IndeterminateCheckbox
                                     aria-label="Tick every app in the list"
                                     checked={allSelected}
@@ -169,51 +211,13 @@ export const AppCategoryForm = () => {
                                     onChange={toggleAll}
                                 />
                             </Table.ColumnHeader>
-                            {hasSelection ? (
-                                // A plain cell: as a heading it would be read out as the name of both columns.
-                                // It starts where "App" starts and ends where the selects end.
-                                <Table.Cell colSpan={2} ps={2} pe={4} {...HEADING_CELL}>
-                                    <SelectionBar
-                                        label="Set a category for the ticked apps"
-                                        counted={pluralizeApps(selectedVisible.length)}
-                                        onClear={() => setSelected(new Set())}
-                                    >
-                                        <chakra.label htmlFor="bulk-category" color="fg.muted">
-                                            Category
-                                        </chakra.label>
-                                        <NativeSelect
-                                            id="bulk-category"
-                                            // Sets this select apart from the one in each row.
-                                            aria-label="Category for the ticked apps"
-                                            value={bulkCategory}
-                                            onChange={(e) => setBulkCategory(e.target.value)}
-                                            w="11rem"
-                                            bg="bg"
-                                        >
-                                            {categoryOptions}
-                                        </NativeSelect>
-                                        <Button
-                                            onClick={applyToSelected}
-                                            loading={isApplying}
-                                            // The count is in the same bar; the full name is for screen readers
-                                            // and speech input.
-                                            aria-label={`Apply to ${pluralizeApps(selectedVisible.length)}`}
-                                        >
-                                            Apply
-                                        </Button>
-                                    </SelectionBar>
-                                </Table.Cell>
-                            ) : (
-                                <>
-                                    <Table.ColumnHeader {...HEADING_CELL}>App</Table.ColumnHeader>
-                                    {/* The select ends at the card's inner edge, where the switches, the number
-                                        fields and Apply end. Before it is the place of the "Saved" sign, and the
-                                        heading is set in past that place, so it starts where the select starts. */}
-                                    <Table.ColumnHeader ps={CATEGORY_HEADING_INSET} pe={4} {...HEADING_CELL}>
-                                        Category
-                                    </Table.ColumnHeader>
-                                </>
-                            )}
+                            <Table.ColumnHeader>App</Table.ColumnHeader>
+                            {/* The select ends at the card's inner edge, where the switches, the number
+                                fields and Apply end. Before it is the place of the "Saved" sign, and the
+                                heading is set in past that place, so it starts where the select starts. */}
+                            <Table.ColumnHeader ps={CATEGORY_HEADING_INSET} pe={4}>
+                                Category
+                            </Table.ColumnHeader>
                         </Table.Row>
                     </Table.Header>
                     <Table.Body>

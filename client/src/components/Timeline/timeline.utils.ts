@@ -245,12 +245,12 @@ export interface AppBlock extends ITrackItem {
 export const isAppBlock = (item: Partial<AppBlock> | null | undefined): item is AppBlock =>
     !!item && Array.isArray(item.blockItems);
 
-/** From this share of a block's time, the block is its main app's: drawn solid, with that app's name. */
+/** From this share of a block's time, the block carries its main app's name as well as its icon. */
 const LEADING_SHARE = 0.7;
 
 /**
- * A block of several apps in which none has most of the time. The lane draws it paler than a stretch of one app,
- * with the icon of the app that has the most.
+ * A block of several apps in which none has most of the time. It shows the icon of the app that has the most,
+ * and no name: one name would misdescribe it.
  */
 export const isMixedBlock = (item: Partial<AppBlock> | null | undefined): boolean => {
     if (!isAppBlock(item) || item.blockShares.length < 2) {
@@ -258,6 +258,39 @@ export const isMixedBlock = (item: Partial<AppBlock> | null | undefined): boolea
     }
     const total = item.blockShares.reduce((sum, share) => sum + share.ms, 0);
     return total <= 0 || (item.blockShares[0]?.ms ?? 0) / total < LEADING_SHARE;
+};
+
+/** One band of a block: an app's colour and its share of the block's time. */
+export interface BlockLayer {
+    color?: string;
+    share: number;
+}
+
+/** An app with less of a block's time than this gets no band: it would be a line a pixel or two high. */
+const MIN_LAYER_SHARE = 0.1;
+/** A block shows its main app and at most this many others. */
+const OTHER_LAYERS = 2;
+
+/**
+ * What a block of several apps is drawn from: its main app first, then the next ones by time. The main app's
+ * band also stands for the apps too small to show, so the shares add up to one. A block of one app, or one whose
+ * other apps are all too small, has a single layer and is drawn plain.
+ */
+export const getBlockLayers = (item: Partial<AppBlock> | null | undefined): BlockLayer[] => {
+    if (!isAppBlock(item)) {
+        return [];
+    }
+    const [main, ...rest] = item.blockShares;
+    const total = item.blockShares.reduce((sum, share) => sum + share.ms, 0);
+    if (!main || total <= 0) {
+        return [];
+    }
+    const others = rest
+        .map((share) => ({ color: share.color, share: share.ms / total }))
+        .filter((layer) => layer.share >= MIN_LAYER_SHARE)
+        .slice(0, OTHER_LAYERS);
+    const shown = others.reduce((sum, layer) => sum + layer.share, 0);
+    return [{ color: main.color, share: 1 - shown }, ...others];
 };
 
 // Block lengths to choose from, in minutes.

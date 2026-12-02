@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     clockDuration,
     diffAndFormatShort,
@@ -59,7 +59,10 @@ interface ItemsTableProps {
     sumTotal: number;
     manualSortBy: boolean;
     customTableButtons?: React.ReactElement<TableButtonsProps>;
-    /** What can be done with the ticked rows, e.g. Delete. Shown in the heading row while any row is ticked. */
+    /**
+     * What can be done with the ticked rows, e.g. Delete. Shown with the count of ticked rows, beside the other
+     * buttons at `resetButtonsRef`, while any row is ticked.
+     */
     renderSelectionActions?: (items: ITrackItem[]) => React.ReactNode;
     /** Shown above the footer totals, e.g. to explain filtering applied outside the table. */
     footerNote?: React.ReactNode;
@@ -121,10 +124,28 @@ const SMALLEST_PAGE = 10;
 
 const SORT_LABELS = { asc: 'ascending', desc: 'descending' } as const;
 
-// The heading row has one height, with the column names in it or with the bar for ticked rows, so the rows
-// under it stay where they are when a box is ticked. The height is set here and the padding taken away: the row
-// has room for the bar's buttons, which are the size of every other button.
-const HEADING_CELL = { h: '10', py: '0', verticalAlign: 'middle' };
+// One list for every render. A new one each time would build the columns again and put new tick boxes in place
+// of the old, and the box that has keyboard focus would lose it.
+const NO_EXTRA_COLUMNS: ColumnDef<TrackItemTableFeatures, ITrackItem>[] = [];
+
+// A clock time with seconds at its end, alone or after a date: "17:13:38", "24 Oct, 17:13:38".
+const TIME_WITH_SECONDS = /^(.*\d{2}:\d{2})(:\d{2})$/;
+
+/** A time with its seconds in the quiet colour, so the hour and the minute lead. The text is the same. */
+const withQuietSeconds = (text: string): React.ReactNode => {
+    const [, hoursAndMinutes, seconds] = TIME_WITH_SECONDS.exec(text) ?? [];
+    if (!hoursAndMinutes || !seconds) {
+        return text;
+    }
+    return (
+        <>
+            {hoursAndMinutes}
+            <Box as="span" color="fg.muted">
+                {seconds}
+            </Box>
+        </>
+    );
+};
 
 const SortButton = chakra('button', {
     base: {
@@ -160,7 +181,7 @@ export const ItemsTable = ({
     pageCount: controlledPageCount,
     pageIndex: controlledPageIndex,
     fetchData,
-    extraColumns = [],
+    extraColumns = NO_EXTRA_COLUMNS,
     sumTotal,
     manualSortBy,
     isOneDay,
@@ -179,6 +200,7 @@ export const ItemsTable = ({
     listedRange,
 }: ItemsTableProps) => {
     const [wrapperRef, { width: wrapperWidth }] = useMeasure();
+    const headingsRef = useRef<HTMLTableSectionElement>(null);
     const isCompact = (wrapperWidth ?? Infinity) < (isOneDay ? COMPACT_BELOW.oneDay : COMPACT_BELOW.manyDays);
     const names = COLUMN_NAMES[itemKind];
     const tableWidth = wrapperWidth ?? 0;
@@ -186,10 +208,12 @@ export const ItemsTable = ({
         ({ cell }) => {
             const value = cell.getValue() as number;
             if (isOneDay) {
-                return format(value, TIME_FORMAT);
+                return withQuietSeconds(format(value, TIME_FORMAT));
             }
             const isThisYear = new Date(value).getFullYear() === new Date().getFullYear();
-            return format(value, isThisYear ? DATE_TIME_DISPLAY_FORMAT_SHORT : DATE_TIME_DISPLAY_FORMAT);
+            return withQuietSeconds(
+                format(value, isThisYear ? DATE_TIME_DISPLAY_FORMAT_SHORT : DATE_TIME_DISPLAY_FORMAT),
+            );
         },
         [isOneDay],
     );
@@ -312,7 +336,7 @@ export const ItemsTable = ({
                 accessorKey: 'endDate',
                 cell: (context) =>
                     !isOneDay && isSameDay(context.row.original.beginDate, context.row.original.endDate)
-                        ? format(context.row.original.endDate, TIME_FORMAT)
+                        ? withQuietSeconds(format(context.row.original.endDate, TIME_FORMAT))
                         : dateToValue(context),
                 enableColumnFilter: false,
                 size: 90,
@@ -575,9 +599,22 @@ export const ItemsTable = ({
     return (
         <>
             {/* The app filter and the buttons that undo filters and sorting sit beside the tabs, not in a row of
-                their own. */}
+                their own. The bar for ticked rows comes first there, so it is over the column names and nothing
+                in the table moves when a box is ticked. */}
             <Portal container={resetButtonsRef}>
                 <Flex alignItems="center" gap={2}>
+                    {hasSelection && (
+                        <SelectionBar
+                            label="Actions for the selected rows"
+                            counted={String(selectedRows.length)}
+                            onClear={() => setRowSelection({})}
+                            focusAfterClear={() =>
+                                headingsRef.current?.querySelector<HTMLElement>('input[type="checkbox"]')
+                            }
+                        >
+                            {renderSelectionActions?.(selectedRows.map((row) => row.original))}
+                        </SelectionBar>
+                    )}
                     {customTableButtons && React.cloneElement(customTableButtons, tableButtonsProps)}
                     {table.getLeafHeaders().map((header) => {
                         const Filter = header.column.columnDef.meta?.Filter;
@@ -603,22 +640,18 @@ export const ItemsTable = ({
             )}
             <Box overflowX="auto" ref={wrapperRef}>
                 <Table.Root size="md" minW={isCompact ? '34rem' : isOneDay ? '40rem' : '50rem'}>
-                    {/* The widths are set on the columns, not on the heading cells. The table's layout is fixed:
-                        without these it takes its widths from the first row, and the bar for ticked rows is one
-                        cell across most of that row. */}
+                    {/* The table's layout is fixed. The widths are set on the columns, not on the heading cells. */}
                     <Table.ColumnGroup>
                         {leafColumns.map((column) => (
                             <Table.Column key={column.id} style={{ width: columnWidth(column) }} />
                         ))}
                     </Table.ColumnGroup>
                     {/* Column headings and a sort mark over no rows would promise a list that is not there. */}
-                    <Table.Header display={visibleRows.length === 0 && !hasSelection ? 'none' : undefined}>
+                    <Table.Header ref={headingsRef} display={visibleRows.length === 0 ? 'none' : undefined}>
                         {table.getHeaderGroups().map((headerGroup) => (
-                            <Table.Row key={headerGroup.id} bg={hasSelection ? 'brand.subtle' : undefined}>
+                            <Table.Row key={headerGroup.id}>
                                 {headerGroup.headers
                                     .filter((header) => isShown(header.column.id))
-                                    // While rows are ticked the tick box stays and the bar stands for the names.
-                                    .filter((header) => !hasSelection || header.column.id === 'selection')
                                     .map((header) => {
                                         const sorted = header.column.getIsSorted();
                                         const label = flexRender(header.column.columnDef.header, header.getContext());
@@ -644,7 +677,6 @@ export const ItemsTable = ({
                                                                 : '1.75rem'
                                                             : undefined
                                                     }
-                                                    {...HEADING_CELL}
                                                 >
                                                     {header.column.id === 'selection' &&
                                                     visibleRows.length === 0 ? null : header.column.id ===
@@ -690,19 +722,6 @@ export const ItemsTable = ({
                                             </React.Fragment>
                                         );
                                     })}
-                                {hasSelection && (
-                                    // A plain cell: as a heading it would be read out as the name of every
-                                    // column under it. It starts where the first column name starts.
-                                    <Table.Cell colSpan={leafColumns.length - 1} ps={2} pe={4} {...HEADING_CELL}>
-                                        <SelectionBar
-                                            label="Actions for the selected rows"
-                                            counted={String(selectedRows.length)}
-                                            onClear={() => setRowSelection({})}
-                                        >
-                                            {renderSelectionActions?.(selectedRows.map((row) => row.original))}
-                                        </SelectionBar>
-                                    </Table.Cell>
-                                )}
                             </Table.Row>
                         ))}
                     </Table.Header>

@@ -33,6 +33,8 @@ import {
 const scale: { x: 'time'; y: 'linear' } = { x: 'time', y: 'linear' };
 const padding = { left: 44, top: 12, bottom: 28, right: 8 };
 const CHART_HEIGHT = 190;
+// The widest a bar from first to last time online is drawn.
+const SPAN_BAR_WIDTH = 8;
 // The room a label such as "24 Fri" needs.
 const LONG_DAY_LABEL_WIDTH = 58;
 
@@ -534,10 +536,13 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
                     />
                     <VictoryBar
                         {...barProps}
+                        // A span is a line from first to last, not an amount: thin, so the band of usual hours
+                        // shows behind it and the page's weight stays with the chart of hours above.
+                        barWidth={Math.min(barWidth, SPAN_BAR_WIDTH)}
                         dataComponent={
                             <BarWithTooltip getTooltipLabel={spanReadoutFor} onHoverChange={onSpanHoverChange} />
                         }
-                        cornerRadius={2}
+                        cornerRadius={Math.min(barWidth, SPAN_BAR_WIDTH) / 2}
                         y0={(d) => hourOfDay(d.beginDate)}
                         y={(d) => Math.max(hourOfDay(d.endDate), hourOfDay(d.beginDate) + 0.15)}
                         // The same Online green as in the chart above: one colour for one thing.

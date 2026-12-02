@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 /**
- * Whether the chart's App lane shows pale blocks of several apps, for the key beside the chart. The chart knows
+ * Whether the chart's App lane shows striped blocks of several apps, for the key beside the chart. The chart knows
  * (it depends on the chart's width); the key is drawn elsewhere on the page.
  */
 let current = false;
@@ -24,5 +24,5 @@ const subscribe = (listener: () => void) => {
 
 const getSnapshot = () => current;
 
-/** True while the App lane shows at least one pale block. */
+/** True while the App lane shows at least one striped block. */
 export const useHasMixedBlocks = () => useSyncExternalStore(subscribe, getSnapshot);

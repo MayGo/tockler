@@ -7,6 +7,7 @@ import {
     getAppBlocks,
     getAppRuns,
     getBarCluster,
+    getBlockLayers,
     getFollowingTimerange,
     getRecordedRange,
     isAppBlock,
@@ -537,5 +538,51 @@ describe('coversWholeRange', () => {
     it('is false once either end moves in', () => {
         expect(coversWholeRange(day, [DateTime.fromISO('2025-10-24T08:00:00'), day[1]])).toBe(false);
         expect(coversWholeRange(day, [day[0], DateTime.fromISO('2025-10-24T18:00:00')])).toBe(false);
+    });
+});
+
+describe('getBlockLayers', () => {
+    const block = (shares: [string, number][]) => ({
+        id: -1,
+        app: shares[0]?.[0] ?? '',
+        beginDate: 0,
+        endDate: 1,
+        blockItems: [],
+        blockShares: shares.map(([app, ms]) => ({ app, color: `#${app}`, ms })),
+    });
+
+    it('gives the main app first, then the next two with their shares of the time', () => {
+        expect(
+            getBlockLayers(
+                block([
+                    ['aa', 50],
+                    ['bb', 30],
+                    ['cc', 20],
+                ]),
+            ),
+        ).toEqual([
+            { color: '#aa', share: 0.5 },
+            { color: '#bb', share: 0.3 },
+            { color: '#cc', share: 0.2 },
+        ]);
+    });
+
+    it('leaves out an app with under a tenth of the time, and a fourth app, and gives their time to the main band', () => {
+        const layers = getBlockLayers(
+            block([
+                ['aa', 40],
+                ['bb', 25],
+                ['cc', 20],
+                ['dd', 10],
+                ['ee', 5],
+            ]),
+        );
+        expect(layers.map((layer) => layer.color)).toEqual(['#aa', '#bb', '#cc']);
+        expect(layers[0]?.share).toBeCloseTo(0.55);
+    });
+
+    it('has one layer for a block of one app, and none for an item', () => {
+        expect(getBlockLayers(block([['aa', 10]]))).toEqual([{ color: '#aa', share: 1 }]);
+        expect(getBlockLayers({ id: 1, app: 'aa', beginDate: 0, endDate: 1 })).toEqual([]);
     });
 });

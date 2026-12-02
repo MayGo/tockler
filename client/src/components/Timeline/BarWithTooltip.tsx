@@ -144,6 +144,9 @@ const LABEL_FONT_SIZE = 12;
 // A task's name is cut short only while six letters of it and the ellipsis still fit: "Bi…" names nothing, and
 // neither did one letter or two without the ellipsis. A shorter bar has its colour, its tooltip and the Tasks list.
 const TASK_NAME_SHOWN = 7;
+// A band thinner than this is a line, not a colour.
+const MIN_BAND_PX = 3;
+const NEUTRAL_BAND = '#8a8f98';
 const ICON_SIZE = 14;
 
 interface PropsI {
@@ -167,6 +170,13 @@ interface PropsI {
     getLabelInset?: (datum: any) => number;
     /** Read by screen readers when the bar has keyboard focus. Bars without it are not focusable. */
     getAriaLabel?: (datum: any) => string;
+    /**
+     * The bands of a bar that stands for several apps: the main app first, with its share of the bar's height,
+     * then the others under it. The bar itself is drawn in the main app's colour; this draws the others.
+     */
+    getLayers?: (datum: any) => { color?: string; share: number }[];
+    /** The height of the bars, for placing the bands. */
+    laneHeight?: number;
     /** A bar that shows its app's icon and never the name: a block of several apps, which one name would misdescribe. */
     isIconOnly?: (datum: any) => boolean;
     /** Bars greyed out by a search; their labels take the page's text colour. */
@@ -233,6 +243,8 @@ export const BarWithTooltip = ({
     isTabStop: isTabStopFn,
     isDimmed,
     isIconOnly,
+    getLayers,
+    laneHeight = 0,
     draws,
     x = 0,
     y = 0,
@@ -310,6 +322,44 @@ export const BarWithTooltip = ({
     const candidates = labelTexts === undefined ? [] : Array.isArray(labelTexts) ? labelTexts : [labelTexts];
     const lastCandidate = candidates[candidates.length - 1];
     const span = getLabelSpan?.(datum);
+
+    // The other apps of a block, as bands across its foot. Stacked by height, not along the bar: along the bar
+    // is time, and slices side by side would read as one app after the other.
+    let bands: ReactNode = null;
+    const layers = draws === 'bar' ? [] : (getLayers?.(datum) ?? []);
+    if (layers.length > 1 && rest.scale?.y && laneHeight > 0) {
+        const [plotLeft, plotRight] = rest.scale.y.range();
+        const barLeft = Math.max(rest.scale.y(datum.beginDate), plotLeft);
+        const barRight = Math.min(rest.scale.y(datum.endDate), plotRight);
+        const barWidth = Math.max(barRight - barLeft, 0);
+        const foot = y + laneHeight / 2;
+        // From the foot upward, the smallest lowest; each at least thick enough to show its colour.
+        const heights = layers.slice(1).map((layer) => Math.max(MIN_BAND_PX, Math.round(layer.share * laneHeight)));
+        const tops = heights.map((_, index) => foot - heights.slice(index).reduce((sum, height) => sum + height, 0));
+        bands = (
+            <g pointerEvents="none" aria-hidden opacity={isDimmed?.(datum) ? 0.3 : 1}>
+                {layers.slice(1).map((layer, index) => (
+                    <g key={index} data-block-band>
+                        <rect
+                            x={barLeft}
+                            y={tops[index]}
+                            width={barWidth}
+                            height={heights[index]}
+                            fill={themedColor(layer.color ?? NEUTRAL_BAND, isDark)}
+                        />
+                        {/* A hairline in the chart's surface colour sets each band off from the one above. */}
+                        <rect
+                            x={barLeft}
+                            y={tops[index]}
+                            width={barWidth}
+                            height={1}
+                            fill="var(--chakra-colors-bg-subtle)"
+                        />
+                    </g>
+                ))}
+            </g>
+        );
+    }
 
     if (lastCandidate && rest.scale?.y && span !== null) {
         const [spanBegin, spanEnd] = span ?? [datum.beginDate, datum.endDate];
@@ -416,7 +466,12 @@ export const BarWithTooltip = ({
     }
 
     if (draws === 'label') {
-        return <>{label}</>;
+        return (
+            <>
+                {bands}
+                {label}
+            </>
+        );
     }
     return (
         <>
@@ -431,6 +486,7 @@ export const BarWithTooltip = ({
                 className={HOVERABLE_BAR_CLASS}
                 events={events}
             />
+            {draws === 'bar' ? null : bands}
             {draws === 'bar' ? null : label}
         </>
     );

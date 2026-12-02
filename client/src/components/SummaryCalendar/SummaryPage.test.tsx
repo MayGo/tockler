@@ -119,9 +119,9 @@ describe('SummaryPage', () => {
 
         await waitFor(() => expect(figure('Online')).toHaveTextContent('25h 30m'));
         // 25h 30m against the 16h of 1 to 24 September. The day recorded after the 24th is left out.
-        await waitFor(() => expect(figure('Online')).toHaveTextContent('+9h 30m vs 1–24 Sep'));
+        await waitFor(() => expect(figure('Online')).toHaveTextContent('Up 9h 30m vs 1–24 Sep'));
         // 8h 30m a day against 8h a day.
-        expect(figure('Daily average')).toHaveTextContent('+30m vs 1–24 Sep');
+        expect(figure('Daily average')).toHaveTextContent('Up 30m vs 1–24 Sep');
         expect(figure('Tasks')).toHaveTextContent('Same as 1–24 Sep');
     });
 
@@ -139,8 +139,8 @@ describe('SummaryPage', () => {
     it('puts an arrow before a comparison that went up or down, and none before one that stayed', async () => {
         renderSummaryPage();
 
-        await waitFor(() => expect(figure('Online')).toHaveTextContent('+9h 30m vs 1–24 Sep'));
-        // The sign in the text says the direction, so the arrow is hidden from screen readers.
+        await waitFor(() => expect(figure('Online')).toHaveTextContent('Up 9h 30m vs 1–24 Sep'));
+        // A word for screen readers says the direction, so the arrow is hidden from them.
         expect(figure('Online')?.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(1);
         expect(figure('Daily average')?.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(1);
         expect(figure('Tasks')).toHaveTextContent('Same as 1–24 Sep');
