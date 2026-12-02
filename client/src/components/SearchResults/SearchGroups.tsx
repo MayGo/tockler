@@ -1,4 +1,4 @@
-import { Box, Flex, Table, Text } from '@chakra-ui/react';
+import { Box, Flex, Table, Text, VisuallyHidden } from '@chakra-ui/react';
 import { DateTime } from 'luxon';
 import { useEffect, useState } from 'react';
 import { DATE_TIME_DISPLAY_FORMAT_SHORT } from '../../constants';
@@ -12,7 +12,8 @@ import { ColorSwatch } from '../ColorSwatch';
 import { useColorMode } from '../ui/color-mode';
 import { OverflowTextCell } from '../TrackItemTable/OverflowText';
 import { TriangleDownIcon } from '../ui/icons';
-import { ShowItemsButton } from './ShowItemsButton';
+import { RowChevron, ShowItemsName } from './ShowItemsRow';
+import { SHOW_ITEMS_ROW } from './showItemsRowStyle';
 
 /** The most groups listed. Groups are sorted by time, so what is left out is the short tail. */
 const GROUP_LIMIT = 100;
@@ -25,6 +26,10 @@ const COLUMN_NAMES: Record<string, { name: string; title: string; groups: string
 
 // Columns that only a wide window has room for: the titles need the space first.
 const WIDE_ONLY = { base: 'none', xl: 'table-cell' };
+
+// The line height of a heading with a sort button in it, as the list of items has: the two tables' headers are
+// then one height, and the rows do not jump on a change of view.
+const HEADER_LINE = '1.5rem';
 
 const formatShare = (share: number) => (share > 0 && share < 0.01 ? '<1%' : `${Math.round(share * 100)}%`);
 
@@ -101,31 +106,44 @@ export const SearchGroups = ({
                     <Table.Header>
                         <Table.Row>
                             {/* Capped, so a name is never a long way from its numbers. */}
-                            <Table.ColumnHeader w={byTitle ? '14rem' : { base: undefined, xl: '22rem' }}>
+                            <Table.ColumnHeader
+                                w={byTitle ? '14rem' : { base: undefined, xl: '22rem' }}
+                                lineHeight={HEADER_LINE}
+                            >
                                 {names.name}
                             </Table.ColumnHeader>
-                            {byTitle && <Table.ColumnHeader>{names.title}</Table.ColumnHeader>}
-                            <Table.ColumnHeader w="5.5rem" textAlign="right">
+                            {byTitle && <Table.ColumnHeader lineHeight={HEADER_LINE}>{names.title}</Table.ColumnHeader>}
+                            <Table.ColumnHeader w="5.5rem" textAlign="right" lineHeight={HEADER_LINE}>
                                 Items
                             </Table.ColumnHeader>
-                            <Table.ColumnHeader w="10rem" display={WIDE_ONLY}>
+                            <Table.ColumnHeader w="10rem" display={WIDE_ONLY} lineHeight={HEADER_LINE}>
                                 Last seen
                             </Table.ColumnHeader>
                             {/* The groups come longest first; the mark says so, as in the list of items. */}
-                            <Table.ColumnHeader w="7rem" textAlign="right" aria-sort="descending">
+                            <Table.ColumnHeader
+                                w="7rem"
+                                textAlign="right"
+                                aria-sort="descending"
+                                lineHeight={HEADER_LINE}
+                            >
                                 Total time <TriangleDownIcon boxSize={2.5} aria-hidden />
                             </Table.ColumnHeader>
+                            {/* The bar has the width a button with words in every row used to take. */}
                             <Table.ColumnHeader
                                 w={
                                     byTitle
-                                        ? { base: '5rem', lg: '10rem', xl: '14rem' }
-                                        : { base: '5rem', lg: '10rem', xl: 'auto' }
+                                        ? { base: '5rem', lg: '15.5rem', xl: '19.5rem' }
+                                        : { base: '5rem', lg: '15.5rem', xl: 'auto' }
                                 }
+                                lineHeight={HEADER_LINE}
                             >
                                 Share
                             </Table.ColumnHeader>
-                            {/* Not "Items" again: that heads the count. */}
-                            <Table.ColumnHeader w={{ base: '3.5rem', lg: '8rem' }}>View</Table.ColumnHeader>
+                            {/* Over the mark that a row opens. The whole row is the control, so the column
+                                needs no heading on screen. */}
+                            <Table.ColumnHeader w="2.5rem" lineHeight={HEADER_LINE}>
+                                <VisuallyHidden>Show items</VisuallyHidden>
+                            </Table.ColumnHeader>
                         </Table.Row>
                     </Table.Header>
                     <Table.Body>
@@ -151,14 +169,22 @@ export const SearchGroups = ({
                             const share = totalDuration > 0 ? Math.min(group.duration / totalDuration, 1) : 0;
                             const label = byTitle ? `${group.app}: ${group.title || 'no title'}` : group.app;
                             return (
-                                <Table.Row key={`${group.app}\u0000${group.title ?? ''}`} _hover={{ bg: 'bg.subtle' }}>
+                                <Table.Row
+                                    key={`${group.app}\u0000${group.title ?? ''}`}
+                                    css={SHOW_ITEMS_ROW}
+                                    // A click anywhere in the row lists its items, the name's button included.
+                                    onClick={() => onOpenGroup(group)}
+                                >
                                     <Table.Cell whiteSpace="nowrap">
                                         <Flex alignItems="center" gap={2} minW={0}>
                                             <ColorSwatch color={group.color} />
                                             {taskName === TrackItemType.AppTrackItem && (
                                                 <AppIcon app={group.app} color={group.color} />
                                             )}
-                                            <OverflowTextCell value={group.app} />
+                                            <ShowItemsName label={label} display="flex">
+                                                {/* A span: a button may not hold a paragraph. */}
+                                                <OverflowTextCell as="span" value={group.app} />
+                                            </ShowItemsName>
                                         </Flex>
                                     </Table.Cell>
                                     {byTitle && (
@@ -193,7 +219,7 @@ export const SearchGroups = ({
                                     </Table.Cell>
                                     <Table.Cell>
                                         {/* The figure first, beside the time it is a share of; the bar then
-                                            takes the rest of the row and ends at the row's action. */}
+                                            takes the rest of the row. */}
                                         <Flex alignItems="center" gap={3}>
                                             <Text
                                                 w="2.5rem"
@@ -222,13 +248,8 @@ export const SearchGroups = ({
                                             </Box>
                                         </Flex>
                                     </Table.Cell>
-                                    <Table.Cell py={1}>
-                                        <ShowItemsButton
-                                            name={label}
-                                            tooltip="Show these items in the list"
-                                            wordsShownIn="wideWindow"
-                                            onClick={() => onOpenGroup(group)}
-                                        />
+                                    <Table.Cell>
+                                        <RowChevron />
                                     </Table.Cell>
                                 </Table.Row>
                             );

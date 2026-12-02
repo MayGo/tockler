@@ -9,12 +9,12 @@ import { ITrackItem } from '../../@types/ITrackItem';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { TIMERANGE_MODE_TODAY } from '../../store/mainStore';
 import { checkIfOneDay } from '../../timeline.util';
-import { filterItems } from '../Timeline/timeline.utils';
+import { coversWholeRange, filterItems } from '../Timeline/timeline.utils';
 import { matchesTitleKeyword } from '../Timeline/titleSearch.utils';
 import { pauseQuietly } from '../Timeline/liveViewNotice';
 import { useTitleSearchMatches } from '../Timeline/useTitleSearchMatches';
 import { ItemsTable } from './ItemsTable';
-import { defaultTableButtonsProps } from './TrackItemTable.utils';
+import { defaultTableButtonsProps, rangeLabel } from './TrackItemTable.utils';
 import { TrackItemTableButtons } from './TrackItemTableButtons';
 import { TrackItemTableFeatures } from './trackItemTableFeatures';
 import { Tooltip } from '../ui/tooltip';
@@ -78,6 +78,7 @@ const editColumn: ColumnDef<TrackItemTableFeatures, ITrackItem>[] = [
 export const TrackItemTable = ({ type, resetButtonsRef }) => {
     const items: ITrackItem[] = useStoreState((state) => state.timeItems[type]) || EMPTY_ARRAY;
     const visibleTimerange = useStoreState((state) => state.visibleTimerange);
+    const timerange = useStoreState((state) => state.timerange);
     const timerangeMode = useStoreState((state) => state.timerangeMode);
     const setLiveView = useStoreActions((actions) => actions.setLiveView);
     const liveView = useStoreState((state) => state.liveView);
@@ -94,6 +95,14 @@ export const TrackItemTable = ({ type, resetButtonsRef }) => {
     const totalDuration = useMemo(() => totalDurationMs(visibleItems), [visibleItems]);
 
     const isOneDay = checkIfOneDay(visibleTimerange);
+    // What the Duration column counts inside, and whether that is less than the loaded day or days.
+    const listedRange = useMemo(
+        () => ({
+            label: rangeLabel(visibleTimerange),
+            isNarrowed: !coversWholeRange(timerange, visibleTimerange),
+        }),
+        [timerange, visibleTimerange],
+    );
     const isToday = timerangeMode === TIMERANGE_MODE_TODAY;
 
     const handleClick = (e) => {
@@ -150,6 +159,7 @@ export const TrackItemTable = ({ type, resetButtonsRef }) => {
                             : 'App time in the visible range',
                     all: '',
                 }}
+                listedRange={listedRange}
                 countedDuration={(item) =>
                     clockDuration(
                         Math.max(item.beginDate, visibleTimerange[0].toMillis()),

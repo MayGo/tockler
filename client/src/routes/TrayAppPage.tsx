@@ -4,6 +4,7 @@ import { memo, useEffect, useState } from 'react';
 import { ITrackItem } from '../@types/ITrackItem';
 import { LoadingLine } from '../components/LoadingLine';
 import { OnlineChart, OnlineSummary } from '../components/TrayLayout/OnlineChart';
+import { LIST_SCROLLBAR, LIST_SCROLLBAR_WIDTH_PX, useIsScrolling } from '../components/TrayList/listScrollbar';
 import { AggregatedTrackItem, TrayList } from '../components/TrayList/TrayList';
 import { useTrayData } from '../hooks/useTrayData';
 import { useWindowFocused } from '../hooks/windowFocusedHook';
@@ -18,6 +19,7 @@ const DIAL_STORAGE_KEY = 'tockler_tray_dial';
 const TrayAppPageTemp = () => {
     const { isLoading, statusItems, logItems, refreshData, runningLogItem, setRunningLogItem } = useTrayData();
     const { windowIsActive } = useWindowFocused();
+    const { isScrolling, onScroll } = useIsScrolling();
 
     // The popup opens on the task list with the day's two figures on one line. The dial is one click away,
     // and the choice is remembered.
@@ -93,7 +95,13 @@ const TrayAppPageTemp = () => {
             <Separator borderColor="border" />
             {/* Only the list scrolls: the form to start a task stays in reach however far down the list is. */}
             <Box position="relative" flex="1" minH={0}>
-                <Box h="100%" overflowY="auto">
+                <Box
+                    h="100%"
+                    overflowY="auto"
+                    onScroll={onScroll}
+                    data-scrolling={isScrolling || undefined}
+                    css={LIST_SCROLLBAR}
+                >
                     <TrayList
                         lastLogItems={logItems as AggregatedTrackItem[]}
                         runningLogItem={runningLogItem}
@@ -105,7 +113,8 @@ const TrayAppPageTemp = () => {
                 <Box
                     position="absolute"
                     left={0}
-                    right={0}
+                    // Not over the scrollbar: its thumb keeps a clean end at the bottom of the list.
+                    right={`${LIST_SCROLLBAR_WIDTH_PX}px`}
                     bottom={0}
                     h="16px"
                     pointerEvents="none"

@@ -12,7 +12,8 @@ import { AppIcon } from '../AppIcon';
 import { ColorSwatch } from '../ColorSwatch';
 import { useColorMode } from '../ui/color-mode';
 import { RestoreSearchState } from '../SearchResults/searchReturn';
-import { ShowItemsButton } from '../SearchResults/ShowItemsButton';
+import { RowChevron, ShowItemsName } from '../SearchResults/ShowItemsRow';
+import { SHOW_ITEMS_ROW } from '../SearchResults/showItemsRowStyle';
 
 /** Rows shown per list. The rest is one search away. */
 const TOP_COUNT = 6;
@@ -40,8 +41,7 @@ const TopList = ({ title, noun, emptyText, taskName, groups, onSearch, onShowAll
     const hidden = groups.length - shown.length;
 
     return (
-        // A size container: the button at the end of each row writes its words out where the list is wide.
-        <Box as="section" aria-label={title} minW={0} containerType="inline-size">
+        <Box as="section" aria-label={title} minW={0}>
             <Flex alignItems="baseline" justifyContent="space-between" gap={3} mb={2}>
                 <Heading as="h2" size="md">
                     {title}
@@ -60,22 +60,32 @@ const TopList = ({ title, noun, emptyText, taskName, groups, onSearch, onShowAll
                         <Grid
                             as="li"
                             key={group.app}
-                            py={1.5}
-                            // Name, time, share and the action. The bar under them spans the first three, so
-                            // it ends where the share ends, whatever the width of the action.
-                            templateColumns="minmax(0, 1fr) auto 2.25rem auto"
+                            // Rows as tall as they were with a button at their end, so the two lists fill the card
+                            // beside the charts.
+                            py="9px"
+                            // The fill under the pointer and the focus ring reach a little past the text on
+                            // both sides, and the text keeps its place under the heading.
+                            px={2}
+                            mx={-2}
+                            borderRadius="md"
+                            // Name, time, share and the mark that the row opens. The bar under them spans
+                            // the first three, so it ends where the share ends.
+                            templateColumns="minmax(0, 1fr) auto 2.25rem 1rem"
                             columnGap={2}
                             rowGap={1}
                             alignItems="center"
+                            css={SHOW_ITEMS_ROW}
+                            // The same as choosing a group in Search, where this leads.
+                            onClick={() => onSearch(taskName, group.app)}
                         >
                             <Flex alignItems="center" gap={2} minW={0}>
                                 <ColorSwatch color={group.color} />
                                 {taskName === TrackItemType.AppTrackItem && (
                                     <AppIcon app={group.app} color={group.color} />
                                 )}
-                                <Text flex="1" minW={0} truncate title={group.app}>
+                                <ShowItemsName label={group.app} flex="1" truncate title={group.app}>
                                     {group.app}
-                                </Text>
+                                </ShowItemsName>
                             </Flex>
                             <Text whiteSpace="nowrap" fontVariantNumeric="tabular-nums" fontWeight="medium">
                                 {formatDurationCompact(group.duration)}
@@ -83,16 +93,19 @@ const TopList = ({ title, noun, emptyText, taskName, groups, onSearch, onShowAll
                             <Text textAlign="right" textStyle="xs" color="fg.muted" fontVariantNumeric="tabular-nums">
                                 {formatShare(total > 0 ? group.duration / total : 0)}
                             </Text>
-                            {/* The same action as on a group in Search, where it leads. */}
-                            <ShowItemsButton
-                                name={group.app}
-                                tooltip="Show these items in Search"
-                                wordsShownIn="wideList"
-                                onClick={() => onSearch(taskName, group.app)}
-                            />
+                            {/* Level with the middle of the row, bar and all. */}
+                            <RowChevron gridColumn="4" gridRow="1 / span 2" />
                             {/* The bar is the row's share of the total, the same scale as in Search. It starts
                                 under the name, past the colour square. */}
-                            <Box gridColumn="1 / 4" h="4px" ml="18px" borderRadius="full" bg="bg.muted" aria-hidden>
+                            <Box
+                                gridColumn="1 / 4"
+                                gridRow="2"
+                                h="4px"
+                                ml="18px"
+                                borderRadius="full"
+                                bg="bg.muted"
+                                aria-hidden
+                            >
                                 <Box
                                     h="100%"
                                     borderRadius="full"

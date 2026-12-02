@@ -120,6 +120,9 @@ const text = (current: number, previous: number, label = 'September') => {
     return parts && `${parts.change} ${parts.reference}`;
 };
 
+const direction = (current: number, previous: number) =>
+    formatComparison({ current, previous, label: 'September' })?.direction;
+
 describe('formatComparison', () => {
     it('writes more time with a plus', () => {
         expect(text(121 * HOUR + 24 * MINUTE, 117 * HOUR + 14 * MINUTE)).toBe('+4h 10m vs September');
@@ -154,10 +157,18 @@ describe('formatComparison', () => {
         expect(text(0, 2 * HOUR + 30 * MINUTE)).toBe(`${MINUS}2h 30m vs September`);
     });
 
-    it('breaks between the difference and what it is compared with', () => {
+    it('gives the difference and what it is compared with as two parts', () => {
         expect(formatComparison({ current: 2 * HOUR + 15 * MINUTE, previous: HOUR, label: '2024 to 24 Oct' })).toEqual({
+            direction: 'up',
             change: '+1h 15m',
             reference: 'vs 2024 to 24 Oct',
         });
+    });
+
+    it('says which way the figure moved, for the arrow before the line', () => {
+        expect(direction(3 * HOUR, 2 * HOUR)).toBe('up');
+        expect(direction(2 * HOUR, 3 * HOUR)).toBe('down');
+        // Less than a minute apart is the same figure on screen.
+        expect(direction(2 * HOUR + 20 * 1000, 2 * HOUR)).toBe('same');
     });
 });

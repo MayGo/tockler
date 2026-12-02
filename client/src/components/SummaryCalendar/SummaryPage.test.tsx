@@ -18,9 +18,9 @@ const { invokeIpc } = vi.hoisted(() => {
     return { invokeIpc: invoke };
 });
 
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { StoreProvider } from 'easy-peasy';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { Provider } from '../ui/provider';
 import { SummaryPage } from '../../routes/SummaryPage';
@@ -76,18 +76,29 @@ const answer = (channel: string, query: ItemsQuery) => {
     return Promise.resolve({});
 };
 
+/** Where the router stands and what it was handed, so a test can see where a row leads. */
+const LocationProbe = () => {
+    const { pathname, state } = useLocation();
+    return (
+        <output data-testid="location" data-state={JSON.stringify(state)}>
+            {pathname}
+        </output>
+    );
+};
+
 const renderSummaryPage = () =>
     render(
         <Provider>
             <MemoryRouter>
                 <StoreProvider store={mainStore}>
                     <SummaryPage />
+                    <LocationProbe />
                 </StoreProvider>
             </MemoryRouter>
         </Provider>,
     );
 
-/** One figure above the calendar: its label, its value and the lines under it. */
+/** One figure above the calendar: its label, its value with its detail, and the comparison under them. */
 const figure = (label: string) => {
     const figures = within(screen.getByLabelText('Figures for October 2025'));
     return figures.getByText(label).parentElement;
@@ -110,8 +121,30 @@ describe('SummaryPage', () => {
         // 25h 30m against the 16h of 1 to 24 September. The day recorded after the 24th is left out.
         await waitFor(() => expect(figure('Online')).toHaveTextContent('+9h 30m vs 1–24 Sep'));
         // 8h 30m a day against 8h a day.
-        expect(figure('Average per recorded day')).toHaveTextContent('+30m vs 1–24 Sep');
+        expect(figure('Daily average')).toHaveTextContent('+30m vs 1–24 Sep');
         expect(figure('Tasks')).toHaveTextContent('Same as 1–24 Sep');
+    });
+
+    it("writes what a value is measured against on the value's own line", async () => {
+        renderSummaryPage();
+
+        await waitFor(() => expect(figure('Daily average')).toHaveTextContent('8h 30m of 8h'));
+        expect(figure('Longest day')).toHaveTextContent('8h 30m Wed 1 Oct');
+        expect(figure('Days of 8 hours or more')).toHaveTextContent('3 of 3');
+        // Value and detail are one description, and the comparison is the only other one.
+        expect(figure('Daily average')?.querySelectorAll('dd')).toHaveLength(2);
+        expect(figure('Longest day')?.querySelectorAll('dd')).toHaveLength(1);
+    });
+
+    it('puts an arrow before a comparison that went up or down, and none before one that stayed', async () => {
+        renderSummaryPage();
+
+        await waitFor(() => expect(figure('Online')).toHaveTextContent('+9h 30m vs 1–24 Sep'));
+        // The sign in the text says the direction, so the arrow is hidden from screen readers.
+        expect(figure('Online')?.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(1);
+        expect(figure('Daily average')?.querySelectorAll('svg[aria-hidden="true"]')).toHaveLength(1);
+        expect(figure('Tasks')).toHaveTextContent('Same as 1–24 Sep');
+        expect(figure('Tasks')?.querySelector('svg')).toBeNull();
     });
 
     it('writes no comparison under the figures that are not durations', async () => {
@@ -157,9 +190,37 @@ describe('SummaryPage', () => {
         );
     });
 
-    it('ends each row of the two lists with the action that shows its items', async () => {
+    it('makes each row of the two lists one control that shows its items', async () => {
         renderSummaryPage();
 
-        await waitFor(() => expect(screen.getAllByRole('button', { name: 'Show items: Slack' })).toHaveLength(2));
+        await waitFor(() => expect(screen.getAllByRole('button', { name: 'Show items for Slack' })).toHaveLength(2));
+        const apps = within(screen.getByRole('region', { name: 'Most used apps' }));
+        // One control per row, and no words repeated down the list.
+        expect(apps.getAllByRole('button', { name: /^Show items/ })).toHaveLength(1);
+        expect(apps.queryByText('Show items')).not.toBeInTheDocument();
+    });
+
+    it("opens the row's items in Search from anywhere in the row, once", async () => {
+        renderSummaryPage();
+
+        const apps = within(await screen.findByRole('region', { name: 'Most used apps' }));
+        // The time is not part of the button: the row itself takes the click.
+        fireEvent.click(await apps.findByText('3h 0m'));
+
+        expect(screen.getByTestId('location')).toHaveTextContent('/app/search');
+        expect(JSON.parse(screen.getByTestId('location').dataset.state ?? 'null')).toMatchObject({
+            restoreSearch: { searchText: 'Slack', taskName: 'AppTrackItem' },
+        });
+    });
+
+    it("opens the row's items from its button, as the keyboard does", async () => {
+        renderSummaryPage();
+
+        const tasks = within(await screen.findByRole('region', { name: 'Tasks with the most time' }));
+        fireEvent.click(await tasks.findByRole('button', { name: 'Show items for Slack' }));
+
+        expect(JSON.parse(screen.getByTestId('location').dataset.state ?? 'null')).toMatchObject({
+            restoreSearch: { searchText: 'Slack', taskName: 'LogTrackItem' },
+        });
     });
 });

@@ -5,6 +5,7 @@ import {
     coversWholeRange,
     filterItems,
     getAppBlocks,
+    getAppRuns,
     getBarCluster,
     getFollowingTimerange,
     getRecordedRange,
@@ -318,6 +319,169 @@ describe('getAppBlocks', () => {
         const blocks = (getAppBlocks(items, range, 600) ?? []).filter(isAppBlock);
         expect(blocks.length).toBeGreaterThan(0);
         expect(blocks.every((block) => block.id < 0)).toBe(true);
+    });
+});
+
+describe('getAppRuns', () => {
+    const at = (time: string) => DateTime.fromISO(`2025-10-24T${time}`).toMillis();
+    const item = (id: number, app: string, from: string, to: string): ITrackItem => ({
+        id,
+        app,
+        beginDate: at(from),
+        endDate: at(to),
+    });
+    const ids = (items: ITrackItem[]) => getAppRuns(items).map((run) => run.map((entry) => entry.id));
+
+    it('joins items of one app that follow each other within a minute', () => {
+        const items = [
+            item(1, 'Editor', '09:00:00', '09:05:00'),
+            item(2, 'Editor', '09:05:00', '09:06:00'),
+            item(3, 'Editor', '09:06:59', '09:10:00'),
+        ];
+        expect(ids(items)).toEqual([[1, 2, 3]]);
+    });
+
+    it('ends a run at a gap of a minute or more', () => {
+        const items = [item(1, 'Editor', '09:00:00', '09:05:00'), item(2, 'Editor', '09:06:00', '09:10:00')];
+        expect(ids(items)).toEqual([[1], [2]]);
+    });
+
+    it('ends a run at an item of another app, however short', () => {
+        const items = [
+            item(1, 'Editor', '09:00:00', '09:05:00'),
+            item(2, 'Browser', '09:05:00', '09:05:05'),
+            item(3, 'Editor', '09:05:05', '09:10:00'),
+        ];
+        expect(ids(items)).toEqual([[1], [2], [3]]);
+    });
+
+    it('measures the gap from the latest end in the run', () => {
+        // The second item ends inside the first; the third follows the first, not the second.
+        const items = [
+            item(1, 'Editor', '09:00:00', '09:10:00'),
+            item(2, 'Editor', '09:01:00', '09:02:00'),
+            item(3, 'Editor', '09:10:30', '09:12:00'),
+        ];
+        expect(ids(items)).toEqual([[1, 2, 3]]);
+    });
+});
+
+describe('getAppBlocks over more than four hours', () => {
+    const at = (time: string) => DateTime.fromISO(`2025-10-24T${time}`).toMillis();
+    // Ten hours across 600 pixels: a pixel a minute, so a block has to last 14 minutes to stand on its own.
+    const range: [number, number] = [at('08:00:00'), at('18:00:00')];
+    const clock = (ms: number | undefined) => DateTime.fromMillis(ms ?? 0).toFormat('HH:mm:ss');
+    let nextId = 1;
+    const item = (app: string, from: string, to: string): ITrackItem => ({
+        id: nextId++,
+        app,
+        color: app === 'Editor' ? '#3c8dd9' : '#e0a93f',
+        taskName: 'AppTrackItem',
+        beginDate: at(from),
+        endDate: at(to),
+    });
+    // One window title after another in the editor for 50 minutes, a few seconds apart.
+    const editorRun = (from: string, minutes: number) =>
+        Array.from({ length: minutes }, (_, minute) => {
+            const start = at(from) + minute * 60_000;
+            return { ...item('Editor', '00:00:00', '00:00:00'), beginDate: start, endDate: start + 55_000 };
+        });
+
+    it('draws a run of one app as one block with the times of its items', () => {
+        const run = editorRun('09:00:00', 50);
+        const drawn = getAppBlocks([...run, item('Browser', '10:30:00', '11:30:00')], range, 600) ?? [];
+        expect(drawn).toHaveLength(2);
+        const single = drawn[1];
+        expect(isAppBlock(drawn[0])).toBe(true);
+        const block = drawn.find(isAppBlock);
+        expect(block?.app).toBe('Editor');
+        expect(clock(block?.beginDate)).toBe('09:00:00');
+        expect(clock(block?.endDate)).toBe('09:49:55');
+        expect(block?.blockItems).toEqual(run);
+        expect(block?.blockShares).toEqual([{ app: 'Editor', color: '#3c8dd9', ms: 50 * 55_000 }]);
+        expect(block?.id).toBeLessThan(0);
+        // An item wide enough to read is drawn as itself.
+        expect(isAppBlock(single)).toBe(false);
+        expect(single?.app).toBe('Browser');
+    });
+
+    it('counts only the part of a run inside the range', () => {
+        const drawn = getAppBlocks(
+            [item('Editor', '07:30:00', '08:20:00'), item('Editor', '08:20:10', '09:00:00')],
+            range,
+            600,
+        );
+        const block = drawn?.find(isAppBlock);
+        expect(clock(block?.beginDate)).toBe('07:30:00');
+        expect(block?.blockShares[0]?.ms).toBe(20 * 60_000 + (40 * 60_000 - 10_000));
+    });
+
+    it('keeps a short run as one block when there is little else', () => {
+        const drawn =
+            getAppBlocks(
+                [
+                    item('Editor', '09:00:00', '09:02:00'),
+                    item('Editor', '09:02:30', '09:04:00'),
+                    item('Browser', '12:00:00', '12:01:00'),
+                ],
+                range,
+                600,
+            ) ?? [];
+        expect(drawn.map((entry) => [entry.app, isAppBlock(entry)])).toEqual([
+            ['Editor', true],
+            ['Browser', false],
+        ]);
+    });
+
+    it('groups the small items left between runs into steps, and not across a run', () => {
+        // A minute in the browser, a minute in the editor, for half an hour on each side of a long editor run.
+        const switching = (from: string) =>
+            Array.from({ length: 30 }, (_, minute) => {
+                const start = at(from) + minute * 60_000;
+                return {
+                    ...item(minute % 2 === 0 ? 'Browser' : 'Editor', '00:00:00', '00:00:00'),
+                    beginDate: start,
+                    endDate: start + 60_000,
+                };
+            });
+        const before = switching('09:00:00');
+        const run = editorRun('09:30:00', 60);
+        const after = switching('10:30:00');
+        const drawn = getAppBlocks([...before, ...run, ...after], range, 600) ?? [];
+        expect(drawn.every(isAppBlock)).toBe(true);
+        const blocks = drawn.filter(isAppBlock);
+        // The last minute before the run is the editor's, so the run starts with it.
+        expect(blocks.map((block) => [clock(block.beginDate), clock(block.endDate), block.blockItems.length])).toEqual([
+            ['09:00:00', '09:15:00', 15],
+            ['09:15:00', '09:29:00', 14],
+            ['09:29:00', '10:29:55', 61],
+            ['10:30:00', '10:45:00', 15],
+            ['10:45:00', '11:00:00', 15],
+        ]);
+        expect(blocks[2]?.blockShares).toHaveLength(1);
+        expect(blocks[0]?.blockShares.map((share) => share.app)).toEqual(['Browser', 'Editor']);
+        expect(new Set(blocks.map((block) => block.id)).size).toBe(blocks.length);
+        // Every item is in exactly one block.
+        expect(blocks.flatMap((block) => block.blockItems)).toHaveLength(120);
+    });
+
+    it('is null when nothing was joined', () => {
+        const items = [item('Editor', '09:00:00', '09:30:00'), item('Browser', '09:30:00', '10:10:00')];
+        expect(getAppBlocks(items, range, 600)).toBeNull();
+    });
+
+    it('does not join runs at four hours and under', () => {
+        const run = editorRun('09:00:00', 50);
+        // Four hours across 4800 pixels: every item is wide enough to pick, so the lane shows the items.
+        expect(getAppBlocks(run, [at('08:00:00'), at('12:00:00')], 4800)).toBeNull();
+        // The same four hours across 240 pixels: steps of a quarter of an hour, as before, and no block for the run.
+        const blocks = (getAppBlocks(run, [at('08:00:00'), at('12:00:00')], 240) ?? []).filter(isAppBlock);
+        expect(blocks.map((block) => [clock(block.beginDate), clock(block.endDate)])).toEqual([
+            ['09:00:00', '09:14:55'],
+            ['09:15:00', '09:29:55'],
+            ['09:30:00', '09:44:55'],
+            ['09:45:00', '09:49:55'],
+        ]);
     });
 });
 

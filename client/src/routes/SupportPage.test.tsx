@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Provider } from '../components/ui/provider';
+import { sendEmail } from '../services/email.service';
 import { SupportPage } from './SupportPage';
 
 vi.mock('../services/email.service', () => ({ sendEmail: vi.fn() }));
@@ -71,5 +72,59 @@ describe('SupportPage links', () => {
         fireEvent.click(link);
 
         expect(screen.getByText('Settings page, section {"section":"general"}')).toBeInTheDocument();
+    });
+});
+
+/** The row the form ends with: what came of sending, then the button at its right end. */
+const sendRow = () => {
+    const row = screen.getByRole('button', { name: 'Send message' }).parentElement;
+    if (!row) {
+        throw new Error('The Send message button has no row');
+    }
+    return row;
+};
+
+const writeMessage = (text: string) =>
+    fireEvent.change(screen.getByRole('textbox', { name: /Message/ }), { target: { value: text } });
+
+describe('SupportPage contact form', () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.stubGlobal('electronBridge', {
+            platform: 'darwin',
+            appVersion: vi.fn().mockResolvedValue('4.0.0'),
+            openUrlInExternalWindow,
+        });
+    });
+
+    it('ends its last row with the Send message button', () => {
+        renderPage();
+
+        expect(sendRow().lastElementChild).toBe(screen.getByRole('button', { name: 'Send message' }));
+    });
+
+    it('says the message was sent in the row of the button', async () => {
+        vi.mocked(sendEmail).mockResolvedValue(new Response());
+        renderPage();
+
+        writeMessage('It works well.');
+        // Found before the click: while the message is on its way the button says "Sending".
+        const row = sendRow();
+        fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+        expect(await within(row).findByRole('status')).toHaveTextContent('Message sent. Thank you.');
+    });
+
+    it('says why the message was not sent in the row of the button', async () => {
+        vi.mocked(sendEmail).mockRejectedValue(new Error('offline'));
+        renderPage();
+
+        writeMessage('It works well.');
+        const row = sendRow();
+        fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+        expect(await within(row).findByRole('alert')).toHaveTextContent(
+            'The message was not sent: Error: offline. Check your connection and send it again.',
+        );
     });
 });

@@ -1,4 +1,4 @@
-import { Box, Button, ButtonGroup, Flex, HStack, IconButton, Input, Menu, Portal, Text } from '@chakra-ui/react';
+import { Box, Button, ButtonGroup, Flex, HStack, IconButton, Input, Popover, Portal, Text } from '@chakra-ui/react';
 import { LuCheck, LuChevronDown } from 'react-icons/lu';
 import { RxZoomIn, RxZoomOut } from 'react-icons/rx';
 import { NativeSelect } from '../ui/native-select';
@@ -44,8 +44,9 @@ const JOINED = {
     },
     '& > button + button': { marginInlineStart: '-1px' },
 };
-// From this window width the presets fit as buttons on one line with the status key; under it they are a select.
-const WIDE_ENOUGH_FOR_BUTTONS = '@media (min-width: 1064px)';
+// From this window width the presets are buttons on the line of the date controls, and the two time fields open
+// from the last of them. Under it the presets are a select on a line of their own, with the fields beside it.
+const WIDE_ENOUGH_FOR_BUTTONS = '@media (min-width: 1080px)';
 // The length of the range the app opens with, which follows the clock.
 const RECENT_HOURS = 2;
 
@@ -76,6 +77,9 @@ export const VisibleRange = memo(() => {
 
     // Flag to prevent infinite update loops
     const [updatingFromTimerange, setUpdatingFromTimerange] = useState(false);
+
+    // The other presets and the two time fields open from the last segment of the presets.
+    const [moreOpen, setMoreOpen] = useState(false);
 
     // Update time inputs when visibleTimerange changes
     useEffect(() => {
@@ -274,46 +278,59 @@ export const VisibleRange = memo(() => {
     const canZoomIn = visibleDuration > MIN_TIMERANGE_DURATION_MS;
     const canZoomOut = visibleDuration < timerange[1].diff(timerange[0]).milliseconds - 60_000;
 
+    // The start and end of the range as two time fields. In a wide window they are in the panel that opens from
+    // the presets; in a narrow one they stand on the line.
+    const timeFields = (
+        <HStack gap={1.5}>
+            {isMultiDay && (
+                <Text textStyle="sm" whiteSpace="nowrap" aria-hidden>
+                    {visibleTimerange[0].toFormat(DAY_BESIDE_FIELD)}
+                </Text>
+            )}
+            <Input
+                type="time"
+                width="5.75rem"
+                aria-label={isMultiDay ? `Visible range start, time on ${startDay}` : 'Visible range start'}
+                value={startTime}
+                aria-invalid={isInvertedRange || undefined}
+                onChange={handleTimeChange('start')}
+            />
+            <Text color="fg.subtle" aria-hidden>
+                –
+            </Text>
+            {isMultiDay && (
+                <Text textStyle="sm" whiteSpace="nowrap" aria-hidden>
+                    {visibleTimerange[1].toFormat(DAY_BESIDE_FIELD)}
+                </Text>
+            )}
+            <Input
+                type="time"
+                width="5.75rem"
+                aria-label={isMultiDay ? `Visible range end, time on ${endDay}` : 'Visible range end'}
+                value={endTime}
+                aria-invalid={isInvertedRange || undefined}
+                onChange={handleTimeChange('end')}
+            />
+        </HStack>
+    );
+
+    // What the last segment says: the preset chosen from its panel, the range itself when no preset matches it
+    // (so the times set by hand or by dragging are still on the line), and otherwise "More".
+    const shownRange = isMultiDay
+        ? `${visibleTimerange[0].toFormat('ccc HH:mm')}–${visibleTimerange[1].toFormat('ccc HH:mm')}`
+        : `${startTime}–${endTime}`;
+    const moreLabel = activeMoreLabel ?? (activePreset ? 'More' : shownRange);
+    const moreIsChosen = !!activeMore || !activePreset;
+
     return (
         <Flex alignItems="center" gap={2} flexWrap="wrap" role="group" aria-label="Visible range">
-            {/* One word at every width and for one day or several; the fields and the group carry the full name
-                for screen readers. */}
-            <Text textStyle="sm" color="fg.muted" pr={1} whiteSpace="nowrap" aria-hidden>
-                Range
-            </Text>
-            <HStack gap={1.5}>
-                {isMultiDay && (
-                    <Text textStyle="sm" whiteSpace="nowrap" aria-hidden>
-                        {visibleTimerange[0].toFormat(DAY_BESIDE_FIELD)}
-                    </Text>
-                )}
-                <Input
-                    type="time"
-                    width="5.75rem"
-                    aria-label={isMultiDay ? `Visible range start, time on ${startDay}` : 'Visible range start'}
-                    value={startTime}
-                    aria-invalid={isInvertedRange || undefined}
-                    onChange={handleTimeChange('start')}
-                />
-                <Text color="fg.subtle" aria-hidden>
-                    –
+            {/* In a narrow window: the word, the two fields and the presets as one select. The fields and the
+                group carry the full name for screen readers. */}
+            <Flex alignItems="center" gap={2} css={{ [WIDE_ENOUGH_FOR_BUTTONS]: { display: 'none' } }}>
+                <Text textStyle="sm" color="fg.muted" pr={1} whiteSpace="nowrap" aria-hidden>
+                    Range
                 </Text>
-                {isMultiDay && (
-                    <Text textStyle="sm" whiteSpace="nowrap" aria-hidden>
-                        {visibleTimerange[1].toFormat(DAY_BESIDE_FIELD)}
-                    </Text>
-                )}
-                <Input
-                    type="time"
-                    width="5.75rem"
-                    aria-label={isMultiDay ? `Visible range end, time on ${endDay}` : 'Visible range end'}
-                    value={endTime}
-                    aria-invalid={isInvertedRange || undefined}
-                    onChange={handleTimeChange('end')}
-                />
-            </HStack>
-            {/* In a narrow window the presets are one select, so the row and the status key share a line. */}
-            <Box css={{ [WIDE_ENOUGH_FOR_BUTTONS]: { display: 'none' } }}>
+                {timeFields}
                 <NativeSelect
                     w="8.25rem"
                     aria-label="Range preset"
@@ -327,7 +344,7 @@ export const VisibleRange = memo(() => {
                         </option>
                     ))}
                 </NativeSelect>
-            </Box>
+            </Flex>
             <ButtonGroup
                 variant="outline"
                 gap={0}
@@ -351,39 +368,89 @@ export const VisibleRange = memo(() => {
                         {label}
                     </Button>
                 ))}
-                {/* The other presets open from the last segment, so every preset is in the one control. When
-                    one of them is in effect the segment carries its name and is drawn pressed. */}
-                {morePresets.length > 0 && (
-                    <Menu.Root positioning={{ placement: 'bottom-end' }}>
-                        <Menu.Trigger asChild>
-                            <Button
-                                variant={activeMore ? 'subtle' : 'outline'}
-                                zIndex={activeMore ? 1 : undefined}
-                                aria-label={activeMoreLabel ? `More ranges, ${activeMoreLabel} chosen` : 'More ranges'}
-                            >
-                                {activeMoreLabel ?? 'More'}
-                                <LuChevronDown />
-                            </Button>
-                        </Menu.Trigger>
-                        <Portal>
-                            <Menu.Positioner>
-                                <Menu.Content minW="10rem">
-                                    {morePresets.map(({ id, label, hint, onClick }) => (
-                                        <Menu.Item key={id} value={id} onSelect={onClick}>
-                                            <Box flex="1">{label}</Box>
-                                            <Text color="fg.muted" textStyle="xs">
-                                                {hint}
-                                            </Text>
-                                            <Box w="1rem" color="brand.fg" aria-hidden>
-                                                {activeMore === id && <LuCheck />}
+                {/* The other presets and the two time fields open from the last segment, so every way to set
+                    the range by name or by the clock is in the one control. When one of its presets is in
+                    effect the segment carries that name, and for a range no preset matches it carries the
+                    times; either way it is drawn pressed. */}
+                <Popover.Root
+                    open={moreOpen}
+                    onOpenChange={({ open }) => setMoreOpen(open)}
+                    positioning={{ placement: 'bottom-end' }}
+                >
+                    <Popover.Trigger asChild>
+                        <Button
+                            variant={moreIsChosen ? 'subtle' : 'outline'}
+                            zIndex={moreIsChosen ? 1 : undefined}
+                            fontVariantNumeric="tabular-nums"
+                            aria-label={
+                                activeMoreLabel
+                                    ? `More ranges, ${activeMoreLabel} chosen`
+                                    : activePreset
+                                      ? 'More ranges'
+                                      : `More ranges, ${shownRange} shown`
+                            }
+                        >
+                            {moreLabel}
+                            <LuChevronDown />
+                        </Button>
+                    </Popover.Trigger>
+                    <Portal>
+                        <Popover.Positioner>
+                            <Popover.Content w="auto" minW="16rem" p={1.5} aria-label="More ranges">
+                                {morePresets.length > 0 && (
+                                    <Box
+                                        as="ul"
+                                        listStyleType="none"
+                                        m={0}
+                                        p={0}
+                                        pb={1.5}
+                                        mb={1.5}
+                                        borderBottomWidth="1px"
+                                    >
+                                        {morePresets.map(({ id, label, hint, onClick }) => (
+                                            <Box as="li" key={id}>
+                                                <Button
+                                                    variant="ghost"
+                                                    w="100%"
+                                                    justifyContent="flex-start"
+                                                    gap={3}
+                                                    px={2}
+                                                    fontWeight="normal"
+                                                    aria-pressed={activeMore === id}
+                                                    onClick={() => {
+                                                        onClick();
+                                                        setMoreOpen(false);
+                                                    }}
+                                                >
+                                                    <Box flex="1" textAlign="left">
+                                                        {label}
+                                                    </Box>
+                                                    <Text color="fg.muted" textStyle="xs">
+                                                        {hint}
+                                                    </Text>
+                                                    <Box w="1rem" color="brand.fg" aria-hidden>
+                                                        {activeMore === id && <LuCheck />}
+                                                    </Box>
+                                                </Button>
                                             </Box>
-                                        </Menu.Item>
-                                    ))}
-                                </Menu.Content>
-                            </Menu.Positioner>
-                        </Portal>
-                    </Menu.Root>
-                )}
+                                        ))}
+                                    </Box>
+                                )}
+                                <Box px={2} pb={1.5} role="group" aria-label="From and to">
+                                    <Text textStyle="xs" fontWeight="medium" color="fg.muted" mb={1.5} aria-hidden>
+                                        From and to
+                                    </Text>
+                                    {timeFields}
+                                    {isInvertedRange && (
+                                        <Text textStyle="xs" color="fg.error" mt={1.5} role="alert">
+                                            The end has to be after the start.
+                                        </Text>
+                                    )}
+                                </Box>
+                            </Popover.Content>
+                        </Popover.Positioner>
+                    </Portal>
+                </Popover.Root>
             </ButtonGroup>
             {/* Bordered like the day arrows in the same card, so a zoom that has reached its limit shows it. */}
             <HStack gap={1.5} css={{ '& svg': { width: '1rem', height: '1rem' } }}>

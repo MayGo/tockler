@@ -52,6 +52,8 @@ export const getComparisonRange = ({ selectedDate, mode, now }: ComparisonRangeI
 };
 
 export interface ComparisonText {
+    /** Which way the figure moved. A plus and a minus are easy to mistake at a glance, so an arrow says it too. */
+    direction: 'up' | 'down' | 'same';
     /** How far the figure is from the one before: "+4h 10m", "−1h 5m" or "Same as". */
     change: string;
     /** What it is compared with: "vs September", or the bare name after "Same as". */
@@ -66,8 +68,8 @@ interface ComparisonInput {
 }
 
 /**
- * The line under a figure, in the two parts it may break between. Nothing when the period before has nothing
- * recorded: a difference from nothing says nothing.
+ * The line under a figure, in its two parts: the change, and what it is measured against. Nothing when the
+ * period before has nothing recorded: a difference from nothing says nothing.
  */
 export const formatComparison = ({ current, previous, label }: ComparisonInput): ComparisonText | null => {
     if (!(previous > 0)) {
@@ -77,9 +79,14 @@ export const formatComparison = ({ current, previous, label }: ComparisonInput):
     // Whole minutes: the figures drop their seconds too once there is an hour.
     const minutes = Math.floor(Math.abs(difference) / MINUTE_MS);
     if (minutes === 0) {
-        return { change: 'Same as', reference: label };
+        return { direction: 'same', change: 'Same as', reference: label };
     }
+    const isUp = difference > 0;
     // The minus sign (U+2212), as wide as the plus, not the hyphen.
-    const sign = difference > 0 ? '+' : '−';
-    return { change: `${sign}${formatDurationCompact(minutes * MINUTE_MS)}`, reference: `vs ${label}` };
+    const sign = isUp ? '+' : '−';
+    return {
+        direction: isUp ? 'up' : 'down',
+        change: `${sign}${formatDurationCompact(minutes * MINUTE_MS)}`,
+        reference: `vs ${label}`,
+    };
 };

@@ -12,7 +12,6 @@ import {
     BarClusterPanel,
     DayOverview,
     ItemEditorPanel,
-    StatusKey,
     Timeline,
     useIsEmptyDay,
 } from '../components/Timeline/Timeline';
@@ -26,9 +25,9 @@ import { SHORT_WINDOW } from '../theme/theme.utils';
 
 const BG_SYNC_DELAY_MS = 5000;
 
-// From this width the date and range controls share one line. The filter and New task then sit beside the day's
-// title, and the status key goes under the chart it explains.
-const ONE_LINE_CONTROLS_QUERY = '(min-width: 1280px)';
+// From this width the date and range controls share one line, and the filter and New task sit beside the day's
+// title. The default window, 1080 wide, is past it.
+const ONE_LINE_CONTROLS_QUERY = '(min-width: 1080px)';
 
 export function TimelinePage() {
     const fetchTimerange = useStoreActions((actions) => actions.fetchTimerange);
@@ -113,7 +112,8 @@ export function TimelinePage() {
                     mb={3}
                     css={{ [SHORT_WINDOW]: { marginBottom: 'var(--chakra-spacing-2)' } }}
                 >
-                    <Flex alignItems="baseline" columnGap={5} rowGap={1} flexWrap="wrap" minW={0}>
+                    {/* The title and the day's figures keep their line; the filter beside them takes what is left. */}
+                    <Flex alignItems="baseline" columnGap={5} rowGap={1} flexWrap="wrap" minW={0} flex="0 1 auto">
                         <Text as="h2" textStyle="lg" fontWeight="semibold" whiteSpace="nowrap">
                             {dayTitle}
                             {/* The year is in the date fields below; a narrow window keeps the totals on this line. */}
@@ -125,7 +125,7 @@ export function TimelinePage() {
                         {!isEmptyDay && <MetricTiles />}
                     </Flex>
                     {hasOneLineControls && !isEmptyDay && (
-                        <Flex gap={2} flex="0 1 23.5rem" justifyContent="flex-end">
+                        <Flex gap={2} flex="1 1 15rem" maxW="23.5rem" justifyContent="flex-end">
                             {pageActions}
                         </Flex>
                     )}
@@ -149,29 +149,22 @@ export function TimelinePage() {
                               </Flex>
                           )}
                 </Flex>
-                {/* In a narrower window the range controls and the key for both charts get a line of their own.
-                    Then the whole day, then the range in detail. The overview folds away when the whole day is
-                    in view; with the controls above it, the button that was pressed stays under the pointer. */}
+                {/* In a narrower window the range controls get a line of their own. Then the whole day, then the
+                    range in detail with the key for both charts under it. The overview folds away when the whole
+                    day is in view; with the controls above it, the button that was pressed stays under the
+                    pointer. */}
                 {!isEmptyDay && (
                     <>
                         {!hasOneLineControls && (
-                            <Flex
-                                mt={2}
-                                columnGap={3}
-                                rowGap={2}
-                                flexWrap="wrap"
-                                alignItems="center"
-                                justifyContent="space-between"
-                            >
+                            <Box mt={2}>
                                 <VisibleRange />
-                                <StatusKey />
-                            </Flex>
+                            </Box>
                         )}
                         <DayOverview />
                     </>
                 )}
                 <Box mt={2}>
-                    <Timeline keyBelow={hasOneLineControls} />
+                    <Timeline />
                 </Box>
                 <BarClusterPanel />
                 <ItemEditorPanel />

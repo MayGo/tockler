@@ -9,7 +9,7 @@ import { TrackItemType } from '../enum/TrackItemType';
 import { exportFromItems, ItemGroup, ItemGroupKey, searchFromItems, SearchResultI } from '../services/trackItem.api';
 import { Box, Button, ButtonGroup, Flex, IconButton, Input, InputGroup, Menu, Portal, Text } from '@chakra-ui/react';
 import { AiOutlineSearch } from 'react-icons/ai';
-import { LuChevronLeft, LuChevronRight, LuX } from 'react-icons/lu';
+import { LuX } from 'react-icons/lu';
 import { useDebouncedCallback } from 'use-debounce';
 import { CardBox } from '../components/CardBox';
 import { Tooltip } from '../components/ui/tooltip';
@@ -18,6 +18,7 @@ import { TypeSelect } from '../components/TypeSelect';
 import { Logger } from '../logger';
 import { formatDurationCompact } from '../utils';
 import { ChevronDownIcon } from '../components/ui/icons';
+import { TrackItemTablePager } from '../components/TrackItemTable/TrackItemTablePager';
 
 /** How the results are shown: every item, or added up per app or per title. */
 type ResultView = 'list' | ItemGroupKey;
@@ -317,36 +318,20 @@ export function SearchPage() {
                         </Text>
                         <Flex alignItems="center" gap={3}>
                             <Box ref={resetButtonsRef} css={{ '& > div': { padding: 0 } }} />
-                            {/* The pages are also turned from here, with the same arrows as under the last row, where the
-                                page number is a field and the page size can be set. */}
+                            {/* The pages are also turned from here, by the same pager as under the last row,
+                                where the page size can be set as well. */}
                             {shownView === 'list' && pageCount > 1 && (
-                                <Flex alignItems="center" gap={1} role="group" aria-label="Pages of results">
-                                    <Tooltip content="Previous page">
-                                        <IconButton
-                                            type="button"
-                                            variant="outline"
-                                            aria-label="Previous page of results"
-                                            disabled={searchPaging.pageIndex === 0}
-                                            onClick={() => goToPage(searchPaging.pageIndex - 1)}
-                                        >
-                                            <LuChevronLeft />
-                                        </IconButton>
-                                    </Tooltip>
-                                    <Text color="fg.muted" whiteSpace="nowrap" fontVariantNumeric="tabular-nums" px={1}>
-                                        Page {searchPaging.pageIndex + 1} of {pageCount.toLocaleString('en-GB')}
-                                    </Text>
-                                    <Tooltip content="Next page">
-                                        <IconButton
-                                            type="button"
-                                            variant="outline"
-                                            aria-label="Next page of results"
-                                            disabled={searchPaging.pageIndex >= pageCount - 1}
-                                            onClick={() => goToPage(searchPaging.pageIndex + 1)}
-                                        >
-                                            <LuChevronRight />
-                                        </IconButton>
-                                    </Tooltip>
-                                </Flex>
+                                <TrackItemTablePager
+                                    label="Pages of results"
+                                    pageIndex={searchPaging.pageIndex}
+                                    pageSize={searchPaging.pageSize}
+                                    pageCount={pageCount}
+                                    canPreviousPage={searchPaging.pageIndex > 0}
+                                    canNextPage={searchPaging.pageIndex < pageCount - 1}
+                                    previousPage={() => goToPage(searchPaging.pageIndex - 1)}
+                                    nextPage={() => goToPage(searchPaging.pageIndex + 1)}
+                                    gotoPage={(page) => goToPage(Math.min(Math.max(page, 0), pageCount - 1))}
+                                />
                             )}
                             <ButtonGroup attached variant="outline" role="group" aria-label="Show results as">
                                 {resultViews.map(({ value, label }) => (

@@ -8,6 +8,7 @@ import { useAppIcon } from '../../services/appIcons';
 import { AppIcon } from '../AppIcon';
 import { ColorSwatch } from '../ColorSwatch';
 import { useColorMode } from '../ui/color-mode';
+import { appLabelFor, CHARACTER_WIDTH, ICON_GAP, ICON_TILE, iconTileLeft, LABEL_PADDING, textWidth } from './appLabel';
 
 export interface BarTooltipContent {
     title: string;
@@ -140,17 +141,10 @@ export const useHoveredBar = () => {
 };
 
 const LABEL_FONT_SIZE = 12;
-const LABEL_PADDING = 6;
-// Inter at 11px averages about this many pixels per character.
-const CHARACTER_WIDTH = 6.9;
-const APP_NAME_SHOWN = 8;
 const MIX_STRIP_HEIGHT = 5;
 // A task's name is cut short only while six letters of it and the ellipsis still fit: "Bi…" names nothing, and
 // neither did one letter or two without the ellipsis. A shorter bar has its colour, its tooltip and the Tasks list.
 const TASK_NAME_SHOWN = 7;
-// An app block too short for its name shows the app's icon, where the icon's tile fits with air on both sides.
-const ICON_MIN_WIDTH = 26;
-const ICON_TILE = 18;
 const ICON_SIZE = 14;
 
 interface PropsI {
@@ -160,8 +154,9 @@ interface PropsI {
     getTooltipLabel: (datum: any) => BarTooltipContent;
     onHoverChange: (hovered: HoveredBar | null) => void;
     /**
-     * Text drawn inside the bar when it fits. Several texts are tried in order and the first that fits whole is
-     * used; when none does, the last one is cut short.
+     * Text drawn inside the bar when it fits. For a task, several texts are tried in order and the first that fits
+     * whole is used; when none does, the last one is cut short. For an app it is the app's name, which is shown
+     * whole beside the app's icon or not at all.
      */
     getBarLabel?: (datum: any) => string | string[] | undefined;
     /**
@@ -176,6 +171,8 @@ interface PropsI {
      * another bar of the run draws it; without an answer the label uses the bar's own extent.
      */
     getLabelSpan?: (datum: any) => [number, number] | null | undefined;
+    /** Pixels the label starts later by, for a bar whose start carries a mark the label would run under. */
+    getLabelInset?: (datum: any) => number;
     /** Read by screen readers when the bar has keyboard focus. Bars without it are not focusable. */
     getAriaLabel?: (datum: any) => string;
     /** Bars greyed out by a search; their labels take the page's text colour. */
@@ -237,6 +234,7 @@ export const BarWithTooltip = ({
     onHoverChange,
     getBarLabel,
     getLabelSpan,
+    getLabelInset,
     getAriaLabel,
     isTabStop: isTabStopFn,
     isDimmed,
@@ -358,93 +356,102 @@ export const BarWithTooltip = ({
         const [spanBegin, spanEnd] = span ?? [datum.beginDate, datum.endDate];
         // These charts are horizontal: Victory's `y` scale runs along the time axis and `y` is the lane's centre.
         const [plotLeft, plotRight] = rest.scale.y.range();
-        const left = Math.max(rest.scale.y(spanBegin), plotLeft);
+        const left = Math.max(rest.scale.y(spanBegin), plotLeft) + (getLabelInset?.(datum) ?? 0);
         const right = Math.min(rest.scale.y(spanEnd), plotRight);
-        const available = right - left - LABEL_PADDING * 2;
-        const characters = Math.floor(available / CHARACTER_WIDTH);
-        // A name is cut short only when enough of it stays to be read: "Google C…" says which app, "Goo…" does
-        // not. A task has no icon and few bars, so its name shows as soon as a handful of letters fit.
-        const isTask = datum.taskName === TrackItemType.LogTrackItem;
-        const fitsCutShort = characters >= (isTask ? TASK_NAME_SHOWN : APP_NAME_SHOWN);
-        const whole = candidates.find((candidate) => candidate.length <= characters);
         const width = right - left;
-        const centre = (left + right) / 2;
-        if (!whole && !fitsCutShort && isDimmed?.(datum)) {
-            label = null;
-        } else if (!whole && !fitsCutShort && appIcon && width >= ICON_MIN_WIDTH) {
-            // A grouped bar has a strip along its foot; the icon sits in the part above it.
-            const iconCentreY = mix && mix.length > 1 ? y - MIX_STRIP_HEIGHT / 2 : y;
-            label = (
-                <g pointerEvents="none" aria-hidden>
+        const dimmed = !!isDimmed?.(datum);
+        // A grouped bar has a strip along its foot; its icon and name sit in the part above it.
+        const labelY = mix && mix.length > 1 ? y - MIX_STRIP_HEIGHT / 2 : y;
+
+        const nameAt = (textX: number, shown: string) => (
+            <>
+                {/* A label over several bars of one app gets a patch of their colour under it, so the lines
+                    between those bars do not show through the gaps of the text. */}
+                {span && !dimmed ? (
                     <rect
-                        x={centre - ICON_TILE / 2}
-                        y={iconCentreY - ICON_TILE / 2}
-                        width={ICON_TILE}
-                        height={ICON_TILE}
-                        rx={4}
-                        fill="var(--chakra-colors-bg-panel)"
-                        fillOpacity={0.92}
-                    />
-                    <image
-                        href={appIcon}
-                        x={centre - ICON_SIZE / 2}
-                        y={iconCentreY - ICON_SIZE / 2}
-                        width={ICON_SIZE}
-                        height={ICON_SIZE}
-                    />
-                </g>
-            );
-        } else if (whole || fitsCutShort) {
-            const shown = whole ?? `${lastCandidate.slice(0, characters - 1)}…`;
-            // A label over several bars of one app gets a patch of their colour under it, so the lines between
-            // those bars do not show through the gaps of the text.
-            const backing =
-                span && !isDimmed?.(datum) ? (
-                    <rect
-                        x={left + LABEL_PADDING - 2}
-                        y={y - 8}
-                        width={shown.length * CHARACTER_WIDTH + 4}
+                        x={textX - 2}
+                        y={labelY - 8}
+                        width={textWidth(shown) + 4}
                         height={16}
                         fill={datum.color}
                         pointerEvents="none"
                         aria-hidden
                     />
+                ) : null}
+                <text
+                    x={textX}
+                    y={labelY}
+                    dy="0.35em"
+                    // As a style: the page's font size would win over the SVG attribute.
+                    style={{
+                        fontSize: LABEL_FONT_SIZE,
+                        fontWeight: 500,
+                        // A halo in the bar's colour: lines between neighbouring bars pass behind the text.
+                        ...(dimmed
+                            ? {}
+                            : {
+                                  paintOrder: 'stroke',
+                                  stroke: datum.color,
+                                  strokeWidth: 3,
+                                  strokeLinejoin: 'round',
+                              }),
+                    }}
+                    // A faded bar is close to the page's colour, so its name takes the page's quiet ink at
+                    // full strength: the bar steps back, the words stay readable.
+                    fill={dimmed ? 'var(--chakra-colors-fg-muted)' : readableOn(themedColor(datum.color ?? '', isDark))}
+                    pointerEvents="none"
+                    aria-hidden
+                >
+                    {shown}
+                </text>
+            </>
+        );
+
+        if (datum.taskName === TrackItemType.LogTrackItem) {
+            const characters = Math.floor((width - LABEL_PADDING * 2) / CHARACTER_WIDTH);
+            // A task has no icon and few bars, so its name shows as soon as a handful of letters fit.
+            const whole = candidates.find((candidate) => candidate.length <= characters);
+            if (whole || characters >= TASK_NAME_SHOWN) {
+                label = nameAt(left + LABEL_PADDING, whole ?? `${lastCandidate.slice(0, characters - 1)}…`);
+            }
+        } else {
+            // One rule for every bar of the App lane, at any zoom: icon and whole name, the icon alone, or only
+            // the bar's colour. A faded bar steps back, so it carries no icon tile, only its name where that fits.
+            const shows = appLabelFor({ width, name: lastCandidate, hasIcon: !!appIcon && !dimmed });
+            const tileLeft = iconTileLeft(left, width);
+            const icon =
+                appIcon && (shows === 'icon' || shows === 'icon-and-name') ? (
+                    <g pointerEvents="none" aria-hidden>
+                        <rect
+                            x={tileLeft}
+                            y={labelY - ICON_TILE / 2}
+                            width={ICON_TILE}
+                            height={ICON_TILE}
+                            rx={4}
+                            fill="var(--chakra-colors-bg-panel)"
+                            fillOpacity={0.92}
+                        />
+                        <image
+                            href={appIcon}
+                            x={tileLeft + (ICON_TILE - ICON_SIZE) / 2}
+                            y={labelY - ICON_SIZE / 2}
+                            width={ICON_SIZE}
+                            height={ICON_SIZE}
+                        />
+                    </g>
                 ) : null;
-            label = (
-                <>
-                    {backing}
-                    <text
-                        x={left + LABEL_PADDING}
-                        y={y}
-                        dy="0.35em"
-                        // As a style: the page's font size would win over the SVG attribute.
-                        style={{
-                            fontSize: LABEL_FONT_SIZE,
-                            fontWeight: 500,
-                            // A halo in the bar's colour: lines between neighbouring bars pass behind the text.
-                            ...(isDimmed?.(datum)
-                                ? {}
-                                : {
-                                      paintOrder: 'stroke',
-                                      stroke: datum.color,
-                                      strokeWidth: 3,
-                                      strokeLinejoin: 'round',
-                                  }),
-                        }}
-                        // A faded bar is close to the page's colour, so its name takes the page's quiet ink at
-                        // full strength: the bar steps back, the words stay readable.
-                        fill={
-                            isDimmed?.(datum)
-                                ? 'var(--chakra-colors-fg-muted)'
-                                : readableOn(themedColor(datum.color ?? '', isDark))
-                        }
-                        pointerEvents="none"
-                        aria-hidden
-                    >
-                        {shown}
-                    </text>
-                </>
-            );
+            if (shows === 'icon-and-name') {
+                label = (
+                    <>
+                        {icon}
+                        {nameAt(tileLeft + ICON_TILE + ICON_GAP, lastCandidate)}
+                    </>
+                );
+            } else if (shows === 'icon') {
+                label = icon;
+            } else if (shows === 'name') {
+                label = nameAt(left + LABEL_PADDING, lastCandidate);
+            }
         }
     }
 

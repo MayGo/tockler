@@ -1,7 +1,9 @@
 import {
     Box,
     Button,
+    chakra,
     Field,
+    Flex,
     Grid,
     HStack,
     Input,
@@ -193,21 +195,30 @@ export function SupportPage() {
             p={4}
             maxW="66rem"
             mx="auto"
-            alignItems="start"
+            // Side by side, the two columns end on one line: the shorter one grows to the taller.
+            alignItems={{ base: 'start', lg: 'stretch' }}
         >
-            <CardBox title="Contact">
-                <form onSubmit={sendForm} noValidate>
-                    <VStack gap={4} alignItems="stretch">
+            <CardBox title="Contact" fillBody>
+                {/* Where the card is taller than the form, the message box takes the height that is left. */}
+                <chakra.form onSubmit={sendForm} noValidate h="100%">
+                    <VStack gap={4} alignItems="stretch" h="100%">
                         <Text color="fg.muted">
                             Report a problem, ask for a feature, or say what works and what does not. Messages go
                             straight to the developer.
                         </Text>
-                        <Field.Root invalid={contentError} required>
+                        <Field.Root invalid={contentError} required flex="1 0 auto">
                             <Field.Label>
                                 Message
                                 <Field.RequiredIndicator />
                             </Field.Label>
-                            <Textarea ref={messageRef} value={content} onChange={changeContent} rows={5} />
+                            <Textarea
+                                ref={messageRef}
+                                value={content}
+                                onChange={changeContent}
+                                rows={5}
+                                // Never shorter than its five rows.
+                                flex="1 0 auto"
+                            />
                             {contentError && <Field.ErrorText>Write a message before sending.</Field.ErrorText>}
                         </Field.Root>
                         <Field.Root>
@@ -215,28 +226,34 @@ export function SupportPage() {
                             <Input type="email" value={email} onChange={changeEmail} autoComplete="email" />
                             <Field.HelperText>Optional. Fill it in if you would like a reply.</Field.HelperText>
                         </Field.Root>
-                        <HStack gap={3}>
-                            <Button type="submit" loading={isSending} loadingText="Sending">
+                        {/* The button ends the form at its right edge, as Save does in the task editor. What
+                            came of sending stands in the same row and ends beside the button, where the eye
+                            already is. */}
+                        <Flex gap={3} alignItems="center">
+                            <Box flex="1" minW={0} textAlign="end">
+                                {emailSent && (
+                                    <Text color="fg.success" role="status">
+                                        Message sent. Thank you.
+                                    </Text>
+                                )}
+                                {sendError && (
+                                    <Text color="fg.error" role="alert">
+                                        {sendError}
+                                    </Text>
+                                )}
+                            </Box>
+                            <Button type="submit" flexShrink={0} loading={isSending} loadingText="Sending">
                                 Send message
                             </Button>
-                            {emailSent && (
-                                <Text color="fg.success" role="status">
-                                    Message sent. Thank you.
-                                </Text>
-                            )}
-                        </HStack>
-                        {sendError && (
-                            <Text color="fg.error" role="alert">
-                                {sendError}
-                            </Text>
-                        )}
+                        </Flex>
                     </VStack>
-                </form>
+                </chakra.form>
             </CardBox>
             <VStack gap={4} alignItems="stretch" minW={0}>
                 {/* The details go with the form, so they come first; in one column they follow it directly. */}
                 <ReportDetails onAddToMessage={addDetailsToMessage} />
-                <CardBox title="Support the project">
+                {/* The last card takes what height the column has left, should the form be the taller. */}
+                <CardBox title="Support the project" flex="1">
                     <VStack gap={4} alignItems="flex-start">
                         <Text color="fg.muted">
                             Tockler is free and open source. A star on GitHub, a code contribution or a donation all

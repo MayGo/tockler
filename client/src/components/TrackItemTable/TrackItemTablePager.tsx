@@ -13,7 +13,10 @@ interface TrackItemTablePagerProps {
     nextPage: () => void;
     canNextPage: boolean;
     pageCount: number;
-    setPageSize: (size: number) => void;
+    /** Left out above a list, where the same pager stands without the choice of page size. */
+    setPageSize?: (size: number) => void;
+    /** The name of this set of page controls, for when a page has two. */
+    label?: string;
 }
 
 export const TrackItemTablePager = ({
@@ -26,31 +29,34 @@ export const TrackItemTablePager = ({
     canNextPage,
     pageCount,
     setPageSize,
+    label = 'Table pages',
 }: TrackItemTablePagerProps) => {
     if (pageCount === 0) return null;
 
     const lastPage = Math.max(pageCount, 1);
 
     return (
-        <Flex as="nav" aria-label="Table pages" alignItems="center" gap={3} flexWrap="wrap">
-            <NativeSelect
-                w="7.5rem"
-                aria-label="Rows per page"
-                value={pageSize}
-                onChange={(e) => {
-                    setPageSize(Number(e.target.value));
-                }}
-            >
-                {[10, 20, 30, 40, 50].map((size) => (
-                    <option key={size} value={size}>
-                        {size} per page
-                    </option>
-                ))}
-            </NativeSelect>
+        <Flex as="nav" aria-label={label} alignItems="center" gap={3} flexWrap="wrap">
+            {setPageSize && (
+                <NativeSelect
+                    w="7.5rem"
+                    aria-label="Rows per page"
+                    value={pageSize}
+                    onChange={(e) => {
+                        setPageSize(Number(e.target.value));
+                    }}
+                >
+                    {[10, 20, 30, 40, 50].map((size) => (
+                        <option key={size} value={size}>
+                            {size} per page
+                        </option>
+                    ))}
+                </NativeSelect>
+            )}
 
-            {/* With a single page there is nowhere to go: only the page size stays. Otherwise the same arrows
-                either side of the page as above a list of search results, with the number as a field here, so any
-                page is one entry away. */}
+            {/* With a single page there is nowhere to go: only the page size stays. Otherwise arrows either side
+                of the page, whose number is a field, so any page is one entry away. The same above a list of
+                search results and under it. */}
             <Flex alignItems="center" gap={1} display={pageCount > 1 ? 'flex' : 'none'}>
                 <Tooltip content="Previous page">
                     <IconButton

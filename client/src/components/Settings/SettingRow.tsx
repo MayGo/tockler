@@ -24,7 +24,8 @@ interface SettingsSectionProps {
 /** A named group of settings. The id is the target of the section links beside the page. */
 export const SettingsSection = ({ id, title, description, extra, children }: SettingsSectionProps) => (
     <Box as="section" id={id} aria-labelledby={`${id}-title`} scrollMarginTop="4rem">
-        <Flex alignItems="flex-end" justifyContent="space-between" gap={3} mb={2} px={1}>
+        {/* No inset: the heading and its introduction start at the left edge of the card under them. */}
+        <Flex alignItems="flex-end" justifyContent="space-between" gap={3} mb={2}>
             <Box>
                 <Heading as="h2" size="md" id={`${id}-title`}>
                     {title}

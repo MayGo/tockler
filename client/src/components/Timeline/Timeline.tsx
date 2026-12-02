@@ -54,8 +54,9 @@ const statusSwatch = (app: string, color: string) =>
 
 const NO_ITEMS: ITrackItem[] = [];
 
-// 800x600 is the smallest window people use; a little above it still counts.
-const SHORTEST_WINDOW_QUERY = '(max-height: 640px)';
+// Up to the height of the default window, 720px, the overview is a track: the list under the charts gets the
+// rows that saves. 800x600 is the smallest window people use.
+const SHORTEST_WINDOW_QUERY = '(max-height: 760px)';
 
 /** True when nothing at all was recorded or logged in the loaded day. */
 export const useIsEmptyDay = () => {
@@ -123,7 +124,7 @@ export const StatusKey = () => {
                                     background: `linear-gradient(to bottom, ${grouped.main} 0 58%, transparent 58%), linear-gradient(to right, ${grouped.others[0]} 0 55%, ${grouped.others[1]} 55%)`,
                                 }}
                             />
-                            Grouped
+                            Grouped: several short items
                             <LuInfo aria-hidden />
                         </chakra.button>
                     </Tooltip>
@@ -174,12 +175,7 @@ const useNeighbourDays = (day: DateTime, enabled: boolean): NeighbourDays => {
     return enabled && found?.dayMs === dayMs ? found.days : NO_NEIGHBOURS;
 };
 
-interface TimelineProps {
-    /** Draws the status key along the chart's bottom edge, for windows whose controls leave it no line above. */
-    keyBelow?: boolean;
-}
-
-export const Timeline = memo(({ keyBelow = false }: TimelineProps) => {
+export const Timeline = memo(() => {
     const isLoading = useStoreState((state) => state.isLoading);
     const timerange = useStoreState((state) => state.timerange);
     const loadTimerange = useStoreActions((actions) => actions.loadTimerange);
@@ -226,7 +222,8 @@ export const Timeline = memo(({ keyBelow = false }: TimelineProps) => {
                 ))}
                 {isLoading && <Loader />}
                 <MainTimelineChart />
-                {keyBelow && !isEmptyDay && (
+                {/* The key stands under the chart it explains, at every width. */}
+                {!isEmptyDay && (
                     <Flex justifyContent="flex-end" mt={1}>
                         <StatusKey />
                     </Flex>
@@ -257,7 +254,7 @@ export const Timeline = memo(({ keyBelow = false }: TimelineProps) => {
                                     aria-label={`Go to the last recorded day before this one, ${neighbours.previous.toFormat('cccc d MMMM')}`}
                                 >
                                     <LuArrowLeft />
-                                    {neighbours.previous.toFormat('ccc d MMM')}
+                                    Last recorded: {neighbours.previous.toFormat('ccc d MMM')}
                                 </Button>
                             )}
                             <Button onClick={createNewTask}>Log a task for this day</Button>
@@ -267,7 +264,7 @@ export const Timeline = memo(({ keyBelow = false }: TimelineProps) => {
                                     onClick={() => neighbours.next && goToDay(neighbours.next)}
                                     aria-label={`Go to the next recorded day after this one, ${neighbours.next.toFormat('cccc d MMMM')}`}
                                 >
-                                    {neighbours.next.toFormat('ccc d MMM')}
+                                    Next recorded: {neighbours.next.toFormat('ccc d MMM')}
                                     <LuArrowRight />
                                 </Button>
                             )}

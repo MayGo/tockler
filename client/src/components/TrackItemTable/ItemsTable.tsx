@@ -27,7 +27,7 @@ import { DATE_TIME_DISPLAY_FORMAT, DATE_TIME_DISPLAY_FORMAT_SHORT } from '../../
 import { IndeterminateCheckbox } from './IndeterminateCheckbox';
 import { OverflowTextCell } from './OverflowText';
 import { SelectColumnFilter } from './SelectColumnFilter';
-import { pluralizeItems, TableButtonsProps } from './TrackItemTable.utils';
+import { cutDurationNote, pluralizeItems, TableButtonsProps } from './TrackItemTable.utils';
 import { trackItemTableFeatures, TrackItemTableFeatures } from './trackItemTableFeatures';
 import { TrackItemTablePager } from './TrackItemTablePager';
 
@@ -35,7 +35,7 @@ import { useMeasure } from '@uidotdev/usehooks';
 import { format, isSameDay } from 'date-fns';
 import { ITrackItem } from '../../@types/ITrackItem';
 import { TIME_FORMAT } from '../../constants';
-import { LuChevronsUpDown } from 'react-icons/lu';
+import { LuChevronsUpDown, LuScissors } from 'react-icons/lu';
 import { TriangleDownIcon, TriangleUpIcon } from '../ui/icons';
 import { ColorSwatch } from '../ColorSwatch';
 
@@ -71,6 +71,11 @@ interface ItemsTableProps {
     itemKind?: 'app' | 'task';
     /** How much of an item counts towards the first total, e.g. only the part inside the visible range. */
     countedDuration?: (item: ITrackItem) => number;
+    /**
+     * The range of time the list is limited to: its name for the note on a duration it cuts, e.g. "15:40–17:40",
+     * and whether it is narrower than what is loaded, which the Duration column's heading then says.
+     */
+    listedRange?: { label: string; isNarrowed: boolean };
     /** Offered under the message when there is nothing to list at all, e.g. a wider search. */
     emptyAction?: React.ReactNode;
     /** Opens a row's item; with it, the whole row is a click target. */
@@ -99,6 +104,8 @@ const SortHint = () => (
 const COMPACT_BELOW = { oneDay: 780, manyDays: 900 };
 // The width of "22 Oct, 17:04:53" at the table's text size, with the cell's padding.
 const MANY_DAYS_BEGIN_WIDTH = 140;
+// The Duration column: room for "23h 59m 59s", or for the longer heading over figures cut by the visible range.
+const DURATION_WIDTH = { whole: 124, inRange: 156 };
 
 // Title and URL share the width the other columns leave over. Past these widths in pixels every column grows in
 // step, so a wide table keeps its proportions and the row's action stays at the right edge.
@@ -160,6 +167,7 @@ export const ItemsTable = ({
     onRowActivate,
     focusedItemId,
     countedDuration,
+    listedRange,
 }: ItemsTableProps) => {
     const [wrapperRef, { width: wrapperWidth }] = useMeasure();
     const isCompact = (wrapperWidth ?? Infinity) < (isOneDay ? COMPACT_BELOW.oneDay : COMPACT_BELOW.manyDays);
@@ -178,6 +186,8 @@ export const ItemsTable = ({
     );
 
     const hasUrls = useMemo(() => data.some((item) => !!item.url), [data]);
+    const rangeName = listedRange?.label;
+    const isRangeNarrowed = !!listedRange?.isNarrowed;
 
     const columns = useMemo<ColumnDef<TrackItemTableFeatures, ITrackItem>[]>(() => {
         const all: ColumnDef<TrackItemTableFeatures, ITrackItem>[] = [
@@ -297,7 +307,8 @@ export const ItemsTable = ({
             },
             {
                 id: 'duration',
-                header: 'Duration',
+                // Says so when the figures are the parts inside a range narrower than the loaded day or days.
+                header: isRangeNarrowed ? 'Duration in range' : 'Duration',
                 // Sort by the number of milliseconds, not by the formatted text.
                 accessorFn: (record: ITrackItem) => countedDuration?.(record) ?? record.endDate - record.beginDate,
                 // The formatter drops sub-second remainders, leaving very short items blank.
@@ -309,19 +320,16 @@ export const ItemsTable = ({
                         return full;
                     }
                     // An item that runs past the listed range shows the part inside it, like the totals above
-                    // the table, and then its full length: "11m 24s of 22m 31s".
-                    const note = `${formatDurationInternal(counted) || '<1s'} of this item is in the visible range. The whole item lasted ${full}.`;
+                    // the table. The scissors mark the figure as a part; the tooltip and the cell's name give
+                    // the range and the item's full length. One line, so every row keeps its height.
+                    const inRange = formatDurationInternal(counted) || '<1s';
+                    const note = cutDurationNote({ inRange, full, range: rangeName });
                     return (
                         <Tooltip content={note}>
-                            <Box as="span" display={isCompact ? 'block' : 'inline'} aria-label={note}>
-                                {formatDurationInternal(counted) || '<1s'}
-                                <Box
-                                    as="span"
-                                    color="fg.muted"
-                                    display={isCompact ? 'block' : 'inline'}
-                                    textStyle={isCompact ? 'xs' : undefined}
-                                >
-                                    {isCompact ? '' : ' '}of {full}
+                            <Box as="span" display="inline-flex" alignItems="center" gap={1} aria-label={note}>
+                                {inRange}
+                                <Box as="span" display="inline-flex" color="fg.muted" aria-hidden>
+                                    <LuScissors size={12} />
                                 </Box>
                             </Box>
                         </Tooltip>
@@ -329,10 +337,10 @@ export const ItemsTable = ({
                 },
                 enableColumnFilter: false,
                 meta: { align: 'right' },
-                // Room for an item that runs past the range: the part inside it and its full length.
-                size: isCompact || !countedDuration ? 124 : 168,
-                minSize: isCompact || !countedDuration ? 124 : 168,
-                maxSize: isCompact || !countedDuration ? 124 : 168,
+                // As wide as its heading needs: "Duration in range" is longer than any figure under it.
+                size: isRangeNarrowed ? DURATION_WIDTH.inRange : DURATION_WIDTH.whole,
+                minSize: isRangeNarrowed ? DURATION_WIDTH.inRange : DURATION_WIDTH.whole,
+                maxSize: isRangeNarrowed ? DURATION_WIDTH.inRange : DURATION_WIDTH.whole,
             },
             ...extraColumns,
         ];
@@ -384,6 +392,8 @@ export const ItemsTable = ({
         names,
         countedDuration,
         itemKind,
+        rangeName,
+        isRangeNarrowed,
     ]);
 
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);

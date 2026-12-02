@@ -168,8 +168,9 @@ export const SettingsForm = () => {
                 </Box>
                 <VStack gap={8} alignItems="stretch" flex="1" minW={0} pb={12}>
                     {/* Like the other pages, this one is named by its tab; the heading is there for screen readers.
-                        What a visitor most needs to know about the page comes first. */}
-                    <Box px={1} mb={-3}>
+                        What a visitor most needs to know about the page comes first. It starts at the left edge
+                        of the cards, as the section headings do. */}
+                    <Box mb={-3}>
                         <VisuallyHidden asChild>
                             <h1>Settings</h1>
                         </VisuallyHidden>
@@ -183,7 +184,7 @@ export const SettingsForm = () => {
                         <AppCategoryForm />
                     </Box>
                     <AnalyserForm />
-                    <Box display={{ base: 'block', lg: 'none' }} px={1}>
+                    <Box display={{ base: 'block', lg: 'none' }}>
                         <AppVersion />
                     </Box>
                 </VStack>

@@ -258,11 +258,56 @@ const MIN_FILL = 0.1;
 const RUN_JOIN_MS = 2000;
 /** One block joins at most this many steps, so a long day of one main app is still several blocks. */
 const MAX_JOINED_STEPS = 8;
+/** A range longer than this is a day at a glance: items of one app that follow each other are drawn as one. */
+const MERGE_RUNS_ABOVE_MS = 4 * 60 * 60 * 1000;
+/** Items of one app less than this apart are one stretch of work in that app. */
+const RUN_MERGE_GAP_MS = 60 * 1000;
+
+type AppRun = [ITrackItem, ...ITrackItem[]];
+
+const runEnd = (run: AppRun) => Math.max(...run.map((item) => item.endDate));
+
+/**
+ * Items that follow each other in the lane, belong to one app and have less than a minute between them, as runs.
+ * `sortedItems` are in time order. An item of another app in between ends a run, however short it is.
+ */
+export const getAppRuns = (sortedItems: ITrackItem[]): AppRun[] => {
+    const runs: AppRun[] = [];
+    for (const item of sortedItems) {
+        const run = runs[runs.length - 1];
+        if (run && run[0].app === item.app && item.beginDate - runEnd(run) < RUN_MERGE_GAP_MS) {
+            run.push(item);
+        } else {
+            runs.push([item]);
+        }
+    }
+    return runs;
+};
+
+/** A run of one app as a block. Its times are those of its items, not a step of the chart's grid. */
+const toRunBlock = (run: AppRun, id: number, [rangeStart, rangeEnd]: [number, number]): AppBlock => {
+    const [first] = run;
+    const ms = run.reduce(
+        (sum, item) => sum + Math.max(Math.min(item.endDate, rangeEnd) - Math.max(item.beginDate, rangeStart), 0),
+        0,
+    );
+    return {
+        id,
+        app: first.app,
+        color: first.color,
+        taskName: TrackItemType.AppTrackItem,
+        beginDate: first.beginDate,
+        endDate: runEnd(run),
+        blockItems: [...run],
+        blockShares: [{ app: first.app, color: first.color, ms }],
+    };
+};
 
 /**
  * The App lane for a zoom at which its bars would be slivers a few pixels wide: fixed steps of time, each coloured
- * by the app with the most time in it, with neighbouring steps of one app joined into one block. Null when the
- * items themselves are wide enough to read; the lane draws those then.
+ * by the app with the most time in it, with neighbouring steps of one app joined into one block. A range longer
+ * than four hours first joins the items of one app that follow each other. Null when the items themselves are
+ * wide enough to read; the lane draws those then.
  */
 export const getAppBlocks = (
     appItems: ITrackItem[],
@@ -277,13 +322,104 @@ export const getAppBlocks = (
     const inView = appItems
         .filter((item) => item.endDate > rangeStart && item.beginDate < rangeEnd)
         .sort((first, second) => first.beginDate - second.beginDate);
+    if (rangeMs > MERGE_RUNS_ABOVE_MS) {
+        return getMergedLane(inView, [rangeStart, rangeEnd], msPerPx);
+    }
     const slivers = inView.filter(
         (item) => Math.min(item.endDate, rangeEnd) - Math.max(item.beginDate, rangeStart) < MIN_BLOCK_PX * msPerPx,
     );
     if (inView.length < FEW_ITEMS || slivers.length < inView.length * SLIVER_SHARE) {
         return null;
     }
+    return getStepBlocks(inView, [rangeStart, rangeEnd], msPerPx);
+};
 
+/**
+ * The App lane of a range longer than four hours. Runs of one app become one block each, and what is wide
+ * enough to read stands as it is. The small items left between those are grouped into steps of time, as the lane
+ * does at any zoom. Null when nothing was joined, so the lane draws the items themselves.
+ */
+const getMergedLane = (
+    inView: ITrackItem[],
+    [rangeStart, rangeEnd]: [number, number],
+    msPerPx: number,
+): (AppBlock | ITrackItem)[] | null => {
+    const drawn: (AppBlock | ITrackItem)[] = [];
+    let blockCount = 0;
+    // Negative, so a block is never taken for a recorded item.
+    const nextBlockId = () => {
+        blockCount += 1;
+        return -blockCount;
+    };
+    const draw = (run: AppRun) =>
+        drawn.push(run.length === 1 ? run[0] : toRunBlock(run, nextBlockId(), [rangeStart, rangeEnd]));
+
+    const smallRuns: AppRun[] = [];
+    // The stretches taken by what stands on its own. The small items are grouped in the room between them.
+    const taken: [number, number][] = [];
+    for (const run of getAppRuns(inView)) {
+        const [begin, end] = [run[0].beginDate, runEnd(run)];
+        if (Math.min(end, rangeEnd) - Math.max(begin, rangeStart) < MIN_BLOCK_PX * msPerPx) {
+            smallRuns.push(run);
+        } else {
+            draw(run);
+            taken.push([begin, end]);
+        }
+    }
+
+    const small = smallRuns.flat();
+    if (small.length < FEW_ITEMS) {
+        // Too few to need grouping: a short run is still one block, a single item is itself.
+        smallRuns.forEach(draw);
+    } else {
+        let cursor = 0;
+        let from = rangeStart;
+        // The room before each standing stretch, and the room after the last one.
+        const bounds: [number, number][] = [...taken, [rangeEnd, rangeEnd]];
+        for (const [begin, end] of bounds) {
+            const to = Math.min(begin, rangeEnd);
+            const between: ITrackItem[] = [];
+            while (cursor < small.length && (small[cursor]?.beginDate ?? to) < to) {
+                const item = small[cursor];
+                if (item) {
+                    between.push(item);
+                }
+                cursor += 1;
+            }
+            if (between.length > 0 && to > from) {
+                const blocks = getStepBlocks(between, [from, to], msPerPx, { firstId: blockCount + 1, fillOf: 'span' });
+                // A step that turned out to hold one item gave its number back; count past the highest one used.
+                blockCount = Math.max(blockCount, ...blocks.filter(isAppBlock).map((block) => -block.id));
+                drawn.push(...blocks);
+            }
+            from = Math.max(from, end);
+        }
+    }
+
+    return drawn.some(isAppBlock) ? drawn.sort((first, second) => first.beginDate - second.beginDate) : null;
+};
+
+interface StepBlockOptions {
+    /** The first block gets this number, negated, as its id. Ids count on from it. */
+    firstId?: number;
+    /**
+     * What a step's recorded time is measured against, to tell a gap from a filled step: the whole step, or only
+     * the part of it inside the range. The second is for a range cut out between two blocks, where a short
+     * stretch packed with items is not a gap.
+     */
+    fillOf?: 'step' | 'span';
+}
+
+/**
+ * Fixed steps of time across the range, each coloured by the app with the most time in it, with neighbouring steps
+ * of one app joined into one block. `inView` are the items inside the range, in time order.
+ */
+const getStepBlocks = (
+    inView: ITrackItem[],
+    [rangeStart, rangeEnd]: [number, number],
+    msPerPx: number,
+    { firstId = 1, fillOf = 'step' }: StepBlockOptions = {},
+): (AppBlock | ITrackItem)[] => {
     const stepMin =
         BLOCK_STEPS_MIN.find((minutes) => (minutes * 60_000) / msPerPx >= MIN_BLOCK_PX) ??
         BLOCK_STEPS_MIN[BLOCK_STEPS_MIN.length - 1] ??
@@ -316,7 +452,7 @@ export const getAppBlocks = (
             entry.ms += ms;
             perApp.set(item.app, entry);
         }
-        if (filled < stepMs * MIN_FILL) {
+        if (filled < (fillOf === 'span' ? to - from : stepMs) * MIN_FILL) {
             continue;
         }
         const shares = [...perApp.values()].sort((first, second) => second.ms - first.ms);
@@ -355,7 +491,7 @@ export const getAppBlocks = (
         }
         blocks.push({
             // Negative, so a block is never taken for a recorded item.
-            id: -(blocks.length + 1),
+            id: -(blocks.length + firstId),
             app: top.app,
             color: top.color,
             taskName: TrackItemType.AppTrackItem,

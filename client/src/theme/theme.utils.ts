@@ -3,13 +3,11 @@ export const BRAND_COLOR = '#8363FF';
 // The darker step used for filled controls, where white text has to stay readable.
 export const MAIN_THEME_COLOR = '#6A47E6';
 
-// Colours for new tasks: magenta, rose and pink, with one orchid and one plum for people with many tasks. Apps
-// get their default colours from the rest of the wheel (see distinct-color.ts in the main process), so a task
-// never looks like an app. Blue, indigo and violet are left to the interface (buttons, selection, the visible
-// range and the "now" line), so a task bar never looks like a pressed control. Green, amber and red mean online,
-// idle and offline in the Status lane. Neighbours in the list differ clearly in lightness, so the first few
-// tasks are told apart at a glance.
-const TASK_COLORS = ['#b9488f', '#e0708a', '#93405f', '#f0a3c4', '#b55fc4', '#7d3f8c'];
+// Colours for new tasks. The first four differ in hue as well as in lightness (magenta, deep teal, rose, rust),
+// so tasks in a list of small squares are told apart at a glance; a set from one family of pinks was not. Blue,
+// indigo and violet are left to the interface (buttons, selection, the visible range and the "now" line), so a
+// task bar never looks like a pressed control. The green, amber and red of the Status lane are left out too.
+const TASK_COLORS = ['#b9488f', '#1f7a8c', '#e0708a', '#b5622a', '#7d3f8c', '#f0a3c4'];
 
 /**
  * A colour to start a new task with: the first of the set that no task in `inUse` has, so two tasks in one view

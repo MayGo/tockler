@@ -22,7 +22,9 @@ import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { rangeToDomain } from '../../timeline.util';
 import { clockDuration, formatDurationCompact, formatDurationInternal, ITEM_TYPES } from '../../utils';
 import { BrushHandle } from './BrushHandle';
+import { CLIPPED_MARK_ROOM, clippedEndNotes } from './clippedEnds';
 import { GroupedSample, setGroupedSample } from './groupedKey';
+import { DraftBrush, LaneMark } from './SelectionMark';
 import { BAR_WIDTH, CHART_PADDING, CHART_SCALE } from './timeline.constants';
 import { getDynamicTimeFormat, timeAxisTicks } from './timeline.format.utils';
 import { getAppBlocks, getBarCluster, getTrackItemOrderFn, isAppBlock } from './timeline.utils';
@@ -39,11 +41,7 @@ const domainPadding: DomainPaddingPropType = { y: 0, x: 10 };
 // Victory pins a brush edge that lies outside the view this close to the chart's side.
 const EDGE_HANDLE_MARGIN = CHART_PADDING.left + 12;
 
-// The same outline as the bar whose editor is open: one way of saying "this one" in the chart.
-const FOCUSED_STROKE = { light: '#1B1B24', dark: '#FFFFFF' };
-
 const NEUTRAL_SWATCH = '#8a8f98';
-const SELECTED_STROKE = { light: '#5536C0', dark: '#B6A4FF' };
 
 const TASK_CORNER = 4;
 
@@ -151,39 +149,14 @@ const STATUS_BAR_WIDTH = 12;
 const laneWidth = ({ datum }: { datum?: { taskName?: string } }) =>
     datum?.taskName === TrackItemType.StatusTrackItem ? STATUS_BAR_WIDTH : BAR_WIDTH;
 
-type SelectedRef = { id?: number; taskName?: string } | null | undefined;
-
-export const barStyle = (
-    isDark: boolean,
-    keyword: string,
-    selected?: SelectedRef,
-    focusedItemId?: number | null,
-): VictoryStyleInterface => {
-    const base = titleHighlightBarStyle(keyword, { isDark, stroke: isDark ? '#1B1B24' : 'white', strokeWidth: 0.5 });
-    const isSelected = ({ datum }: CallbackArgs) =>
-        !!selected?.id && datum?.id === selected.id && datum?.taskName === selected.taskName;
-
-    // The item opened from a search result: outlined, so it can be found among its neighbours.
-    const isFocused = ({ datum }: CallbackArgs) =>
-        focusedItemId != null && datum?.id === focusedItemId && datum?.taskName === TrackItemType.AppTrackItem;
-
-    return {
-        data: {
-            width: laneWidth,
-            ...base,
-            // The item whose editor is open keeps an outline, so it is clear which bar is being edited.
-            // In the accent colour, like every other selection on the page.
-            stroke: (args) =>
-                isSelected(args)
-                    ? SELECTED_STROKE[isDark ? 'dark' : 'light']
-                    : isFocused(args)
-                      ? FOCUSED_STROKE[isDark ? 'dark' : 'light']
-                      : base.stroke(args),
-            strokeWidth: (args) => (isSelected(args) ? 3 : isFocused(args) ? 2 : base.strokeWidth(args)),
-            clipPath: 'none',
-        },
-    };
-};
+// A selected bar keeps its own edge: the mark for it is drawn round the bar, the same for every lane.
+export const barStyle = (isDark: boolean, keyword: string): VictoryStyleInterface => ({
+    data: {
+        width: laneWidth,
+        ...titleHighlightBarStyle(keyword, { isDark, stroke: isDark ? '#1B1B24' : 'white', strokeWidth: 0.5 }),
+        clipPath: 'none',
+    },
+});
 
 /** A line at the current time. Victory gives chart children the scale; here time runs along its `y`. */
 const NOW_LABEL_WIDTH = 30;
@@ -231,9 +204,10 @@ const TASK_LANE_CENTRE = 10;
 const DRAFT_LABEL = 'New task';
 
 /** The name of a task that is not saved yet, on its draft bar, so the bar and the form under it read as one. */
-const DraftLabel = ({ scale, from, to }: { scale?: any; from: number; to: number }) => {
+const DraftLabel = ({ scale, from, to, inset = 0 }: { scale?: any; from: number; to: number; inset?: number }) => {
     const [plotLeft, plotRight] = (scale?.y?.range() ?? [0, 0]) as number[];
-    const left = Math.max(Number(scale?.y?.(from)), plotLeft);
+    // After the chevron of a draft that starts before the visible range.
+    const left = Math.max(Number(scale?.y?.(from)), plotLeft) + inset;
     const right = Math.min(Number(scale?.y?.(to)), plotRight);
     // Room for the words between the two handles.
     if (!Number.isFinite(left) || !Number.isFinite(right) || right - left < 84) {
@@ -254,32 +228,8 @@ const DraftLabel = ({ scale, from, to }: { scale?: any; from: number; to: number
     );
 };
 
-// The App lane's centre and the room around its bars, in the chart's own units.
+// The App lane's centre, in the chart's own units.
 const APP_LANE_CENTRE = 70;
-const BAND_MARGIN = 3;
-
-/** An outline round the stretch of the App lane whose items are listed under the chart. */
-const ClusterBand = ({ scale, from, to }: { scale?: any; from: number; to: number }) => {
-    const left = scale?.y?.(from);
-    const right = scale?.y?.(to);
-    if (typeof left !== 'number' || typeof right !== 'number' || Number.isNaN(left) || Number.isNaN(right)) {
-        return null;
-    }
-    return (
-        <rect
-            x={left - BAND_MARGIN}
-            y={APP_LANE_CENTRE - BAR_WIDTH / 2 - BAND_MARGIN}
-            width={Math.max(right - left, 2) + BAND_MARGIN * 2}
-            height={BAR_WIDTH + BAND_MARGIN * 2}
-            rx={3}
-            fill="none"
-            stroke="var(--chakra-colors-brand-solid)"
-            strokeWidth={2}
-            pointerEvents="none"
-            aria-hidden
-        />
-    );
-};
 
 // A block's tooltip names this many apps; the rest are counted.
 const BLOCK_SHARES_SHOWN = 3;
@@ -374,6 +324,16 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
         }
     }, 200);
 
+    const selectedTask = selectedTimelineItem?.taskName === TrackItemType.LogTrackItem ? selectedTimelineItem : null;
+    const visibleMillis = (visibleTimerange || timerange)?.map((time) => time.toMillis());
+    const clippedNotes =
+        selectedTask && visibleMillis?.length === 2
+            ? clippedEndNotes(selectedTask, [visibleMillis[0] ?? 0, visibleMillis[1] ?? 0])
+            : {};
+    // Victory hands the bars copies of the items, so compare by identity fields.
+    const isSelectedTask = (d: { id?: number; taskName?: string }) =>
+        !!selectedTask?.id && d.id === selectedTask.id && d.taskName === selectedTask.taskName;
+
     const getTooltipLabel = (d): BarTooltipContent => {
         if (isAppBlock(d)) {
             const clock = (ms: number) => convertDate(ms).toFormat(TIME_FORMAT_SHORT);
@@ -410,16 +370,9 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
         };
     };
 
-    // Status bars are too thin to carry text; their colours are explained under the chart. A block of several
-    // items says how many it stands for, when there is room.
-    const getBarLabel = (d) => {
-        if (d.taskName === TrackItemType.StatusTrackItem) {
-            return undefined;
-        }
-        return isAppBlock(d)
-            ? [`${d.app} · ${d.blockItems.length} items`, `${d.app} · ${d.blockItems.length}`, d.app]
-            : d.app;
-    };
+    // Status bars are too thin to carry text; their colours are explained under the chart. A block carries its
+    // app's name like any other bar of the lane: how many items it stands for is in its tooltip and its list.
+    const getBarLabel = (d) => (d.taskName === TrackItemType.StatusTrackItem ? undefined : d.app);
     // What a block is made of, as shares of the recorded time in it.
     const getMix = (d) => {
         if (!isAppBlock(d)) {
@@ -445,7 +398,9 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
         const duration = formatDurationInternal(clockDuration(d.beginDate, d.endDate));
         const title =
             d.taskName !== TrackItemType.StatusTrackItem && d.title && d.title !== d.app ? `, ${d.title}` : '';
-        return `${lane}: ${name}${title}, ${beginTime} to ${endTime}, ${duration}`;
+        // The selected task says where it starts or ends when the visible range cuts that end off.
+        const clipped = isSelectedTask(d) ? [clippedNotes.start, clippedNotes.end].filter(Boolean) : [];
+        return `${lane}: ${name}${title}, ${beginTime} to ${endTime}, ${duration}${clipped.map((note) => `. ${note}`).join('')}`;
     };
 
     const appItems = timeItems[TrackItemType.AppTrackItem] || EMPTY_ARRAY;
@@ -465,12 +420,8 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
     // A block of several apps, to draw the key for the grouped lane from.
     const sampleBlock = appBlocks?.filter(isAppBlock).find((block) => block.blockShares.length > 1);
 
-    const isOpenedItem = (item: ITrackItem) =>
-        focusedItemId != null && item.id === focusedItemId && item.taskName === TrackItemType.AppTrackItem;
     // Tasks, then status, then apps: the order of the rows on screen, which is the order a screen reader meets them.
-    const matched = matchesLast([...logItems, ...statusItems, ...drawnAppItems], keyword);
-    // The opened item is drawn last, so its outline is not covered by its neighbours.
-    const timelineData = [...matched.filter((item) => !isOpenedItem(item)), ...matched.filter(isOpenedItem)];
+    const timelineData = matchesLast([...logItems, ...statusItems, ...drawnAppItems], keyword);
 
     Logger.debug(`Rendering ${timelineData.length} items`);
 
@@ -552,6 +503,41 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
     const startsBeforeView = !!selectedTimelineItem && selectedTimelineItem.beginDate < rangeStart.toMillis();
     const endsAfterView = !!selectedTimelineItem && selectedTimelineItem.endDate > rangeEnd.toMillis();
 
+    // What is selected outside the Task lane, as stretches of a lane to draw the selection mark round. The
+    // selected task is marked by its draft, which follows a drag.
+    const laneMarks: { key: string; from: number; to: number; centre: number; height: number }[] = [];
+    const appLane = { centre: APP_LANE_CENTRE, height: BAR_WIDTH };
+    if (clusterSpan && barCluster) {
+        // A list opened from a block marks the block as it is drawn, on the chart's grid. A list of small bars
+        // has no bar of its own and marks the stretch its items take.
+        const block = drawnAppItems
+            .filter(isAppBlock)
+            .find(
+                ({ blockItems }) =>
+                    blockItems.length === barCluster.length &&
+                    blockItems[0]?.id === barCluster[0]?.id &&
+                    blockItems[blockItems.length - 1]?.id === barCluster[barCluster.length - 1]?.id,
+            );
+        const [from, to] = block ? [block.beginDate, block.endDate] : clusterSpan;
+        laneMarks.push({ key: 'list', from, to, ...appLane });
+    }
+    if (selectedTimelineItem && !selectedTask) {
+        const { beginDate: from, endDate: to } = selectedTimelineItem;
+        laneMarks.push(
+            selectedTimelineItem.taskName === TrackItemType.StatusTrackItem
+                ? { key: 'selected', from, to, centre: STATUS_LANE_CENTRE, height: STATUS_BAR_WIDTH }
+                : { key: 'selected', from, to, ...appLane },
+        );
+    }
+    // The item opened from a search result, unless it is also the selected one.
+    const openedItem =
+        focusedItemId != null && focusedItemId !== selectedTimelineItem?.id
+            ? appItems.find((item) => item.id === focusedItemId)
+            : undefined;
+    if (openedItem) {
+        laneMarks.push({ key: 'opened', from: openedItem.beginDate, to: openedItem.endDate, ...appLane });
+    }
+
     const axisStyle = {
         grid: { strokeWidth: 0 },
         ticks: { strokeWidth: 0, size: 0 },
@@ -566,6 +552,8 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                     stroke: 'var(--chakra-colors-fg) !important',
                     strokeWidth: '1.5px !important',
                 },
+                // The mark round a selected task reaches a few pixels above the plot, into the well's padding.
+                '& svg': { overflow: 'visible' },
             }}
         >
             {tooltip}
@@ -603,7 +591,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                 />
 
                 <VictoryBar
-                    style={barStyle(chartTheme.isDark, keyword, selectedTimelineItem, focusedItemId)}
+                    style={barStyle(chartTheme.isDark, keyword)}
                     x={getTrackItemOrderFn}
                     // Bars stop at the edges of the visible range, so the plot shows the same span as the table.
                     y={(d) => Math.max(d.beginDate, rangeStart.toMillis())}
@@ -619,6 +607,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                             getTooltipLabel={getTooltipLabel}
                             getBarLabel={getBarLabel}
                             getLabelSpan={(d) => labelSpans.get(spanKey(d))}
+                            getLabelInset={(d) => (isSelectedTask(d) && clippedNotes.start ? CLIPPED_MARK_ROOM : 0)}
                             getAriaLabel={getAriaLabel}
                             isDimmed={(d) => !!keyword && !matchesTitleKeyword(d, keyword)}
                             // Victory hands the bars copies of the items, so compare by identity fields.
@@ -630,7 +619,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                 />
                 {/* The same bars again for their labels only: drawn last, so no bar covers a label. */}
                 <VictoryBar
-                    style={barStyle(chartTheme.isDark, keyword, selectedTimelineItem, focusedItemId)}
+                    style={barStyle(chartTheme.isDark, keyword)}
                     x={getTrackItemOrderFn}
                     // Bars stop at the edges of the visible range, so the plot shows the same span as the table.
                     y={(d) => Math.max(d.beginDate, rangeStart.toMillis())}
@@ -648,6 +637,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                             getTooltipLabel={getTooltipLabel}
                             getBarLabel={getBarLabel}
                             getLabelSpan={(d) => labelSpans.get(spanKey(d))}
+                            getLabelInset={(d) => (isSelectedTask(d) && clippedNotes.start ? CLIPPED_MARK_ROOM : 0)}
                             getAriaLabel={getAriaLabel}
                             isDimmed={(d) => !!keyword && !matchesTitleKeyword(d, keyword)}
                             // Victory hands the bars copies of the items, so compare by identity fields.
@@ -670,11 +660,9 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                     />
                 )}
                 {unrecorded.length > 0 && <Unrecorded spans={unrecorded} />}
-                {clusterSpan && <ClusterBand from={clusterSpan[0]} to={clusterSpan[1]} />}
-                {/* An app item opened from the list or the table has no bar of its own among blocks. */}
-                {appBlocks && selectedTimelineItem?.taskName === TrackItemType.AppTrackItem && (
-                    <ClusterBand from={selectedTimelineItem.beginDate} to={selectedTimelineItem.endDate} />
-                )}
+                {laneMarks.map(({ key, ...mark }) => (
+                    <LaneMark key={key} isDark={chartTheme.isDark} {...mark} />
+                ))}
                 <VictoryAxis
                     tickValues={[3]}
                     tickFormat={['']}
@@ -697,15 +685,25 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                                 // The draft takes the item's own colour, so the bar previews what will be saved.
                                 fill:
                                     selectedTimelineItem?.color || (chartTheme.isDark ? BRAND_COLOR : MAIN_THEME_COLOR),
-                                stroke: chartTheme.isDark ? '#FFFFFF' : '#1B1B24',
-                                // Recorded items cannot be resized, so they get no draft over their bar.
-                                display:
-                                    selectedTimelineItem?.taskName === TrackItemType.LogTrackItem ? undefined : 'none',
+                                // The selection mark is its outline, as for every other selected bar.
+                                stroke: 'none',
                                 fillOpacity: 0.55,
-                                strokeDasharray: '5 3',
                                 cursor: 'move',
-                                strokeWidth: 2,
                             }}
+                            // Recorded items cannot be resized, so they get no draft over their bar. A task
+                            // outside the visible range has nothing to draw: Victory would pin it to an edge.
+                            brushComponent={
+                                <DraftBrush
+                                    shown={
+                                        !!selectedTask &&
+                                        selectedTask.endDate > rangeStart.toMillis() &&
+                                        selectedTask.beginDate < rangeEnd.toMillis()
+                                    }
+                                    isDark={chartTheme.isDark}
+                                    startNote={clippedNotes.start}
+                                    endNote={clippedNotes.end}
+                                />
+                            }
                             handleComponent={
                                 <BrushHandle
                                     smaller={true}
@@ -729,7 +727,11 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                     }
                 />
                 {selectedTimelineItem?.taskName === TrackItemType.LogTrackItem && !selectedTimelineItem.id && (
-                    <DraftLabel from={selectedTimelineItem.beginDate} to={selectedTimelineItem.endDate} />
+                    <DraftLabel
+                        from={selectedTimelineItem.beginDate}
+                        to={selectedTimelineItem.endDate}
+                        inset={clippedNotes.start ? CLIPPED_MARK_ROOM : 0}
+                    />
                 )}
             </VictoryChart>
             <GroupedKeySource

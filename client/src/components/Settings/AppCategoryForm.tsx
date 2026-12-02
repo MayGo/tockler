@@ -21,6 +21,9 @@ const pluralizeApps = (count: number) => (count === 1 ? '1 app' : `${count} apps
 
 const appSavedKey = (appName: string) => `appCategory.${appName}`;
 
+// The cell's own inset, the width of the "Saved" sign (see SavedSign) and the gap after it.
+const CATEGORY_HEADING_INSET = 'calc(0.5rem + 3.75rem + 0.5rem)';
+
 export const AppCategoryForm = () => {
     const appSettings = useStoreState((state) => state.appSettings);
     const categories = useStoreState((state) => state.categories);
@@ -197,8 +200,10 @@ export const AppCategoryForm = () => {
                                 />
                             </Table.ColumnHeader>
                             <Table.ColumnHeader>App</Table.ColumnHeader>
-                            {/* The select keeps its 16rem; the rest is the place of the "Saved" sign. */}
-                            <Table.ColumnHeader w="20.25rem" pe={4}>
+                            {/* The select ends at the card's inner edge, where the switches, the number
+                                fields and Apply end. Before it is the place of the "Saved" sign, and the
+                                heading is set in past that place, so it starts where the select starts. */}
+                            <Table.ColumnHeader w="20.25rem" ps={CATEGORY_HEADING_INSET} pe={4}>
                                 Category
                             </Table.ColumnHeader>
                         </Table.Row>
@@ -226,6 +231,9 @@ export const AppCategoryForm = () => {
                                 </Table.Cell>
                                 <Table.Cell pe={4}>
                                     <Flex alignItems="center" gap={2}>
+                                        {/* Before the select, as it stands before a switch. Its place is
+                                            kept while it is not shown, so the select does not move. */}
+                                        <SavedSign name={appSavedKey(app.name)} />
                                         <NativeSelect
                                             aria-label={`Category for ${app.name}`}
                                             value={app.categoryId || NO_CATEGORY}
@@ -237,7 +245,6 @@ export const AppCategoryForm = () => {
                                         >
                                             {categoryOptions}
                                         </NativeSelect>
-                                        <SavedSign name={appSavedKey(app.name)} />
                                     </Flex>
                                 </Table.Cell>
                             </Table.Row>

@@ -14,7 +14,10 @@ import { DateRangeInput } from '../Datepicker';
 import { consumeQuietPause } from './liveViewNotice';
 import { getTodayTimerange } from './timeline.utils';
 
-const ROOM_FOR_PAUSE_NOTE = '@media (min-width: 992px) and (max-width: 1279px), (min-width: 1360px)';
+// The note is on the line from the `lg` width. Where the range controls share that line and leave it little
+// room (the default window), it loses its first word.
+const ROOM_FOR_PAUSE_NOTE = '@media (min-width: 992px)';
+const ROOM_FOR_WHOLE_NOTE = '@media (min-width: 992px) and (max-width: 1079px), (min-width: 1160px)';
 
 const getDayBefore = (d: DateTime) => d.minus({ days: 1 });
 const getDayAfter = (d: DateTime) => d.plus({ days: 1 });
@@ -110,6 +113,7 @@ export const Search = memo(() => {
 
     const isOneDay = timerange[0].hasSame(timerange[1], 'day');
     const showsToday = isOneDay && timerange[0].hasSame(DateTime.now(), 'day');
+    const endsToday = timerange[1].startOf('day') >= DateTime.now().startOf('day');
 
     return (
         <HStack gap={2} flexWrap="wrap" role="group" aria-label="Date">
@@ -125,8 +129,14 @@ export const Search = memo(() => {
                     onDatesChange={handleOnDatesChange}
                     maxBookingDate={new Date()}
                 />
-                <Tooltip content="Next day">
-                    <IconButton onClick={goForwardOneDay} variant="outline" aria-label="Next day">
+                <Tooltip content={endsToday ? 'No later days recorded' : 'Next day'}>
+                    <IconButton
+                        onClick={goForwardOneDay}
+                        variant="outline"
+                        aria-label="Next day"
+                        // Nothing is recorded after today, and the date picker does not offer those days either.
+                        disabled={endsToday}
+                    >
                         <AiOutlineRight />
                     </IconButton>
                 </Tooltip>
@@ -173,7 +183,13 @@ export const Search = memo(() => {
                     css={{ display: 'none', [ROOM_FOR_PAUSE_NOTE]: { display: 'block' } }}
                     role="status"
                 >
-                    View paused at {(pausedAt ?? DateTime.now()).toFormat('HH:mm')}
+                    <Box as="span" css={{ display: 'none', [ROOM_FOR_WHOLE_NOTE]: { display: 'inline' } }}>
+                        View paused
+                    </Box>
+                    <Box as="span" css={{ [ROOM_FOR_WHOLE_NOTE]: { display: 'none' } }}>
+                        Paused
+                    </Box>{' '}
+                    at {(pausedAt ?? DateTime.now()).toFormat('HH:mm')}
                 </Text>
             )}
         </HStack>

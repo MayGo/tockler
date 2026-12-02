@@ -51,6 +51,57 @@ export const getDialMarks = ([start, end]: [DateTime, DateTime], mode: CLOCK_MOD
     return marks;
 };
 
+export interface SessionArc {
+    /** Degrees of the ring the arc covers. It ends at the top, where the current time is. */
+    sweep: number;
+    /** The arc's middle line as an SVG path, drawn clockwise to the top. */
+    path: string;
+}
+
+interface SessionArcInput {
+    /** How long the current session has run, and how long the ring is, in milliseconds. */
+    sessionMs: number;
+    windowMs: number;
+    /** The centre of the dial on both axes and the radius of the arc's middle line, in pixels. */
+    centre: number;
+    radius: number;
+    /** The shortest the arc may be along its length, in pixels: a session of a few minutes still shows. */
+    minLength: number;
+}
+
+// One arc cannot draw a whole circle: its two ends would be the same point.
+const FULL_SWEEP_DEGREES = 359.9;
+
+const roundToHundredth = (value: number) => Math.round(value * 100) / 100;
+
+/**
+ * The current session on the ring's own time scale: an arc from the time the session began to the current time
+ * at the top. The session's share of the ring's 12 or 24 hours is the arc's share of the circle. Nothing when
+ * no session is running.
+ */
+export const getSessionArc = ({
+    sessionMs,
+    windowMs,
+    centre,
+    radius,
+    minLength,
+}: SessionArcInput): SessionArc | null => {
+    if (!(sessionMs > 0) || !(windowMs > 0) || !(radius > 0)) {
+        return null;
+    }
+    const minSweep = (minLength / radius) * (180 / Math.PI);
+    const sweep = Math.min(Math.max((sessionMs / windowMs) * 360, minSweep), FULL_SWEEP_DEGREES);
+    // Where the session began: as far before the top as the arc is long.
+    const radians = ((360 - sweep) * Math.PI) / 180;
+    const startX = roundToHundredth(centre + radius * Math.sin(radians));
+    const startY = roundToHundredth(centre - radius * Math.cos(radians));
+    const largeArc = sweep > 180 ? 1 : 0;
+    return {
+        sweep,
+        path: `M ${startX} ${startY} A ${radius} ${radius} 0 ${largeArc} 1 ${centre} ${centre - radius}`,
+    };
+};
+
 export const getClampHours = ({
     realDate,
     startHour,

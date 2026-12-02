@@ -1,4 +1,5 @@
 import { Row, SortingState } from '@tanstack/react-table';
+import { DateTime } from 'luxon';
 import { ITrackItem } from '../../@types/ITrackItem';
 import { TrackItemTableFeatures } from './trackItemTableFeatures';
 
@@ -32,3 +33,19 @@ export const defaultTableButtonsProps: TableButtonsProps = {
 };
 
 export const pluralizeItems = (count: number) => `${count} ${count === 1 ? 'item' : 'items'}`;
+
+/** A range of time as a list's Duration column names it: "15:40–17:40", with the days when it spans several. */
+export const rangeLabel = ([from, to]: DateTime[]) => {
+    if (!from || !to) {
+        return '';
+    }
+    const format = from.hasSame(to, 'day') ? 'HH:mm' : 'd MMM HH:mm';
+    return `${from.toFormat(format)}–${to.toFormat(format)}`;
+};
+
+/**
+ * The whole story of a duration that the listed range cuts: the part inside the range, which the cell shows,
+ * and the item's full length. "11m 24s inside 15:40–17:40, 22m 32s in total".
+ */
+export const cutDurationNote = ({ inRange, full, range }: { inRange: string; full: string; range?: string }) =>
+    `${inRange} inside ${range || 'the listed range'}, ${full} in total`;

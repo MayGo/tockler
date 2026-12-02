@@ -9,6 +9,11 @@ import { OverflowText } from '../TrackItemTable/OverflowText';
 import { ShortTimeInterval } from './ShortTimeInterval';
 import { AggregatedTrackItem } from './TrayList';
 import { ColorSwatch } from '../ColorSwatch';
+import { LIST_SCROLLBAR_WIDTH_PX } from './listScrollbar';
+
+// The list keeps the width of its scrollbar free at the right. Less padding by that much, and the row's button
+// ends where the Start button above the list ends.
+const ROW_PADDING_END = `calc(var(--chakra-spacing-4) - ${LIST_SCROLLBAR_WIDTH_PX}px)`;
 
 const formatDay = (date: number) => {
     const day = convertDate(date);
@@ -30,7 +35,7 @@ export function TrayListItemPlain({
 }) {
     const { totalDuration, title, app, color } = item;
     return (
-        <HStack as="li" alignItems="center" gap={3} px={4} py={1.5} _hover={{ bg: 'bg.subtle' }}>
+        <HStack as="li" alignItems="center" gap={3} ps={4} pe={ROW_PADDING_END} py={1.5} _hover={{ bg: 'bg.subtle' }}>
             <ColorSwatch color={color} />
             <Box flex={1} minWidth="0">
                 <HStack gap={2} minWidth="0">

@@ -1,6 +1,7 @@
 import { Box, Flex, Grid, Text, VisuallyHidden, VStack } from '@chakra-ui/react';
 import { DateTime } from 'luxon';
 import { useContext, useEffect } from 'react';
+import { LuArrowDown, LuArrowUp } from 'react-icons/lu';
 import { RootContext } from '../../RootContext';
 import { useNavigate } from 'react-router-dom';
 import { SummaryContext } from '../../SummaryContext';
@@ -40,12 +41,17 @@ const Row = ({ color, label, value }: { color: string; label: string; value: str
     </Flex>
 );
 
-// From the `xl` width each figure stands over a column of the calendar: seven days and a narrower column of week
+// From the `xl` width the figures stand on the calendar's own columns: seven days and a narrower column of week
 // totals, or the six months a year has to a row. CalendarMonth and CalendarYear do not export their columns, so
-// these repeat them and have to change with them. In a narrower window a calendar column is too narrow for a
-// figure such as "121h 24m", and the six figures share the width evenly.
+// these repeat them and have to change with them. Every figure starts where a column starts; the two that need
+// the room (see `isWide`) take two columns, so the row uses the calendar's whole width.
+// Between `lg` and `xl` a calendar column is too narrow for a comparison such as "+9h 30m vs 1–24 Sept". The
+// six figures then share the width by what each has to hold: least for the count of days, most for the totals
+// and the longest day with its date.
+// Narrower still, six columns cannot hold a comparison on one line, and the figures stand three to a row.
 const MONTH_COLUMNS = {
-    base: 'repeat(6, minmax(0, 1fr))',
+    base: 'repeat(3, minmax(0, 1fr))',
+    lg: 'minmax(0, 0.65fr) minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.15fr) minmax(0, 1fr)',
     xl: 'repeat(7, minmax(0, 1fr)) minmax(0, 0.9fr)',
 };
 const YEAR_COLUMNS = {
@@ -61,51 +67,109 @@ const YEAR_INSET = { base: 2, lg: 3 };
 interface FigureProps {
     label: string;
     value: string;
+    /** What the value is measured against or belongs to, read on its line: "of 8h", "Thu 9 Oct". */
     detail?: string;
     /** How the figure differs from the period before, where that is known. */
     comparison?: ComparisonText | null;
-    /** The month view, whose columns are too narrow in a small window for the comparison on one line. */
+    /** The month view, whose figures are set in as far as the day numbers. */
     isMonth?: boolean;
+    /** Takes two of the calendar's columns where the figures stand on them (from `xl`). */
+    isWide?: boolean;
     color?: string;
 }
 
+const COMPARISON_ARROWS = { up: LuArrowUp, down: LuArrowDown, same: null };
+
+/**
+ * How the figure differs from the period before, on one line that never breaks. Where the column is too
+ * narrow for all of it, what it is compared with ("vs September") goes to a second line that is cut off:
+ * the change itself stays whole, and the title gives the full text.
+ */
+const Comparison = ({ comparison }: { comparison: ComparisonText }) => {
+    const Arrow = COMPARISON_ARROWS[comparison.direction];
+    return (
+        <Flex
+            as="dd"
+            m={0}
+            minW={0}
+            // One line of the `xs` text style. Anything that wraps lands under it and is not shown.
+            h="1.125rem"
+            overflow="hidden"
+            flexWrap="wrap"
+            alignContent="flex-start"
+            alignItems="center"
+            columnGap={1}
+            textStyle="xs"
+            color="fg.muted"
+            fontVariantNumeric="tabular-nums"
+            whiteSpace="nowrap"
+            title={`${comparison.change} ${comparison.reference}`}
+        >
+            {Arrow ? (
+                <>
+                    <Flex as="span" flex="none" alignItems="center" gap={0.5}>
+                        {/* The sign says the same in words, so the arrow is for the eye only. */}
+                        <Arrow size={12} aria-hidden />
+                        {comparison.change}
+                    </Flex>{' '}
+                    <Text as="span" flex="none">
+                        {comparison.reference}
+                    </Text>
+                </>
+            ) : (
+                // "Same as" means nothing without what follows it: one part, never cut in two.
+                <Text as="span" flex="none">
+                    {comparison.change} {comparison.reference}
+                </Text>
+            )}
+        </Flex>
+    );
+};
+
 /**
  * One figure for the whole month or year. A colour square, where given, is the key for the cells below.
- * The label, the value and the notes under it each stand in a row all the figures share: a label on two lines
- * or a missing comparison leaves the values on one baseline.
+ * The label, the value and the comparison under it each stand in a row all the figures share: a label on two
+ * lines or a missing comparison leaves the values on one baseline.
  */
-const Figure = ({ label, value, detail, comparison, isMonth = false, color }: FigureProps) => (
-    <Grid templateRows="subgrid" gridRow="span 3" minW={0} pl={isMonth ? MONTH_INSET : YEAR_INSET} pr={1} pb={3}>
+const Figure = ({ label, value, detail, comparison, isMonth = false, isWide = false, color }: FigureProps) => (
+    <Grid
+        templateRows="subgrid"
+        gridRow="span 3"
+        gridColumn={isWide ? { base: 'auto', xl: 'span 2' } : undefined}
+        minW={0}
+        pl={isMonth ? MONTH_INSET : YEAR_INSET}
+        pb={3}
+    >
         {/* Against the value, as a column heading on two lines stands on the line under it. */}
         <Flex as="dt" alignSelf="end" alignItems="center" gap={1.5} textStyle="xs" color="fg.muted" textWrap="balance">
             {/* Square, then label: the order of every other key in the app. */}
             {color && <Dot color={color} />}
             {label}
         </Flex>
-        <Text as="dd" m={0} textStyle="lg" fontWeight="semibold" fontVariantNumeric="tabular-nums" whiteSpace="nowrap">
-            {value}
-        </Text>
-        {(detail || comparison) && (
-            <Box as="dd" m={0} textStyle="xs" color="fg.muted" fontVariantNumeric="tabular-nums">
-                {detail && <Text whiteSpace="nowrap">{detail}</Text>}
-                {/* One line where the column has room. Otherwise it breaks between its two parts, before
-                    "vs", and nowhere else. */}
-                {comparison && (
-                    <Text>
-                        <Text as="span" whiteSpace="nowrap">
-                            {comparison.change}
-                        </Text>{' '}
-                        <Text
-                            as="span"
-                            whiteSpace="nowrap"
-                            display={isMonth ? { base: 'block', lg: 'inline' } : 'inline'}
-                        >
-                            {comparison.reference}
-                        </Text>
+        {/* The detail is read with the value, "7h 8m of 8h", so it stands on the value's line. In a column
+            too narrow for both it goes under the value whole. */}
+        <Flex
+            as="dd"
+            m={0}
+            alignItems="baseline"
+            flexWrap="wrap"
+            columnGap={1.5}
+            fontVariantNumeric="tabular-nums"
+            whiteSpace="nowrap"
+        >
+            <Text as="span" textStyle="lg" fontWeight="semibold">
+                {value}
+            </Text>
+            {detail && (
+                <>
+                    {' '}
+                    <Text as="span" textStyle="xs" color="fg.muted">
+                        {detail}
                     </Text>
-                )}
-            </Box>
-        )}
+                </>
+            )}
+        </Flex>
+        {comparison && <Comparison comparison={comparison} />}
     </Grid>
 );
 
@@ -274,7 +338,7 @@ export const SummaryCalendar = () => {
     const workdayMs = Number(workSettings.hoursToWork) * 60 * 60 * 1000;
     const figures = getPeriodFigures(onlineSummary, logSummary, isMonthMode ? workdayMs : 0);
     const unit = isMonthMode ? 'day' : 'month';
-    // No red or green for these: more hours are not better or worse.
+    // No red or green for these: more hours are not better or worse. An arrow says which way each one went.
     const comparisonOf = (pick: (of: PeriodFigures) => number) =>
         previousPeriod &&
         formatComparison({
@@ -323,8 +387,8 @@ export const SummaryCalendar = () => {
                             as="dl"
                             m={0}
                             pb={1}
-                            // One figure over each column of the calendar, from the first, set in as far as
-                            // the day numbers and month names below: label and number start on one line.
+                            // Each figure starts with a column of the calendar, set in as far as the day
+                            // numbers and month names below: label and number start on one line.
                             templateColumns={isMonthMode ? MONTH_COLUMNS : YEAR_COLUMNS}
                             px={isMonthMode ? { base: 2, xl: 0 } : undefined}
                             columnGap="1px"
@@ -337,6 +401,8 @@ export const SummaryCalendar = () => {
                             />
                             <Figure
                                 isMonth={isMonthMode}
+                                // The largest numbers of the row, and so the longest comparison.
+                                isWide
                                 label="Online"
                                 color={COLORS.green}
                                 value={duration(figures.onlineTotal)}
@@ -344,11 +410,12 @@ export const SummaryCalendar = () => {
                             />
                             <Figure
                                 isMonth={isMonthMode}
-                                label={`Average per recorded ${unit}`}
+                                // Of the days or months with something recorded: the first figure counts them.
+                                label={isMonthMode ? 'Daily average' : 'Monthly average'}
                                 value={duration(figures.average)}
                                 detail={
                                     isMonthMode && workdayMs > 0 && figures.recorded > 0
-                                        ? `of ${workSettings.hoursToWork}h planned`
+                                        ? `of ${workSettings.hoursToWork}h`
                                         : undefined
                                 }
                                 comparison={comparisonOf((of) => of.average)}
@@ -369,6 +436,8 @@ export const SummaryCalendar = () => {
                             {isMonthMode && workdayMs > 0 && (
                                 <Figure
                                     isMonth={isMonthMode}
+                                    // The longest label of the row: one calendar column cannot hold it.
+                                    isWide
                                     label={`Days of ${workSettings.hoursToWork} hours or more`}
                                     value={String(figures.reachedWorkday)}
                                     detail={figures.recorded > 0 ? `of ${figures.recorded}` : undefined}

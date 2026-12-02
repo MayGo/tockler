@@ -16,6 +16,7 @@ import {
     getDialMarks,
     getDialWindow,
     getOnlineTimesForChart,
+    getSessionArc,
     getTotalOnlineDuration,
 } from './OnlineChart.util';
 import { OnlineChartTooltipLabel } from './OnlineChartTooltipLabel';
@@ -27,6 +28,11 @@ const DIAL_MARGIN = { x: 48, y: 24 };
 // How far outside the ring a mark's tick ends and its label starts.
 const TICK_LENGTH = 4;
 const LABEL_GAP = 8;
+// The hand at the current time, and the arc of the current session that ends under it.
+const NOW_HAND_WIDTH = 3;
+const SESSION_ARC_WIDTH = 3;
+// How much of the arc shows beside the hand at the least, so a session of a few minutes has a mark.
+const SESSION_ARC_MIN_VISIBLE = 4;
 
 const MINUTES = 60 * 1000;
 
@@ -100,8 +106,6 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
 
     const width = 164;
     const innerWidth = 126;
-    // The session arc sits inside the ring.
-    const ringOffset = (width - innerWidth) / 2;
 
     // The ring is the last 12 or 24 hours, clockwise, ending at the current time at the top. The hand and its
     // label are always there, and no hour has to be named twice where the ring starts and ends.
@@ -124,9 +128,17 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
         },
     };
 
-    const sessionLine = MAX_TIMER - currentSession;
-
     const centre = width / 2;
+    // The current session on the ring's own hours: an arc just inside the ring, from when the session began
+    // to the hand. As a share of the session length it could not be seen until the session was well on.
+    const sessionArc = getSessionArc({
+        sessionMs: currentSession,
+        windowMs: mode * 60 * MINUTES,
+        centre,
+        radius: innerWidth / 2 - 2 - SESSION_ARC_WIDTH / 2,
+        // The hand lies over the arc's last pixel and a half.
+        minLength: SESSION_ARC_MIN_VISIBLE + NOW_HAND_WIDTH / 2,
+    });
     const pointAt = (angle: number, radius: number) => {
         const radians = (angle * Math.PI) / 180;
         return { x: centre + radius * Math.sin(radians), y: centre - radius * Math.cos(radians) };
@@ -215,6 +227,17 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
                                 stroke="var(--chakra-colors-bg)"
                                 strokeWidth={9}
                             />
+                            {/* Over the break and under the hand, so its end at the current time meets the
+                                hand. Red once the session has run past its length. */}
+                            {sessionArc && (
+                                <path
+                                    d={sessionArc.path}
+                                    fill="none"
+                                    stroke={sessionIsOvertime ? overtimeColor : onlineSinceColor}
+                                    strokeWidth={SESSION_ARC_WIDTH}
+                                    data-testid="session-arc"
+                                />
+                            )}
                             {/* The same purple as the "now" line on the timeline. */}
                             <line
                                 x1={nowInner.x}
@@ -222,40 +245,8 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
                                 x2={nowOuter.x}
                                 y2={nowOuter.y}
                                 stroke={onlineSinceColor}
-                                strokeWidth={3}
+                                strokeWidth={NOW_HAND_WIDTH}
                                 strokeLinecap="round"
-                            />
-                        </svg>
-                    </Box>
-                    <Box
-                        position="absolute"
-                        top={`${ringOffset}px`}
-                        left={`${ringOffset}px`}
-                        zIndex={10}
-                        pointerEvents="none"
-                    >
-                        <svg style={{ pointerEvents: 'none' }} width={innerWidth} height={innerWidth} aria-hidden>
-                            <VictoryPie
-                                theme={chartTheme}
-                                padding={2}
-                                width={innerWidth}
-                                height={innerWidth}
-                                standalone={false}
-                                innerRadius={innerWidth / 2 - 5}
-                                containerComponent={
-                                    <VictoryContainer responsive={false} style={{ pointerEvents: 'none' }} />
-                                }
-                                style={style}
-                                y={(datum) => datum.diff}
-                                labels={() => null}
-                                data={[
-                                    { x: 1, diff: sessionLine, color: 'transparent' },
-                                    {
-                                        x: 3,
-                                        diff: currentSession,
-                                        color: sessionIsOvertime ? overtimeColor : onlineSinceColor,
-                                    },
-                                ]}
                             />
                         </svg>
                     </Box>
@@ -298,6 +289,18 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
                     </Text>
                 </HStack>
             </Box>
+            {/* Which way the ring runs and where it begins. Beside the 12h and 24h buttons there are 104px,
+                and the line would run into the hour labels: it has the line under the ring to itself. */}
+            <Text
+                textStyle="xs"
+                color="fg.muted"
+                textAlign="center"
+                whiteSpace="nowrap"
+                fontVariantNumeric="tabular-nums"
+                mt={1}
+            >
+                {`Last ${mode} hours, clockwise from ${hourLabel(startDate)}`}
+            </Text>
             <ButtonGroup
                 attached
                 variant="outline"

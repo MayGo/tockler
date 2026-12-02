@@ -49,24 +49,30 @@ export const MetricTiles = memo(() => {
         DateTime.fromMillis(ms).toFormat(isOneDay ? TIME_FORMAT_SHORT : `d LLL ${TIME_FORMAT_SHORT}`);
 
     return (
-        <Flex columnGap={5} rowGap={1} flexWrap="wrap" alignItems="baseline">
-            {/* A narrow window gives its line to the figures and their one set of names; the scope is then only
-                in the label for screen readers. */}
-            <Text
-                fontWeight="medium"
-                color="fg.muted"
-                whiteSpace="nowrap"
-                id="day-totals-label"
-                css={{ '@media (max-width: 61.99em)': VISUALLY_HIDDEN }}
-            >
-                {isOneDay ? 'Whole day' : 'Whole range'}:
+        <Flex
+            columnGap={3}
+            rowGap={1}
+            flexWrap="wrap"
+            alignItems="baseline"
+            // A rule between the figures, so three label and value pairs do not read as one line of words.
+            css={{
+                '& dl > * + *': {
+                    borderInlineStartWidth: '1px',
+                    borderColor: 'var(--chakra-colors-border-emphasized)',
+                    paddingInlineStart: 'var(--chakra-spacing-3)',
+                },
+            }}
+        >
+            {/* The title beside these figures names the day they are for; the words are for screen readers. */}
+            <Text id="day-totals-label" css={VISUALLY_HIDDEN}>
+                {isOneDay ? 'Whole day' : 'Whole range'}
             </Text>
             <Flex as="dl" display="contents" m={0} aria-labelledby="day-totals-label">
                 <Metric title="Online" value={clock(onlineTotal)} />
                 <Metric title="Tasks" value={clock(tasksTotal)} />
                 <Metric
-                    // The same name as in Summary, at every width.
-                    title="First and last online"
+                    // Short, so the day's figures and its two buttons share the title's line in the default window.
+                    title="Online from"
                     value={
                         wakeItem && sleepItem
                             ? `${time(wakeItem.beginDate)}${isOneDay ? '–' : ' – '}${time(sleepItem.endDate)}`
