@@ -5,11 +5,11 @@ import type { SettingsService } from './worker/queries/settings-service';
 import type { TrackItemService } from './worker/queries/track-item-service';
 import type { TrackItemDb } from './worker/queries/trackItem.db';
 
-export type ServiceMethodArgs<T> = {
+type ServiceMethodArgs<T> = {
     [K in keyof T]: T[K] extends (...args: infer A) => any ? A : never;
 };
 
-export type ServiceMethodReturn<T> = {
+type ServiceMethodReturn<T> = {
     [K in keyof T]: T[K] extends (...args: any[]) => Promise<infer R> ? R : never;
 };
 

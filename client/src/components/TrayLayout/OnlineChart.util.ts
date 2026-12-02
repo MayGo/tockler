@@ -12,7 +12,7 @@ const clampItem =
         return { ...item, beginDate, endDate };
     };
 
-export const roundTo = (start: DateTime) => {
+const roundTo = (start: DateTime) => {
     const roundToMin = 3;
     const remainder = roundToMin - (start.hour % roundToMin);
 
@@ -65,7 +65,7 @@ export const isLessThanHours = (now: DateTime) => (item: ITrackItem) => {
     return DateTime.fromMillis(item.endDate) <= now;
 };
 
-export interface IOnlineChartItem {
+interface IOnlineChartItem {
     beginDate: number;
     id?: number;
     endDate: number;
@@ -146,7 +146,7 @@ export const getOnlineTimesForChart = ({
                     beginDate: DateTime.now().toMillis(),
                     endDate: DateTime.now().toMillis(),
                     color: MAIN_THEME_COLOR,
-                    diff: mode === CLOCK_MODE.HOURS_12 ? 2 : 4,
+                    diff: mode === CLOCK_MODE.HOURS_12 ? 4 : 8,
                     x: nr++,
                 };
                 pieData.push(currentTimeItem);

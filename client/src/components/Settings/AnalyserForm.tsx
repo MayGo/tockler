@@ -1,8 +1,7 @@
-import { Box, Button, Flex, HStack, Text, Field } from '@chakra-ui/react';
+import { Box, Button, HStack, Text } from '@chakra-ui/react';
 
-import { Tooltip } from '../ui/tooltip';
 import { useEffect, useState } from 'react';
-import { AiOutlineInfoCircle } from 'react-icons/ai';
+import { AiOutlinePlus } from 'react-icons/ai';
 import { ITrackItem } from '../../@types/ITrackItem';
 import { TrackItemType } from '../../enum/TrackItemType';
 import {
@@ -12,7 +11,8 @@ import {
     setTaskAnalyserEnabled,
 } from '../../services/settings.api';
 import { useStoreState } from '../../store/easyPeasy';
-import { CardBox } from '../CardBox';
+import { useReportSaved } from './SavedSign';
+import { SettingRow, SettingsPanel, SettingsSection } from './SettingRow';
 import { AnalyserItem } from './AnalyserForm.util';
 import { AnalyserFormItem } from './AnalyserFormItem';
 import { Switch } from '../ui/switch';
@@ -26,11 +26,15 @@ const emptyItem: AnalyserItem = { findRe: '', takeTitle: '', takeGroup: '', enab
 
 const EMPTY_APP_ITEMS: ITrackItem[] = [];
 
+const ENABLED_SAVED_KEY = 'analyser.enabled';
+const patternSavedKey = (index: number) => `analyser.pattern.${index}`;
+
 export const AnalyserForm = () => {
     const timeItems = useStoreState((state) => state.timeItems);
     const appItems = timeItems[TrackItemType.AppTrackItem];
     const [analyserItems, setAnalyserItems] = useState<AnalyserItem[]>([]);
     const [isAnalyserEnabled, setIsAnalyserEnabled] = useState(false);
+    const reportSaved = useReportSaved();
 
     useEffect(() => {
         async function fetchSettings() {
@@ -53,6 +57,7 @@ export const AnalyserForm = () => {
         analyserItems[index] = data;
         setAnalyserItems([...analyserItems]);
         saveAnalyserSettings([...analyserItems]);
+        reportSaved(patternSavedKey(index));
     };
 
     const addItem = () => {
@@ -68,80 +73,56 @@ export const AnalyserForm = () => {
         const enabled = e.target.checked;
         setIsAnalyserEnabled(enabled);
         await setTaskAnalyserEnabled(enabled);
+        reportSaved(ENABLED_SAVED_KEY);
     };
 
     return (
-        <CardBox
-            title="Analyser settings"
-            divider
-            extra={
-                isAnalyserEnabled && (
-                    <HStack>
-                        <Button onClick={setDefaults} variant="ghost">
-                            Add sample values
-                        </Button>
-
-                        <Tooltip
-                            content="Notify if title equals these analyser items."
-                            positioning={{
-                                placement: 'left',
-                            }}
-                        >
-                            <span>
-                                <AiOutlineInfoCircle style={{ fontSize: 20, color: 'primary' }} />
-                            </span>
-                        </Tooltip>
-                    </HStack>
-                )
-            }
+        <SettingsSection
+            id="analyser"
+            title="Task suggestions"
+            description="Offer to start a task when a window title matches a pattern."
         >
-            <Flex alignItems="center" pb={3}>
-                <Field.Root flexDirection="row" alignItems="center">
-                    <Field.Label mb="0">Enable task analyser</Field.Label>
-                    <Switch
-                        id="analyser-enabled"
-                        checked={isAnalyserEnabled}
-                        onChange={handleAnalyserToggle}
-                        size="lg"
-                        pr={4}
-                    />
-                    {isAnalyserEnabled ? (
-                        <Text fontSize="sm" color="gray.500">
-                            When enabled, the task analyser will automatically suggest tasks based on your window
-                            activity
-                        </Text>
-                    ) : (
-                        <Text fontSize="sm" color="gray.500" ml={4}>
-                            Enable to automatically suggest tasks based on your window activity
-                        </Text>
-                    )}
-                </Field.Root>
-            </Flex>
-
-            {isAnalyserEnabled && (
-                <>
-                    <Box my={2}>
-                        <Text fontSize="sm" color="gray.500">
-                            Note: Please ensure that notifications are allowed in your system settings, as they may not
-                            appear otherwise.
-                        </Text>
+            <SettingsPanel>
+                <SettingRow
+                    label="Suggest tasks from window titles"
+                    description="A notification offers to start the task. Notifications for Tockler must be allowed in your system settings."
+                    savedKey={ENABLED_SAVED_KEY}
+                >
+                    <Switch checked={isAnalyserEnabled} onChange={handleAnalyserToggle} />
+                </SettingRow>
+                {isAnalyserEnabled && (
+                    <Box px={4} py={3} borderTopWidth="1px" borderColor="border">
+                        {analyserItems.length === 0 ? (
+                            <Text color="fg.muted">
+                                No patterns yet. Add one, or add the samples to see how they work.
+                            </Text>
+                        ) : (
+                            <Box display="grid" gap={3}>
+                                {analyserItems.map((item, index) => (
+                                    <AnalyserFormItem
+                                        key={index}
+                                        appItems={appItems || EMPTY_APP_ITEMS}
+                                        removeItem={removeItem(index)}
+                                        saveItem={saveItem(index)}
+                                        analyserItem={item}
+                                        savedKey={patternSavedKey(index)}
+                                        showLabels={index === 0}
+                                    />
+                                ))}
+                            </Box>
+                        )}
+                        <HStack pt={4} gap={2}>
+                            <Button onClick={addItem} variant="outline">
+                                <AiOutlinePlus />
+                                Add pattern
+                            </Button>
+                            <Button onClick={setDefaults} variant="outline">
+                                Add sample patterns
+                            </Button>
+                        </HStack>
                     </Box>
-                    {analyserItems.map((item, index) => (
-                        <AnalyserFormItem
-                            key={index}
-                            appItems={appItems || EMPTY_APP_ITEMS}
-                            removeItem={removeItem(index)}
-                            saveItem={saveItem(index)}
-                            analyserItem={item}
-                        />
-                    ))}
-                    <Flex py={3} justifyContent="flex-end">
-                        <Button onClick={addItem} aria-label="Add New Item">
-                            Add New Item
-                        </Button>
-                    </Flex>
-                </>
-            )}
-        </CardBox>
+                )}
+            </SettingsPanel>
+        </SettingsSection>
     );
 };

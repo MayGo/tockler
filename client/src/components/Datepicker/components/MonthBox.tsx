@@ -1,6 +1,7 @@
-import { Box, Text } from '@chakra-ui/react';
+import { Box, Text, VisuallyHidden } from '@chakra-ui/react';
 import { isEndDate, isStartDate, useDay } from '@datepicker-react/hooks';
 import { DateTime } from 'luxon';
+import { LuChevronRight } from 'react-icons/lu';
 import { useDatepickerContext } from '../context/DatepickerContext';
 import { CalendarDayVariant } from '../CalendarStyle';
 import { DayWrapper } from './DayWrapper';
@@ -9,6 +10,14 @@ interface DayProps {
     month: string;
     date: Date;
     children: React.ReactNode;
+    /** Read by screen readers before and after what the cell shows. */
+    srPrefix?: string;
+    srSuffix?: string;
+    isToday?: boolean;
+    /** After today: nothing can have been recorded yet. */
+    isFuture?: boolean;
+    /** A past month with nothing recorded. */
+    isEmpty?: boolean;
     onDateClicked: (date: DateTime) => void;
 }
 
@@ -20,7 +29,17 @@ function getVariant({ isSelected, isWithinHoverRange, isFirst, isLast }): Calend
 
     return 'normal';
 }
-export function MonthBox({ month, date, onDateClicked, children }: DayProps) {
+export function MonthBox({
+    month,
+    date,
+    onDateClicked,
+    children,
+    srPrefix,
+    srSuffix,
+    isToday = false,
+    isFuture = false,
+    isEmpty = false,
+}: DayProps) {
     const {
         focusedDate,
         isDateFocused,
@@ -66,15 +85,41 @@ export function MonthBox({ month, date, onDateClicked, children }: DayProps) {
             onKeyDown={onKeyDown}
             onMouseEnter={onMouseEnter}
             tabIndex={tabIndex}
+            title="Open this month in the timeline"
+            minHeight="5.375rem"
             disabled={disabledDate}
-            aria-label={`Day-${date.toDateString()}`}
+            aria-current={isToday ? 'date' : undefined}
+            data-future={isFuture || undefined}
+            data-empty={isEmpty || undefined}
+            boxShadow={isToday ? 'inset 0 0 0 2px var(--chakra-colors-brand-solid)' : undefined}
         >
-            <Box textAlign="left" p={3} pb={0}>
-                <Text fontWeight="bold" fontSize="larger">
+            <Box px={{ base: 2, lg: 3 }} pt={2}>
+                {srPrefix && <VisuallyHidden>{srPrefix} </VisuallyHidden>}
+                {/* The current month carries the same filled badge as today's cell in the month view. */}
+                <Text
+                    as="span"
+                    fontWeight="semibold"
+                    {...(isToday
+                        ? {
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              h: 6,
+                              px: 2,
+                              mx: { base: -0.5, lg: -2 },
+                              borderRadius: 'full',
+                              bg: 'brand.solid',
+                              color: 'white',
+                          }
+                        : {})}
+                >
                     {month}
                 </Text>
             </Box>
             {children}
+            {srSuffix && <VisuallyHidden> {srSuffix}</VisuallyHidden>}
+            <Box className="open-hint" position="absolute" top={2} right={2} color="fg.muted" aria-hidden>
+                <LuChevronRight />
+            </Box>
         </DayWrapper>
     );
 }

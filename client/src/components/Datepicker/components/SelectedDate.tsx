@@ -8,34 +8,36 @@ import { getStateStyle } from '../utils/getStateStyle';
 export interface SelectedDateProps {
     isFocused: boolean;
     date: InputDate;
+    label: string;
 }
 
-export const SelectedDate = ({ isFocused, date }: SelectedDateProps) => {
+export const SelectedDate = ({ isFocused, date, label }: SelectedDateProps) => {
     const { phrases, displayFormat } = useDatepickerContext();
 
     const styleProps = useStyleProps<SelectDateStyles>({
         selectDateContainer: {
             base: {
                 width: '100%',
+                gap: 0,
                 borderBottom: '2px solid',
-                borderColor: 'gray.300',
-                paddingBottom: [1, 3],
+                borderColor: 'border.emphasized',
+                paddingBottom: 2,
             },
             active: {
-                borderColor: 'blue.400',
+                borderColor: 'brand.solid',
             },
         },
         selectDateText: {
             base: {
                 fontSize: 'xs',
-                color: 'gray.500',
+                color: 'fg.muted',
             },
             active: {},
         },
         selectDateDateText: {
             base: {
-                fontWeight: 'bold',
-                fontSize: ['sm', 'md', 'lg'],
+                fontWeight: 'semibold',
+                fontSize: 'sm',
             },
             active: {},
         },
@@ -43,7 +45,7 @@ export const SelectedDate = ({ isFocused, date }: SelectedDateProps) => {
 
     return (
         <Stack {...getStateStyle(styleProps.selectDateContainer, isFocused)}>
-            <Text {...getStateStyle(styleProps.selectDateText, isFocused)}>{phrases.datepickerStartDateLabel}</Text>
+            <Text {...getStateStyle(styleProps.selectDateText, isFocused)}>{label}</Text>
             <Text {...getStateStyle(styleProps.selectDateDateText, isFocused)}>
                 {getInputValue(date, displayFormat, phrases.datepickerStartDatePlaceholder)}
             </Text>

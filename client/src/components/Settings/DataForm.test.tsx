@@ -4,6 +4,7 @@ import { RootContext } from '../../RootContext';
 import { DataForm } from './DataForm';
 import { DataSettingsI } from './DataForm.util';
 import { Provider } from '../ui/provider';
+import { SavedProvider } from './SavedSign';
 
 vi.mock('../../services/settings.api', () => ({
     fetchDataSettings: vi.fn(),
@@ -43,11 +44,13 @@ const renderForm = () => {
                     updateWorkSettings: vi.fn(),
                 }}
             >
-                <DataForm />
+                <SavedProvider>
+                    <DataForm />
+                </SavedProvider>
             </RootContext.Provider>
         </Provider>,
     );
-    return { updateDataSettings, idleInput: screen.getByPlaceholderText('Idle after') };
+    return { updateDataSettings, idleInput: screen.getByRole('textbox', { name: /Idle after/ }) };
 };
 
 describe('DataForm', () => {
@@ -56,9 +59,10 @@ describe('DataForm', () => {
 
         fireEvent.change(idleInput, { target: { value: 'abc' } });
 
-        expect(await screen.findByText('Idle after must be a number')).toBeInTheDocument();
+        expect(await screen.findByText(/Idle after must be a number/)).toBeInTheDocument();
         await new Promise((resolve) => setTimeout(resolve, AUTOSAVE_WAIT_MS));
         expect(updateDataSettings).not.toHaveBeenCalled();
+        expect(screen.getByRole('status')).toBeEmptyDOMElement();
     });
 
     it('saves a valid value together with the settings the form does not edit', async () => {
@@ -72,5 +76,19 @@ describe('DataForm', () => {
             backgroundJobInterval: 3,
             recentDaysCount: 7,
         });
+    });
+
+    it('shows "Saved" beside the field that was saved, and not beside the other', async () => {
+        const { updateDataSettings, idleInput } = renderForm();
+
+        fireEvent.change(idleInput, { target: { value: '120' } });
+        // Nothing is saved while the form still waits for the typing to stop.
+        expect(screen.getByRole('status')).toBeEmptyDOMElement();
+
+        await waitFor(() => expect(updateDataSettings).toHaveBeenCalledTimes(1), { timeout: 3000 });
+        const [checkIntervalSign, idleSign] = screen.getAllByTestId('saved-sign');
+        expect(idleSign).toHaveTextContent('Saved');
+        expect(checkIntervalSign).toBeEmptyDOMElement();
+        expect(screen.getByRole('status')).toHaveTextContent('Saved');
     });
 });

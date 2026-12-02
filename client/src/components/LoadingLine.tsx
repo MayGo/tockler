@@ -9,7 +9,7 @@ const loadingAnimation = keyframes`
 `;
 
 export const LoadingLine = () => {
-    const [blue500] = useToken('colors', ['blue.500']);
+    const [blue500] = useToken('colors', ['brand.500']);
 
     return (
         <Box
@@ -19,6 +19,8 @@ export const LoadingLine = () => {
             height="2px"
             bg={blue500}
             zIndex={10}
+            role="status"
+            aria-label="Loading"
             animation={`${loadingAnimation} 1.5s infinite ease-in-out`}
         />
     );

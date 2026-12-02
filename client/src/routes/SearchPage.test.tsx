@@ -104,7 +104,7 @@ describe('SearchPage Component', () => {
 
         await waitFor(() => expect(searchFromItems).toHaveBeenCalledTimes(1));
 
-        expect(screen.getByPlaceholderText('Search from all items')).toBeInTheDocument();
+        expect(screen.getByPlaceholderText('Search titles, app names and URLs')).toBeInTheDocument();
         expect(screen.getByText('Search')).toBeInTheDocument();
         expect(screen.getByText('Export')).toBeInTheDocument();
     });
@@ -113,7 +113,7 @@ describe('SearchPage Component', () => {
         renderSearchPage();
         await waitFor(() => expect(searchFromItems).toHaveBeenCalledTimes(1));
 
-        const searchInput = screen.getByPlaceholderText('Search from all items');
+        const searchInput = screen.getByPlaceholderText('Search titles, app names and URLs');
         fireEvent.change(searchInput, { target: { value: 'test search' } });
 
         const searchButton = screen.getByText('Search');
@@ -124,13 +124,13 @@ describe('SearchPage Component', () => {
         const lastCall = getLastCall();
 
         expect(lastCall).toStrictEqual({
-            from: DateTime.fromISO('2022-12-31T00:00:00.000+02:00').valueOf(),
+            from: DateTime.fromISO('2023-01-04T00:00:00.000+02:00').valueOf(),
             to: DateTime.fromISO('2023-01-10T23:59:59.999+02:00').valueOf(),
             taskName: 'AppTrackItem',
             searchStr: 'test search',
             sumTotal: true,
             paging: {
-                limit: 10,
+                limit: 20,
                 offset: 0,
                 sortByKey: 'endDate',
                 sortByOrder: 'desc',
@@ -141,9 +141,10 @@ describe('SearchPage Component', () => {
     it('exports items to CSV and JSON when export options are clicked', async () => {
         renderSearchPage();
 
-        // Click the export button to open the menu
-        const exportButton = screen.getByText('Export');
-        fireEvent.click(exportButton);
+        // Export is offered once there are results to export.
+        const findExportButton = () => screen.getByRole('button', { name: 'Export' });
+        await waitFor(() => expect(findExportButton()).toBeEnabled());
+        fireEvent.click(findExportButton());
 
         // Click CSV export option
         const csvExportOption = await screen.findByText('Export to CSV');
@@ -157,7 +158,7 @@ describe('SearchPage Component', () => {
         exportFromItems.mockClear();
 
         // Click the export button again to open the menu
-        fireEvent.click(exportButton);
+        fireEvent.click(findExportButton());
 
         // Click JSON export option
         const jsonExportOption = await screen.findByText('Export to JSON');
@@ -168,12 +169,21 @@ describe('SearchPage Component', () => {
         expect(exportFromItems.mock.calls[0][0].format).toBe('json');
     });
 
+    it('does not offer export when nothing is found', async () => {
+        searchFromItems.mockResolvedValue({ ...mockData, data: [], total: 0, totalDuration: 0 });
+        renderSearchPage();
+        await waitFor(() => expect(searchFromItems).toHaveBeenCalledTimes(1));
+
+        expect(await screen.findByText('No results')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Export' })).toBeDisabled();
+    });
+
     it('updates the task type when type selector changes', async () => {
         renderSearchPage();
         await waitFor(() => expect(searchFromItems).toHaveBeenCalledTimes(1));
 
         // Find the type select dropdown and change its value
-        const typeSelect = await screen.findByRole('combobox', { name: 'Type Select' });
+        const typeSelect = await screen.findByRole('combobox', { name: 'Search in' });
         fireEvent.change(typeSelect, { target: { value: 'LogTrackItem' } });
 
         // Submit the form to trigger a new search
@@ -185,12 +195,12 @@ describe('SearchPage Component', () => {
         const lastCall = getLastCall();
 
         expect(lastCall).toStrictEqual({
-            from: DateTime.fromISO('2022-12-31T00:00:00.000+02:00').valueOf(),
+            from: DateTime.fromISO('2023-01-04T00:00:00.000+02:00').valueOf(),
             to: DateTime.fromISO('2023-01-10T23:59:59.999+02:00').valueOf(),
             taskName: 'LogTrackItem',
             searchStr: '',
             sumTotal: true,
-            paging: { limit: 10, offset: 0, sortByKey: 'endDate', sortByOrder: 'desc' },
+            paging: { limit: 20, offset: 0, sortByKey: 'endDate', sortByOrder: 'desc' },
         });
     });
 
@@ -208,12 +218,13 @@ describe('SearchPage Component', () => {
         const lastCall = getLastCall();
 
         expect(lastCall).toStrictEqual({
-            from: DateTime.fromISO('2022-12-10T00:00:00.000+02:00').valueOf(),
+            // A month ending today, today included: 11 December to 10 January.
+            from: DateTime.fromISO('2022-12-11T00:00:00.000+02:00').valueOf(),
             to: DateTime.fromISO('2023-01-10T23:59:59.999+02:00').valueOf(),
             taskName: 'AppTrackItem',
             searchStr: '',
             sumTotal: true,
-            paging: { limit: 10, offset: 0, sortByKey: 'endDate', sortByOrder: 'desc' },
+            paging: { limit: 20, offset: 0, sortByKey: 'endDate', sortByOrder: 'desc' },
         });
     });
 
@@ -234,12 +245,12 @@ describe('SearchPage Component', () => {
         const lastCall = getLastCall();
 
         expect(lastCall).toStrictEqual({
-            from: DateTime.fromISO('2022-12-31T00:00:00.000+02:00').valueOf(),
+            from: DateTime.fromISO('2023-01-04T00:00:00.000+02:00').valueOf(),
             to: DateTime.fromISO('2023-01-10T23:59:59.999+02:00').valueOf(),
             taskName: 'AppTrackItem',
             searchStr: '',
             sumTotal: true,
-            paging: { limit: 10, offset: 0, sortByKey: 'beginDate', sortByOrder: 'desc' },
+            paging: { limit: 20, offset: 0, sortByKey: 'beginDate', sortByOrder: 'desc' },
         });
     });
 });

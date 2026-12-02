@@ -55,13 +55,31 @@ describe('titleSearch utils', () => {
         expect(matchesLast(items, '')).toBe(items);
     });
 
-    it('greys out non-matching bars and outlines matching ones', () => {
+    it('fades non-matching bars in their own colour and outlines matching ones', () => {
         const style = titleHighlightBarStyle('roblox', { isDark: false, stroke: 'white', strokeWidth: 0.5 });
         const match = { datum: { title: 'Roblox Studio', color: '#ff00ff' } };
         const other = { datum: { title: 'Code', color: '#00ff00' } };
 
-        expect([style.fill(match), style.stroke(match), style.strokeWidth(match)]).toEqual(['#ff00ff', '#d97706', 2]);
-        expect([style.fill(other), style.stroke(other), style.strokeWidth(other)]).toEqual(['#cbd5e0', 'white', 0.5]);
+        expect([style.fill(match), style.fillOpacity(match), style.stroke(match), style.strokeWidth(match)]).toEqual([
+            '#ff00ff',
+            1,
+            '#d97706',
+            2,
+        ]);
+        expect([style.fill(other), style.fillOpacity(other), style.stroke(other), style.strokeWidth(other)]).toEqual([
+            '#00ff00',
+            0.3,
+            'white',
+            0.5,
+        ]);
+    });
+
+    it('leaves the status lane as it is while a keyword is set', () => {
+        const style = titleHighlightBarStyle('roblox', { isDark: false, stroke: 'white', strokeWidth: 0.5 });
+        const online = { datum: { taskName: 'StatusTrackItem', app: 'ONLINE', color: '#7ed321' } };
+
+        // The stored default for online time is drawn in the app's own green.
+        expect([style.fill(online), style.fillOpacity(online), style.strokeWidth(online)]).toEqual(['#4C9A2A', 1, 1]);
     });
 
     it('leaves bars unchanged without a keyword', () => {

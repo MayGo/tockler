@@ -30,9 +30,11 @@ jobs:
                   run_install: false
 
             - name: Install Dependencies (Electron)
+              # One native module at a time: two of them unpack the Node headers into the same folder, and when that
+              # happens between one's configure and make, the install fails
               run: |
                   cd electron
-                  pnpm install
+                  pnpm install --child-concurrency=1
                   cd ..
 
             - name: Lint Electron
@@ -133,9 +135,11 @@ jobs:
                   pip install setuptools
 
             - name: Install Dependencies (Electron)
+              # One native module at a time: two of them unpack the Node headers into the same folder, and when that
+              # happens between one's configure and make, the install fails
               run: |
                   cd electron
-                  pnpm install
+                  pnpm install --child-concurrency=1
                   cd ..
 
             - name: Install Dependencies (Client)
@@ -208,3 +212,37 @@ jobs:
                       electron/packaged/*.rpm
                       electron/packaged/*.exe
                       electron/packaged/*.msi
+
+            - name: Upload macOS Update Manifest
+              if: runner.os == 'macOS'
+              uses: actions/upload-artifact@v4
+              with:
+                  name: mac-manifest-${{ matrix.arch }}
+                  path: electron/packaged/latest-mac.yml
+                  if-no-files-found: error
+
+    # Both macOS builds upload a latest-mac.yml to the release and the last one wins. This puts both in one file.
+    mac-manifest:
+        name: Merge macOS Update Manifests
+        needs: [test, build]
+        # Also when the Linux or Windows build failed: the manifest only depends on the two macOS builds
+        if: ${{ !cancelled() && github.event_name == 'push' && needs.test.result == 'success' }}
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Download Manifests
+              uses: actions/download-artifact@v4
+              with:
+                  pattern: mac-manifest-*
+                  path: manifests
+
+            - name: Merge and Upload
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  node .github/scripts/merge-mac-manifests.mjs manifests/mac-manifest-x64/latest-mac.yml manifests/mac-manifest-arm64/latest-mac.yml latest-mac.yml
+                  cat latest-mac.yml
+                  gh release upload "v$(node -p "require('./electron/package.json').version")" latest-mac.yml --clobber

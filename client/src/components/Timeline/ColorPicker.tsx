@@ -1,6 +1,8 @@
 import { Box, Button, Popover } from '@chakra-ui/react';
 import { useColorMode } from '../ui/color-mode';
+import { colorName } from '../../color.util';
 import { useEffect } from 'react';
+import { LuChevronDown } from 'react-icons/lu';
 import { ColorPicker as ReactPicker, ColorService, useColor } from 'react-color-palette';
 import 'react-color-palette/dist/css/rcp.css';
 import { THEMES } from '../../store/theme.util';
@@ -9,6 +11,8 @@ interface IProps {
     color: any;
     onChange: any;
     readOnly?: boolean;
+    /** What the colour is for. Shown on hover; screen readers hear it first. */
+    label?: string;
 }
 
 const defaultColor = '#000000';
@@ -23,17 +27,27 @@ const lightPickerTheme = {
     },
 };
 
+// The same button wherever a colour is chosen: the colour itself and a chevron. The hex value is a detail for
+// the few who want it, and it is in the picker that opens.
 const swatchButtonStyle = {
-    padding: '4px',
-    background: { base: 'white', _dark: 'black' },
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '1',
+    height: '8',
+    padding: '3px',
+    paddingRight: '1.5',
+    background: 'bg',
     border: '1px solid',
-    borderColor: { base: 'gray.300', _dark: 'gray.400' },
+    borderColor: 'border.control',
     borderRadius: 'md',
     cursor: 'pointer',
     position: 'relative',
+    color: 'fg.muted',
+    _hover: { borderColor: { base: 'gray.400', _dark: 'gray.500' }, color: 'fg' },
+    _focusVisible: { outline: '2px solid', outlineColor: 'brand.focusRing', outlineOffset: '2px' },
 } as const;
 
-export const ColorPicker = ({ color = defaultColor, onChange }: IProps) => {
+export const ColorPicker = ({ color = defaultColor, onChange, label = 'Colour' }: IProps) => {
     const { colorMode } = useColorMode();
     const [pickerColor, setPickerColor] = useColor(color || defaultColor);
 
@@ -50,8 +64,24 @@ export const ColorPicker = ({ color = defaultColor, onChange }: IProps) => {
         <>
             <Popover.Root>
                 <Popover.Trigger asChild>
-                    <Button unstyled css={swatchButtonStyle} aria-label="Choose color">
-                        <Box width="30px" height="30px" borderRadius="4px" background={pickerColor.hex} />
+                    <Button
+                        unstyled
+                        css={swatchButtonStyle}
+                        title={label}
+                        aria-label={`${label}: ${colorName(pickerColor.hex)}. Choose another`}
+                    >
+                        <Box
+                            width="24px"
+                            height="24px"
+                            borderRadius="sm"
+                            background={pickerColor.hex}
+                            // A pale colour on the light theme, or a deep one on the dark, still has an edge.
+                            boxShadow={{
+                                base: 'inset 0 0 0 1px rgba(0, 0, 0, 0.12)',
+                                _dark: 'inset 0 0 0 1px rgba(255, 255, 255, 0.35)',
+                            }}
+                        />
+                        <LuChevronDown size={14} aria-hidden />
                     </Button>
                 </Popover.Trigger>
                 <Popover.Positioner>

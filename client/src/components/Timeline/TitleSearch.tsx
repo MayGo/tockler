@@ -1,8 +1,10 @@
-import { IconButton, Input, InputGroup } from '@chakra-ui/react';
+import { Button, IconButton, Input, InputGroup, useBreakpointValue } from '@chakra-ui/react';
 import { ChangeEvent, memo, useState } from 'react';
-import { AiOutlineClose, AiOutlineSearch } from 'react-icons/ai';
+import { AiOutlineClose } from 'react-icons/ai';
+import { LuListFilter } from 'react-icons/lu';
 import { useDebouncedCallback } from 'use-debounce';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
+import { Tooltip } from '../ui/tooltip';
 import { normalizeKeyword } from './titleSearch.utils';
 
 export const TitleSearch = memo(() => {
@@ -32,11 +34,30 @@ export const TitleSearch = memo(() => {
         setTitleSearch('');
     };
 
+    // In a narrow window the field is an icon until it is opened or holds text; open, it takes a row of its own.
+    const isWide = useBreakpointValue({ base: false, lg: true }) ?? true;
+    const [isOpen, setIsOpen] = useState(false);
+    const isCollapsed = !isWide && !isOpen && !value;
+
+    if (isCollapsed) {
+        return (
+            <Tooltip content="Filter the items in view by title">
+                {/* The word stays in a narrow window; only the field folds away. */}
+                <Button variant="outline" px={3} aria-label="Filter by title" onClick={() => setIsOpen(true)}>
+                    <LuListFilter />
+                    Filter
+                </Button>
+            </Tooltip>
+        );
+    }
+
     return (
         <InputGroup
-            maxWidth="280px"
-            startElement={<AiOutlineSearch />}
-            startElementProps={{ color: 'inherit', fontSize: 'md' }}
+            flex="1 1 7rem"
+            maxW={{ base: 'none', lg: '16rem' }}
+            data-filter-open={isWide ? undefined : ''}
+            startElement={<LuListFilter />}
+            startElementProps={{ color: 'fg.muted', fontSize: 'sm' }}
             endElement={
                 value ? (
                     <IconButton aria-label="Clear title search" size="xs" variant="ghost" onClick={clear}>
@@ -46,9 +67,13 @@ export const TitleSearch = memo(() => {
             }
         >
             <Input
-                placeholder="Highlight by title"
+                placeholder="Filter titles"
+                aria-label="Filter by title"
                 value={value}
                 onChange={handleChange}
+                // Opened from the icon, so the caret goes straight into the field.
+                autoFocus={!isWide && isOpen}
+                onBlur={() => setIsOpen(false)}
                 onKeyDown={(event) => event.key === 'Escape' && clear()}
             />
         </InputGroup>

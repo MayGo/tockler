@@ -1,6 +1,7 @@
 import { ipcMain } from 'electron';
 import log from 'electron-log/main';
 import { machineId } from 'node-machine-id';
+import { getAppIcons, watchAppIcons } from './app/app-icons';
 import AppManager from './app/app-manager';
 import { exportFile } from './app/exportFile';
 import { taskAnalyser } from './app/task-analyser';
@@ -8,7 +9,7 @@ import WindowManager, { sendToMainWindow, sendToNotificationWindow, sendToTrayWi
 import { getLastItemsAll, getOngoingItemWithDuration } from './background/background.utils';
 import { restartBackgroundJob } from './background/initBackgroundJob';
 import { dbClient } from './drizzle/dbClient';
-import { OrderByKey } from './drizzle/query.utils';
+import { ItemGroupKey, OrderByKey } from './drizzle/query.utils';
 import { NewCategory, TrackItem } from './drizzle/schema';
 import { appEmitter } from './utils/appEmitter';
 import { setupMainHandler } from './utils/setupMainHandler';
@@ -73,6 +74,12 @@ const appSettingsActions = {
     retrieveAllAppSettingsWithCategory: async () => {
         return dbClient.retrieveAllAppSettingsWithCategory();
     },
+    setCategoryForApps: async (payload: { appNames: string[]; categoryId: number | null }) => {
+        return dbClient.setCategoryForApps(payload.appNames, payload.categoryId);
+    },
+    getAppIcons: async (payload: { names: string[] }) => {
+        return getAppIcons(payload?.names);
+    },
 };
 
 const categoryActions = {
@@ -121,6 +128,17 @@ const trackItemActions = {
         const { from, to, taskName, searchStr, paging, sumTotal } = payload;
         return dbClient.findAllItems(from, to, taskName, searchStr, paging, sumTotal);
     },
+    groupItems: async (payload: {
+        from: string;
+        to: string;
+        taskName: string;
+        searchStr: string;
+        groupBy: ItemGroupKey;
+        limit?: number;
+    }) => {
+        const { from, to, taskName, searchStr, groupBy, limit } = payload;
+        return dbClient.findItemGroups(from, to, taskName, searchStr, groupBy, limit);
+    },
     exportFromItems: async (payload: {
         from: string;
         to: string;
@@ -143,9 +161,6 @@ const trackItemActions = {
 
         return items;
     },
-    findFirstTrackItem: async () => {
-        return dbClient.findFirstTrackItem();
-    },
 };
 
 const forwardLogItemChanges = () => {
@@ -161,6 +176,7 @@ const forwardLogItemChanges = () => {
 
 export const initIpcActions = () => {
     forwardLogItemChanges();
+    watchAppIcons();
     setupMainHandler(
         { ipcMain } as any,
         { ...settingsActions, ...appSettingsActions, ...trackItemActions, ...categoryActions },

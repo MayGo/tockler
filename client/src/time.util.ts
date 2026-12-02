@@ -72,3 +72,20 @@ export const secondsToClock = (seconds: number, minPos = 0, maxPos = 0): string 
 
     return timerParts.join(' ');
 };
+
+/** A duration for headline figures: "7h 26m", "26m", "12s". Hours and minutes only once there is an hour. */
+export const formatClock = (milliseconds: number): string => {
+    const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+
+    if (hours > 0) {
+        // The minutes stay when there are none, as in every other duration of an hour or more.
+        return `${hours}h ${minutes}m`;
+    }
+    if (minutes > 0) {
+        return `${minutes}m`;
+    }
+    return seconds > 0 ? `${seconds}s` : '0m';
+};

@@ -29,10 +29,6 @@ export function findFirstChunkLogItems(): Promise<ITrackItem[]> {
     return ElectronEventEmitter.emit('findFirstChunkLogItems');
 }
 
-export function findFirstTrackItem(): Promise<ITrackItem> {
-    return ElectronEventEmitter.emit('findFirstTrackItem');
-}
-
 export interface SearchResultI {
     data: Array<ITrackItem>;
     total: number;
@@ -134,4 +130,43 @@ export function stopRunningLogItem(runningLogItemId: number) {
 
 export function updateTrackItemColor(appName: string, color: string) {
     return ElectronEventEmitter.emitOrThrow('updateTrackItemColor', { appName, color });
+}
+
+export type ItemGroupKey = 'app' | 'title';
+
+export interface ItemGroup {
+    app: string;
+    /** Null when the groups are whole apps. */
+    title: string | null;
+    color: string | null;
+    lastEndDate: number;
+    count: number;
+    duration: number;
+}
+
+export interface ItemGroupsResult {
+    groups: ItemGroup[];
+    /** The number of groups before the limit was applied. */
+    groupCount: number;
+}
+
+interface GroupItemsParams {
+    from: DateTime;
+    to: DateTime;
+    taskName: string;
+    searchStr: string;
+    groupBy: ItemGroupKey;
+    limit?: number;
+}
+
+/** The items a search would list, added up per app or per app and title, longest first. */
+export function groupItems({ from, to, taskName, searchStr, groupBy, limit }: GroupItemsParams) {
+    return ElectronEventEmitter.emitOrThrow<ItemGroupsResult>('groupItems', {
+        from: from.valueOf(),
+        to: to.valueOf(),
+        taskName,
+        searchStr,
+        groupBy,
+        limit,
+    });
 }

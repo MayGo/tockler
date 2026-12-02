@@ -1,16 +1,38 @@
 import { DateTime } from 'luxon';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { SearchOptions } from '../components/SearchResults/SearchOptions';
+import { SearchGroups } from '../components/SearchResults/SearchGroups';
 import { SearchResults } from '../components/SearchResults/SearchResults';
+import { RestoreSearchState, SearchSnapshot, SearchSnapshotContext } from '../components/SearchResults/searchReturn';
 import { TrackItemType } from '../enum/TrackItemType';
-import { exportFromItems, searchFromItems, SearchResultI } from '../services/trackItem.api';
-import { Box, Button, Flex, HStack, Input, Menu, Portal } from '@chakra-ui/react';
+import { exportFromItems, ItemGroup, ItemGroupKey, searchFromItems, SearchResultI } from '../services/trackItem.api';
+import { Box, Button, ButtonGroup, Flex, IconButton, Input, InputGroup, Menu, Portal, Text } from '@chakra-ui/react';
+import { AiOutlineSearch } from 'react-icons/ai';
+import { LuX } from 'react-icons/lu';
 import { useDebouncedCallback } from 'use-debounce';
 import { CardBox } from '../components/CardBox';
-import { Loader } from '../components/Timeline/Loader';
+import { Tooltip } from '../components/ui/tooltip';
+import { LoadingLine } from '../components/LoadingLine';
 import { TypeSelect } from '../components/TypeSelect';
 import { Logger } from '../logger';
+import { formatDurationCompact } from '../utils';
 import { ChevronDownIcon } from '../components/ui/icons';
+import { TrackItemTablePager } from '../components/TrackItemTable/TrackItemTablePager';
+
+/** How the results are shown: every item, or added up per app or per title. */
+type ResultView = 'list' | ItemGroupKey;
+
+const RESULT_VIEWS: { value: ResultView; label: string }[] = [
+    { value: 'list', label: 'Items' },
+    { value: 'app', label: 'By app' },
+    { value: 'title', label: 'By title' },
+];
+
+const VIEW_LABELS: Record<string, Partial<Record<ResultView, string>>> = {
+    [TrackItemType.LogTrackItem]: { app: 'By task', title: 'By description' },
+    [TrackItemType.StatusTrackItem]: { app: 'By status' },
+};
 
 interface SearchPagingState {
     pageSize: number;
@@ -23,22 +45,39 @@ export function SearchPage() {
     const resetButtonsRef = useRef<HTMLDivElement>(null) as React.RefObject<HTMLDivElement>;
     const fetchIdRef = useRef(0);
 
-    const [searchText, setSearchText] = useState('');
-    const [taskName, setTaskName] = useState(TrackItemType.AppTrackItem);
+    // Coming back from the timeline restores the search that was left.
+    const { state } = useLocation();
+    const restored = (state as RestoreSearchState | null)?.restoreSearch;
+
+    const [searchText, setSearchText] = useState(restored?.searchText ?? '');
+    const [taskName, setTaskName] = useState(restored?.taskName ?? TrackItemType.AppTrackItem);
     const [isLoading, setIsLoading] = useState(false);
+    const [resultView, setResultView] = useState<ResultView>(restored?.view ?? 'list');
     const [searchPaging, setSearchPaging] = useState<SearchPagingState>({
         pageSize: 20,
-        pageIndex: 0,
+        pageIndex: restored?.pageIndex ?? 0,
         sortByKey: 'endDate',
         sortByOrder: 'desc',
     });
 
     const [searchResult, setSearchResult] = useState<SearchResultI>({ data: [], total: 0 });
 
-    const [timerange, setTimerange] = useState<DateTime[]>([
-        DateTime.now().startOf('day').minus({ days: 10 }),
-        DateTime.now().endOf('day'),
-    ]);
+    const [timerange, setTimerange] = useState<DateTime[]>(
+        restored
+            ? [DateTime.fromMillis(restored.from), DateTime.fromMillis(restored.to)]
+            : [DateTime.now().startOf('day').minus({ days: 6 }), DateTime.now().endOf('day')],
+    );
+
+    const snapshot = useMemo<SearchSnapshot>(
+        () => ({
+            searchText,
+            taskName,
+            from: timerange[0].toMillis(),
+            to: timerange[1].toMillis(),
+            pageIndex: searchPaging.pageIndex,
+        }),
+        [searchText, taskName, timerange, searchPaging.pageIndex],
+    );
 
     const loadItems = async (searchStr: string) => {
         const fetchId = ++fetchIdRef.current;
@@ -137,20 +176,39 @@ export function SearchPage() {
         resetToFirstPage();
     };
 
+    // A group's items are found by its text: the title when there is one, the app otherwise.
+    const openGroup = (group: ItemGroup) => {
+        setSearchText(group.title || group.app);
+        setResultView('list');
+        resetToFirstPage();
+    };
+
+    const hasResults = searchResult.total > 0;
+    const pageCount = Math.max(Math.ceil(searchResult.total / searchPaging.pageSize), 1);
+    const goToPage = (pageIndex: number) => setSearchPaging((prev) => ({ ...prev, pageIndex }));
+    const searchInputRef = useRef<HTMLInputElement>(null);
+    const clearSearchText = () => {
+        setSearchText('');
+        resetToFirstPage();
+        searchInputRef.current?.focus();
+    };
+
+    // Status items have no titles worth adding up.
+    const isStatusSearch = taskName === TrackItemType.StatusTrackItem;
+    const resultViews = isStatusSearch ? RESULT_VIEWS.filter((view) => view.value !== 'title') : RESULT_VIEWS;
+    const shownView: ResultView = isStatusSearch && resultView === 'title' ? 'app' : resultView;
+
     const onSubmit = (event) => {
         event.preventDefault();
         setSearchPaging((prev) => ({ ...prev, pageIndex: 0 }));
     };
 
     return (
-        <form onSubmit={onSubmit}>
+        <form onSubmit={onSubmit} role="search" aria-label="Search recorded items">
             <Flex p={4} flexDirection="column">
-                <CardBox position="relative" p={0}>
-                    {isLoading && <Loader />}
-                    <Box p={4} pb={0}>
-                        <SearchOptions setTimerange={changeTimerange} timerange={timerange} />
-                    </Box>
-                    <HStack p={4}>
+                <CardBox position="relative" p={0} overflow="hidden">
+                    {isLoading && <LoadingLine />}
+                    <Flex gap={2} p={4} pb={3} flexWrap="wrap">
                         <TypeSelect
                             value={taskName}
                             onChange={(event) => {
@@ -158,29 +216,61 @@ export function SearchPage() {
                                 resetToFirstPage();
                             }}
                         />
-                        <Input
-                            placeholder="Search from all items"
-                            value={searchText}
-                            onChange={(event) => {
-                                setSearchText(event.target.value);
-                                resetToFirstPage();
-                            }}
-                        />
+                        <InputGroup
+                            flex="1 1 16rem"
+                            startElement={<AiOutlineSearch />}
+                            startElementProps={{ color: 'fg.muted' }}
+                            // Clears the text and keeps the dates and the item type, like the filter on the timeline.
+                            endElement={
+                                searchText ? (
+                                    <IconButton
+                                        type="button"
+                                        variant="ghost"
+                                        size="xs"
+                                        aria-label="Clear search text"
+                                        onClick={clearSearchText}
+                                    >
+                                        <LuX />
+                                    </IconButton>
+                                ) : undefined
+                            }
+                            endElementProps={{ px: 1 }}
+                        >
+                            <Input
+                                ref={searchInputRef}
+                                placeholder="Search titles, app names and URLs"
+                                aria-label="Search text"
+                                value={searchText}
+                                onChange={(event) => {
+                                    setSearchText(event.target.value);
+                                    resetToFirstPage();
+                                }}
+                            />
+                        </InputGroup>
 
-                        <Button type="submit" bg="brand.mainColor" w="100px">
-                            Search
-                        </Button>
+                        <Button type="submit">Search</Button>
 
                         <Menu.Root>
-                            <Menu.Trigger asChild>
-                                <Button>
-                                    Export
-                                    <ChevronDownIcon />
-                                </Button>
-                            </Menu.Trigger>
+                            {/* With nothing found there is nothing to export; the tooltip says so. */}
+                            <Tooltip content="No results to export" disabled={searchResult.total > 0}>
+                                <Box>
+                                    <Menu.Trigger asChild>
+                                        <Button variant="outline" disabled={searchResult.total === 0}>
+                                            Export
+                                            <ChevronDownIcon />
+                                        </Button>
+                                    </Menu.Trigger>
+                                </Box>
+                            </Tooltip>
                             <Portal>
                                 <Menu.Positioner>
                                     <Menu.Content>
+                                        <Menu.ItemGroup>
+                                            <Menu.ItemGroupLabel color="fg.muted" fontWeight="normal" textStyle="xs">
+                                                All {searchResult.total.toLocaleString('en-GB')} results, not just this
+                                                page
+                                            </Menu.ItemGroupLabel>
+                                        </Menu.ItemGroup>
                                         <Menu.Item onSelect={() => exportItems(searchText, 'csv')} value="item-0">
                                             Export to CSV
                                         </Menu.Item>
@@ -191,15 +281,110 @@ export function SearchPage() {
                                 </Menu.Positioner>
                             </Portal>
                         </Menu.Root>
-                    </HStack>
-                    <Box px={4} ref={resetButtonsRef} />
-                    <SearchResults
-                        searchResult={searchResult}
-                        fetchData={fetchData}
-                        pageIndex={searchPaging.pageIndex}
-                        resetButtonsRef={resetButtonsRef}
-                        refreshData={refreshData}
-                    />
+                    </Flex>
+                    <Box px={4} pb={3}>
+                        <SearchOptions setTimerange={changeTimerange} timerange={timerange} />
+                    </Box>
+                    <Flex
+                        alignItems="center"
+                        justifyContent="space-between"
+                        gap={3}
+                        px={4}
+                        py={2}
+                        borderTopWidth="1px"
+                        borderColor="border"
+                        minH={12}
+                    >
+                        <Text color="fg.muted" role="status">
+                            {isLoading && !hasResults ? (
+                                'Searching…'
+                            ) : (
+                                <>
+                                    <Text as="span" color="fg" fontWeight="semibold">
+                                        {searchResult.total.toLocaleString('en-GB')}
+                                    </Text>{' '}
+                                    {searchResult.total === 1 ? 'result' : 'results'}
+                                    {hasResults && (
+                                        <>
+                                            {' · '}
+                                            <Text as="span" color="fg" fontWeight="semibold">
+                                                {formatDurationCompact(searchResult.totalDuration ?? 0)}
+                                            </Text>{' '}
+                                            in total
+                                        </>
+                                    )}
+                                </>
+                            )}
+                        </Text>
+                        <Flex alignItems="center" gap={3}>
+                            <Box ref={resetButtonsRef} />
+                            {/* The pages are also turned from here, by the same pager as under the last row,
+                                where the page size can be set as well. */}
+                            {shownView === 'list' && pageCount > 1 && (
+                                <TrackItemTablePager
+                                    label="Pages of results"
+                                    pageIndex={searchPaging.pageIndex}
+                                    pageSize={searchPaging.pageSize}
+                                    pageCount={pageCount}
+                                    canPreviousPage={searchPaging.pageIndex > 0}
+                                    canNextPage={searchPaging.pageIndex < pageCount - 1}
+                                    previousPage={() => goToPage(searchPaging.pageIndex - 1)}
+                                    nextPage={() => goToPage(searchPaging.pageIndex + 1)}
+                                    gotoPage={(page) => goToPage(Math.min(Math.max(page, 0), pageCount - 1))}
+                                />
+                            )}
+                            <ButtonGroup attached variant="outline" role="group" aria-label="Show results as">
+                                {resultViews.map(({ value, label }) => (
+                                    <Button
+                                        key={value}
+                                        type="button"
+                                        onClick={() => setResultView(value)}
+                                        variant={shownView === value ? 'subtle' : 'outline'}
+                                        aria-pressed={shownView === value}
+                                        zIndex={shownView === value ? 1 : undefined}
+                                    >
+                                        {VIEW_LABELS[taskName]?.[value] ?? label}
+                                    </Button>
+                                ))}
+                            </ButtonGroup>
+                        </Flex>
+                    </Flex>
+                    {shownView !== 'list' && (
+                        <SearchGroups
+                            timerange={timerange}
+                            taskName={taskName}
+                            searchText={searchText}
+                            groupBy={shownView}
+                            totalDuration={searchResult.totalDuration ?? 0}
+                            onOpenGroup={openGroup}
+                        />
+                    )}
+                    {/* The list stays mounted while groups show, so its page and sorting are there on return. */}
+                    <Box display={shownView === 'list' ? 'block' : 'none'}>
+                        <SearchSnapshotContext.Provider value={snapshot}>
+                            <SearchResults
+                                searchResult={searchResult}
+                                fetchData={fetchData}
+                                pageIndex={searchPaging.pageIndex}
+                                resetButtonsRef={resetButtonsRef}
+                                refreshData={refreshData}
+                                searchText={searchText}
+                                emptyAction={
+                                    <Button
+                                        variant="outline"
+                                        onClick={() =>
+                                            changeTimerange([
+                                                DateTime.now().startOf('day').minus({ years: 1 }),
+                                                DateTime.now().endOf('day'),
+                                            ])
+                                        }
+                                    >
+                                        Search the last year
+                                    </Button>
+                                }
+                            />
+                        </SearchSnapshotContext.Provider>
+                    </Box>
                 </CardBox>
             </Flex>
         </form>

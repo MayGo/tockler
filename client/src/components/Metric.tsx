@@ -1,17 +1,36 @@
-import { Box, Text } from '@chakra-ui/react';
-import { useColorModeValue } from './ui/color-mode';
+import { Flex, Text } from '@chakra-ui/react';
+import { ReactNode } from 'react';
 
-export const Metric = ({ title, value }) => {
-    return (
-        <Box flex={1}>
-            <Box pb={1}>
-                <Text fontSize="sm" color={useColorModeValue('gray.700', 'gray.300')}>
-                    {title}
+interface MetricProps {
+    title: ReactNode;
+    value: ReactNode;
+    /** A second, quieter figure after the main one. */
+    detail?: ReactNode;
+}
+
+export const Metric = ({ title, value, detail }: MetricProps) => (
+    <Flex alignItems="baseline" gap={1.5} minW={0} whiteSpace="nowrap">
+        <Text as="dt" color="fg.muted">
+            {title}
+        </Text>
+        <Text
+            as="dd"
+            m={0}
+            // A step under the page's heading, so the date stays the one headline of the row.
+            textStyle={{ base: 'sm', lg: 'md' }}
+            lineHeight="1.5rem"
+            fontWeight="semibold"
+            fontVariantNumeric="tabular-nums"
+        >
+            {value}
+        </Text>
+        {detail && (
+            <Text as="dd" m={0} textStyle="xs" color="fg.muted">
+                <Text as="span" aria-hidden>
+                    ·{' '}
                 </Text>
-            </Box>
-            <Box>
-                <Text fontSize="x-large">{value}</Text>
-            </Box>
-        </Box>
-    );
-};
+                {detail}
+            </Text>
+        )}
+    </Flex>
+);

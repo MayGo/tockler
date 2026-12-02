@@ -104,9 +104,11 @@ export const Input = forwardRef((props: BaseProps, inputRef: Ref<any>) => {
                     <IconComponent {...getStateStyle(styleProps.inputComponentIcon, isActive)} />
                 ) : undefined
             }
+            width={{ base: '8rem', lg: '8.5rem' }}
             endElementProps={{
-                color: 'inherit',
-                fontSize: 'md',
+                color: 'fg.muted',
+                fontSize: 'sm',
+                pointerEvents: 'none',
                 ...getStateStyle(styleProps.inputComponentInputAddon, isActive),
             }}
         >
@@ -117,12 +119,19 @@ export const Input = forwardRef((props: BaseProps, inputRef: Ref<any>) => {
                 id={id}
                 name={name}
                 readOnly={!allowEditableInputs}
+                cursor={allowEditableInputs ? undefined : 'pointer'}
+                bg="bg"
+                role="combobox"
+                aria-haspopup="dialog"
+                aria-expanded={isActive}
                 value={searchString}
                 placeholder={placeholder}
                 tabIndex={disableAccessibility ? -1 : 0}
                 autoComplete="off"
                 data-testid="DatepickerInput"
                 onFocus={handleOnFocus}
+                // A field that already has the focus gets no focus event from a click, and still opens.
+                onClick={() => onClick()}
                 onChange={handleOnChange}
             />
         </InputGroup>

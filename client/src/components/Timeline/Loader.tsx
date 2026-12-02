@@ -1,5 +1,4 @@
 import { chakra, Spinner } from '@chakra-ui/react';
-import { useColorModeValue } from '../ui/color-mode';
 
 const SpinnerContainer = chakra('div', {
     base: {
@@ -21,7 +20,7 @@ const SpinnerContainer = chakra('div', {
 });
 
 export const Loader = () => (
-    <SpinnerContainer bg={useColorModeValue('white', 'black')}>
-        <Spinner />
+    <SpinnerContainer bg="bg" role="status" aria-label="Loading">
+        <Spinner color="brand.solid" />
     </SpinnerContainer>
 );

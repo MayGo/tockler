@@ -1,6 +1,6 @@
 // Define interface for electron bridge
 
-export interface ElectronBridge {
+interface ElectronBridge {
     platform: string;
     configGet: (key: string) => unknown;
     configSet: (key: string, value: unknown) => void;
@@ -27,3 +27,5 @@ declare global {
         electronBridge: ElectronBridge;
     }
 }
+
+export {};

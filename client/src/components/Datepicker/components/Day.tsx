@@ -1,10 +1,13 @@
 import { Box, Button } from '@chakra-ui/react';
-import { useColorModeValue } from '../../ui/color-mode';
 import { isEndDate, isStartDate, useDay } from '@datepicker-react/hooks';
 import { useMemo, useRef } from 'react';
 import { OnDayRenderType, useDatepickerContext } from '../context/DatepickerContext';
 import { useStyleProps } from '../context/StylesContext';
 import { DayState, DayStyles } from '../types';
+import { dayAriaLabelFormatFn } from '../utils/formatters';
+import { dayKey } from '../utils/gridKeys';
+import { COLORS } from '../../../constants';
+import { useRecordedDays } from '../../../services/recordedDays';
 
 function getColor<T>(
     { isSelected, isWithinHoverRange, isFirst, isLast }: OnDayRenderType,
@@ -23,9 +26,11 @@ function getColor<T>(
 interface DayProps {
     day: string;
     date: Date;
+    /** True for the one day of its month that Tab stops on. */
+    isTabStop: boolean;
 }
 
-export function Day({ day, date }: DayProps) {
+export function Day({ day, date, isTabStop }: DayProps) {
     const dayRef = useRef<any>(null);
 
     const {
@@ -39,8 +44,11 @@ export function Day({ day, date }: DayProps) {
         onDateFocus,
         onDateHover,
         onDayRender,
+        onDayFocus,
+        onDayKeyDown,
         startDate,
         endDate,
+        today,
     } = useDatepickerContext();
 
     const dayProps = useDay({
@@ -57,100 +65,71 @@ export function Day({ day, date }: DayProps) {
         dayRef,
     });
 
-    const {
-        onClick,
-        onKeyDown,
-        onMouseEnter,
-        tabIndex,
-        isSelectedStartOrEnd,
-        isSelected,
-        isWithinHoverRange,
-        disabledDate,
-    } = dayProps;
+    // The library's own key handler and tab stops are left unused: the calendar moves the focus itself.
+    const { onClick, onMouseEnter, isSelectedStartOrEnd, isSelected, isWithinHoverRange, disabledDate } = dayProps;
+
+    const key = dayKey(date);
+    const isToday = today !== null && key === dayKey(today);
 
     const styleProps = useStyleProps<DayStyles>({
         day: {
             base: {
-                height: ['32px', '48px'],
-                width: ['32px', '48px'],
+                height: '36px',
+                width: '36px',
                 minWidth: 'unset',
-                fontWeight: 'medium',
-                fontSize: ['sm', 'md'],
-                border: '2px solid',
-                color: useColorModeValue('gray.900', 'white'),
-                borderRadius: '100%',
-                borderColor: 'transparent',
+                fontSize: 'sm',
+                color: 'fg',
+                borderRadius: 'md',
                 background: 'transparent',
-                overflow: 'hidden',
-                _hover: {
-                    borderColor: 'transparent',
-                    background: 'transparent',
+                cursor: 'pointer',
+                outline: '0',
+                _focusVisible: {
+                    outline: '2px solid',
+                    outlineColor: 'brand.focusRing',
+                    outlineOffset: '-2px',
                 },
+                // Days that cannot be opened are grey, at 3:1 so the grid keeps its shape. Every other day has the
+                // text colour, and the dot alone says which have time recorded.
+                _disabled: { color: { base: '#8F8F9C', _dark: '#77778A' }, cursor: 'not-allowed' },
             },
             normal: {
-                _hover: {
-                    borderColor: useColorModeValue('black', 'white'),
-                },
+                _hover: { background: 'bg.muted' },
             },
             rangeHover: {
-                _hover: {
-                    borderColor: useColorModeValue('black', 'white'),
-                },
+                _hover: { background: 'brand.muted' },
             },
             selected: {
-                _hover: {
-                    borderColor: useColorModeValue('black', 'white'),
-                },
+                _hover: { background: 'brand.muted' },
             },
             firstOrLast: {
-                color: useColorModeValue('white', 'black'),
-                background: useColorModeValue('black', 'white'),
-                _hover: {
-                    color: useColorModeValue('white', 'black'),
-                    background: useColorModeValue('black', 'white'),
-                },
+                color: 'white',
+                fontWeight: 'semibold',
+                background: 'brand.solid',
+                _hover: { background: 'brand.emphasized' },
             },
             first: {},
             last: {},
         },
         dayContainer: {
             base: {
-                height: ['32px', '48px'],
-                width: ['32px', '48px'],
-                _hover: {
-                    borderRightRadius: '100%',
-                },
+                height: '36px',
+                width: '36px',
             },
             normal: {},
-            rangeHover: {
-                background: useColorModeValue('gray.100', 'gray.500'),
-                _hover: {
-                    borderRightRadius: '100%',
-                },
-            },
-            selected: {
-                background: useColorModeValue('gray.100', 'gray.500'),
-                _hover: {
-                    borderRightRadius: '0%',
-                },
-            },
-            firstOrLast: {
-                background: useColorModeValue('gray.100', 'gray.500'),
-            },
-            first: {
-                borderLeftRadius: '100%',
-            },
-            last: {
-                borderRightRadius: '100%',
-                _hover: {
-                    borderRightRadius: '100%',
-                },
-            },
+            rangeHover: { background: 'brand.subtle' },
+            selected: { background: 'brand.subtle' },
+            firstOrLast: { background: 'brand.subtle' },
+            first: { borderLeftRadius: 'md' },
+            last: { borderRightRadius: 'md' },
         },
     });
 
     const isFirst = isStartDate(date, startDate);
     const isLast = isEndDate(date, endDate);
+
+    // Days with time recorded carry a dot and the others are quieter, so an empty day is not a surprise.
+    const recordedDays = useRecordedDays(date.getFullYear(), date.getMonth() + 1);
+    const hasRecords = recordedDays?.has(date.getDate()) ?? false;
 
     const containerStyle = useMemo(
         () =>
@@ -201,17 +180,25 @@ export function Day({ day, date }: DayProps) {
     );
 
     return (
-        <Box {...containerStyle}>
+        // The cell says whether the day is selected: the single day, or every day of the range.
+        <Box {...containerStyle} role="gridcell" aria-selected={isSelected || undefined}>
             <Button
                 {...buttonStyle}
                 onClick={onClick}
-                onKeyDown={onKeyDown}
+                onKeyDown={(event) => onDayKeyDown(event, date)}
+                onFocus={() => onDayFocus(date)}
                 onMouseEnter={onMouseEnter}
-                tabIndex={tabIndex}
+                tabIndex={isTabStop ? 0 : -1}
                 ref={dayRef}
                 disabled={disabledDate}
                 data-testid="Day"
-                aria-label={`Day-${date.toDateString()}`}
+                data-day={key}
+                aria-current={isToday ? 'date' : undefined}
+                aria-label={`${dayAriaLabelFormatFn(date)}${
+                    recordedDays === null || disabledDate ? '' : hasRecords ? ', time recorded' : ', nothing recorded'
+                }`}
+                position="relative"
+                aria-pressed={isSelectedStartOrEnd || undefined}
                 type="button"
                 unstyled
             >
@@ -225,6 +212,19 @@ export function Day({ day, date }: DayProps) {
                           disabledDate,
                       })
                     : day}
+                {hasRecords && (
+                    <Box
+                        position="absolute"
+                        bottom="3px"
+                        left="50%"
+                        ml="-2.5px"
+                        w="5px"
+                        h="5px"
+                        borderRadius="full"
+                        bg={isFirst || isLast ? 'white' : COLORS.green}
+                        aria-hidden
+                    />
+                )}
             </Button>
         </Box>
     );

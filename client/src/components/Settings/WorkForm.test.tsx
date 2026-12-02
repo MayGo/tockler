@@ -41,7 +41,7 @@ const renderForm = (workSettings: WorkSettingsI) => {
             </RootContext.Provider>
         </Provider>,
     );
-    return { updateWorkSettings, reminderSwitch: screen.getByRole('checkbox') };
+    return { updateWorkSettings, reminderSwitch: screen.getByRole('switch') };
 };
 
 describe('WorkForm', () => {

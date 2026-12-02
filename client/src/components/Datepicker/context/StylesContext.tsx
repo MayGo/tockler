@@ -3,7 +3,7 @@ import { DatepickerStyles } from '../types';
 import merge from '../utils/deepmerge';
 import pick from '../utils/pick';
 
-export interface StylesContextProps {
+interface StylesContextProps {
     overwriteDefaultStyles: boolean;
     styles: DatepickerStyles;
 }
@@ -14,7 +14,7 @@ export interface StylesProviderProps {
     children: ReactNode;
 }
 
-export const emptyStylesObject: DatepickerStyles = {
+const emptyStylesObject: DatepickerStyles = {
     actionButton: {},
     arrowIcon: {},
     buttonsWrapper: {},
@@ -78,7 +78,7 @@ export const emptyStylesObject: DatepickerStyles = {
     emptyDay: {},
 };
 
-export const StylesContext = createContext<StylesContextProps>({
+const StylesContext = createContext<StylesContextProps>({
     styles: emptyStylesObject,
     overwriteDefaultStyles: false,
 });

@@ -1,4 +1,5 @@
-import { Box, Button, Flex, HStack, Spacer } from '@chakra-ui/react';
+import { Box, Button, ButtonGroup, Flex, HStack, IconButton } from '@chakra-ui/react';
+import { Tooltip } from '../ui/tooltip';
 import { useDatepicker } from '@datepicker-react/hooks';
 import { DateTime } from 'luxon';
 
@@ -9,20 +10,29 @@ import { CalendarMonth } from './CalendarMonth';
 import { CalendarYear } from './CalendarYear';
 import { DatepickerProvider } from './context/DatepickerContext';
 import { MonthSelect } from './MonthSelect';
-import { monthLabelFormatFn, weekdayLabelFormatLong } from './utils/formatters';
+import { monthLabelFormatFn, weekdayLabelFormatShort } from './utils/formatters';
 import { YearSelect } from './YearSelect';
 
 export interface ICalendarProps {
     dateCellRender: (date: DateTime) => React.ReactNode;
+    /** Year view: true for a past month with nothing recorded. */
+    isEmptyMonth?: (date: DateTime) => boolean;
     onDateClicked: (date: DateTime) => void;
     setSelectedDate: (date: DateTime) => void;
     selectedDate: DateTime;
     selectedMode: CALENDAR_MODE;
     setSelectedMode: (mode: CALENDAR_MODE) => void;
     focusedDate: Date;
+    /** Shown in the toolbar, before the Month/Year switch. */
+    toolbarExtra?: React.ReactNode;
+    /** Shown between the toolbar and the grid. */
+    belowToolbar?: React.ReactNode;
+    /** Month view: a column after Sunday about each week, given the week's days in the month. */
+    weekCellRender?: (days: DateTime[]) => React.ReactNode;
 }
 
 export const Calendar = ({
+    isEmptyMonth,
     selectedDate,
     dateCellRender,
     onDateClicked,
@@ -30,6 +40,9 @@ export const Calendar = ({
     selectedMode,
     setSelectedMode,
     focusedDate,
+    toolbarExtra,
+    belowToolbar,
+    weekCellRender,
 }: ICalendarProps) => {
     const inputDate = selectedDate.toJSDate();
 
@@ -77,55 +90,88 @@ export const Calendar = ({
 
     const isMonthView = selectedMode === CALENDAR_MODE.MONTH;
 
+    const goToToday = () => {
+        const today = DateTime.now();
+        setSelectedDate(today);
+        dp.onDateSelect(today.toJSDate());
+    };
+
     return (
         <DatepickerProvider
-            weekdayLabelFormat={weekdayLabelFormatLong}
+            weekdayLabelFormat={weekdayLabelFormatShort}
             monthLabelFormat={monthLabelFormatFn}
             {...dp}
             focusedDate={focusedDate}
         >
             <Box w="full">
-                <Flex justifyContent="space-between" p={4}>
-                    <HStack gap={3}>
-                        <Box>
-                            <Button onClick={goToPrevious} variant="outline" aria-label="Previous">
+                <Flex justifyContent="space-between" alignItems="center" gap={3} flexWrap="wrap" p={4}>
+                    <HStack gap={1.5}>
+                        <Tooltip content={isMonthView ? 'Previous month' : 'Previous year'}>
+                            <IconButton
+                                onClick={goToPrevious}
+                                variant="outline"
+                                aria-label={isMonthView ? 'Previous month' : 'Previous year'}
+                            >
                                 <AiOutlineLeft />
-                            </Button>
-                        </Box>
+                            </IconButton>
+                        </Tooltip>
                         {isMonthView && <MonthSelect value={month} onChange={onChangeMonth} />}
                         <YearSelect value={year} onChange={onChangeYear} />
-                        <Box>
-                            <Button onClick={goToNext} variant="outline" aria-label="Next">
+                        <Tooltip content={isMonthView ? 'Next month' : 'Next year'}>
+                            <IconButton
+                                onClick={goToNext}
+                                variant="outline"
+                                aria-label={isMonthView ? 'Next month' : 'Next year'}
+                            >
                                 <AiOutlineRight />
-                            </Button>
-                        </Box>
+                            </IconButton>
+                        </Tooltip>
+                        <Button variant="outline" ml={1.5} onClick={goToToday}>
+                            {isMonthView ? 'This month' : 'This year'}
+                        </Button>
                     </HStack>
-                    <Spacer />
-                    <HStack gap={3}>
+                    <Box flex="1" />
+                    {toolbarExtra && (
+                        <Box order={{ base: 1, lg: 0 }} flexBasis={{ base: '100%', lg: 'auto' }}>
+                            {toolbarExtra}
+                        </Box>
+                    )}
+                    <ButtonGroup attached variant="outline" role="group" aria-label="Calendar view">
                         <Button
-                            variant={isMonthView ? 'outline' : 'ghost'}
+                            variant={isMonthView ? 'subtle' : 'outline'}
+                            aria-pressed={isMonthView}
+                            zIndex={isMonthView ? 1 : undefined}
                             onClick={() => setSelectedMode(CALENDAR_MODE.MONTH)}
                         >
-                            Month view
+                            Month
                         </Button>
                         <Button
-                            variant={!isMonthView ? 'outline' : 'ghost'}
+                            variant={!isMonthView ? 'subtle' : 'outline'}
+                            aria-pressed={!isMonthView}
+                            zIndex={!isMonthView ? 1 : undefined}
                             onClick={() => setSelectedMode(CALENDAR_MODE.YEAR)}
                         >
-                            Year view
+                            Year
                         </Button>
-                    </HStack>
+                    </ButtonGroup>
                 </Flex>
+                {belowToolbar}
                 {isMonthView && (
                     <CalendarMonth
                         year={year}
                         month={month}
                         dateCellRender={dateCellRender}
                         onDateClicked={onDateClicked}
+                        weekCellRender={weekCellRender}
                     />
                 )}
                 {!isMonthView && (
-                    <CalendarYear year={year} dateCellRender={dateCellRender} onDateClicked={onDateClicked} />
+                    <CalendarYear
+                        year={year}
+                        dateCellRender={dateCellRender}
+                        onDateClicked={onDateClicked}
+                        isEmptyMonth={isEmptyMonth}
+                    />
                 )}
             </Box>
         </DatepickerProvider>

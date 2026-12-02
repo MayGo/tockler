@@ -1,11 +1,16 @@
 import { Box, Flex, Text } from '@chakra-ui/react';
-import { useColorModeValue } from '../ui/color-mode';
+import { COLORS } from '../../constants';
 import { shortTime } from '../../time.util';
 
-const NO_VALUE = '-';
-
-export const ChartCircles = ({ width, innerWidth, onlineTimeMs, lastSessionMs, currentSession }) => {
-    const mainTextColor = useColorModeValue('gray.700', 'gray.300');
+export const ChartCircles = ({
+    width,
+    innerWidth,
+    onlineTimeMs,
+    lastSessionMs,
+    currentSession,
+    sessionLengthMinutes,
+}) => {
+    const mainTextColor = 'fg.muted';
 
     return (
         <Flex
@@ -27,12 +32,12 @@ export const ChartCircles = ({ width, innerWidth, onlineTimeMs, lastSessionMs, c
                 bottom={0}
                 right={0}
                 margin="auto"
-                borderColor={useColorModeValue('white', 'black')}
+                borderColor="transparent"
                 borderWidth={1}
                 zIndex={1}
             />
             <Box
-                bg={useColorModeValue('white', 'gray.800')}
+                bg={{ base: 'bg.subtle', _dark: 'bg.muted' }}
                 w={width}
                 h={width}
                 borderRadius="full"
@@ -42,14 +47,13 @@ export const ChartCircles = ({ width, innerWidth, onlineTimeMs, lastSessionMs, c
                 bottom={0}
                 right={0}
                 margin="auto"
-                boxShadow={useColorModeValue(
-                    '0 0 0 4px rgba(251, 251, 251), inset 0 0 18px 4px rgba(229,231,235,0.50)',
-                    '0 0 0 4px rgba(107,114,128,0.50), inset 0 0 18px 4px rgba(0,0,0,0.50)',
-                )}
+                // The empty part of the ring keeps a clear edge on both themes, so time away reads as a track
+                // and not as a hole.
+                boxShadow="inset 0 0 0 1px var(--chakra-colors-border-control)"
             />
 
             <Flex
-                bg={useColorModeValue('gray.100', 'gray.900')}
+                bg="bg"
                 w={innerWidth}
                 h={innerWidth}
                 borderRadius="full"
@@ -59,35 +63,42 @@ export const ChartCircles = ({ width, innerWidth, onlineTimeMs, lastSessionMs, c
                 bottom={0}
                 right={0}
                 margin="auto"
-                boxShadow={useColorModeValue(
-                    '0 0 1px 1px #F3F4F6, inset 0 0 0 5px #F9FAFB;',
-                    '0 0 1px 1px #111827, inset 0 0 0 5px rgba(107,114,128,0.50)',
-                )}
-                borderColor={useColorModeValue('gray.50', 'black')}
+                borderColor="border.control"
                 borderWidth={1}
                 zIndex={1}
                 justifyContent="center"
                 flexDirection="column"
             >
-                <Text fontSize="xs" color={mainTextColor} mt={-2}>
-                    Session Time
-                </Text>
-                <Text fontSize="2xl" mt={-1} color={useColorModeValue('blue.500', 'blue.500')}>
-                    {currentSession}
-                </Text>
-
-                <Text fontSize="xs" color={mainTextColor} mt={2}>
-                    Online Today
-                </Text>
-                <Text fontSize="4xl" color={useColorModeValue('gray.900', 'gray.100')} mt={-2}>
+                <Flex alignItems="center" justifyContent="center" gap={1.5} textStyle="xs" color={mainTextColor}>
+                    <Box w="8px" h="8px" borderRadius="2px" bg={COLORS.green} aria-hidden />
+                    Online today
+                </Flex>
+                <Text
+                    fontSize="xl"
+                    lineHeight="1.2"
+                    fontWeight="semibold"
+                    letterSpacing="-0.02em"
+                    color="fg"
+                    fontVariantNumeric="tabular-nums"
+                >
                     {onlineTimeMs}
                 </Text>
-                <Text fontSize="xs" color={mainTextColor} mt={2}>
-                    Last Session
+                <Flex alignItems="center" justifyContent="center" gap={1.5} textStyle="xs" color={mainTextColor} mt={1}>
+                    <Box w="8px" h="8px" borderRadius="2px" bg="brand.solid" aria-hidden />
+                    This session
+                </Flex>
+                {/* Against the session length from Settings, as in the folded strip. */}
+                <Text textStyle="xs" color={mainTextColor}>
+                    <Text as="span" color="brand.fg" fontWeight="medium">
+                        {currentSession}
+                    </Text>
+                    {sessionLengthMinutes > 0 ? ` of ${sessionLengthMinutes}m` : ''}
                 </Text>
-                <Text fontSize="2xl" color={mainTextColor} mt={-1}>
-                    {lastSessionMs ? shortTime(lastSessionMs, { largest: 2, units: ['d', 'h', 'm', 's'] }) : NO_VALUE}
-                </Text>
+                {lastSessionMs ? (
+                    <Text textStyle="xs" color={mainTextColor}>
+                        Last {shortTime(lastSessionMs, { largest: 2, units: ['d', 'h', 'm', 's'] })}
+                    </Text>
+                ) : null}
             </Flex>
         </Flex>
     );

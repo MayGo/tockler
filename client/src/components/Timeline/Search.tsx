@@ -1,17 +1,24 @@
-import { Box, Button } from '@chakra-ui/react';
+import { Box, Button, HStack, IconButton, Text } from '@chakra-ui/react';
 
-import { liveViewToaster } from '../ui/toaster';
+import { Switch } from '../ui/switch';
+import { toaster } from '../ui/toaster';
 import { Tooltip } from '../ui/tooltip';
 import { OnDatesChangeProps } from '@datepicker-react/hooks';
 import { DateTime } from 'luxon';
-import { memo, useEffect } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { AiOutlineLeft, AiOutlineRight } from 'react-icons/ai';
-import { FaPlay, FaStop } from 'react-icons/fa';
 import { Logger } from '../../logger';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { TIMERANGE_MODE_TODAY } from '../../store/mainStore';
 import { DateRangeInput } from '../Datepicker';
+import { consumeQuietPause } from './liveViewNotice';
 import { getTodayTimerange } from './timeline.utils';
+
+// The note is on the line from the `lg` width, always with its first word: "Paused" alone read as recording
+// having stopped. Where the range controls share that line and leave it little room (the default window), it
+// drops the time.
+const ROOM_FOR_PAUSE_NOTE = '@media (min-width: 992px)';
+const ROOM_FOR_PAUSE_TIME = '@media (min-width: 992px) and (max-width: 1079px), (min-width: 1160px)';
 
 const getDayBefore = (d: DateTime) => d.minus({ days: 1 });
 const getDayAfter = (d: DateTime) => d.plus({ days: 1 });
@@ -23,27 +30,52 @@ export const Search = memo(() => {
     const setLiveView = useStoreActions((actions) => actions.setLiveView);
     const loadTimerange = useStoreActions((actions) => actions.loadTimerange);
 
-    // Show a toast notification for live view status changes
-    const showLiveViewToast = (isEnabled: boolean) => {
-        liveViewToaster.create({
-            title: `Live view ${isEnabled ? 'enabled' : 'disabled'}`,
-            type: isEnabled ? 'success' : 'info',
-            duration: 2000,
-            closable: true,
-        });
-    };
-
-    // Monitor liveView state changes and show toast
+    // The Live button shows the state. A notice is only needed when live view changes without the button being
+    // pressed (dragging the range or working in the table pauses it), and never for the state at launch.
+    const toggledByButtonRef = useRef(false);
+    const previousLiveViewRef = useRef(liveView);
+    // When following stopped, for the note beside the switch.
+    // A view that opens paused (from a search result, or after coming back to the page) was paused just now.
+    const [pausedAt, setPausedAt] = useState<DateTime | null>(() => (liveView ? null : DateTime.now()));
     useEffect(() => {
-        if (timerangeMode === TIMERANGE_MODE_TODAY) {
-            showLiveViewToast(liveView);
+        if (previousLiveViewRef.current === liveView) {
+            return;
         }
-    }, [liveView, showLiveViewToast]);
+        previousLiveViewRef.current = liveView;
+        setPausedAt(liveView ? null : DateTime.now());
+        if (toggledByButtonRef.current) {
+            toggledByButtonRef.current = false;
+            return;
+        }
+        if (!liveView && consumeQuietPause()) {
+            return;
+        }
+        if (timerangeMode === TIMERANGE_MODE_TODAY) {
+            if (liveView) {
+                toaster.create({
+                    title: 'Following the current time again',
+                    type: 'info',
+                    duration: 3000,
+                    closable: true,
+                });
+            } else {
+                toaster.create({
+                    title: 'No longer following the current time',
+                    description: 'The chart stays still while you look around. Recording continues.',
+                    type: 'info',
+                    duration: 6000,
+                    closable: true,
+                    action: { label: 'Follow now', onClick: () => setLiveView(true) },
+                });
+            }
+        }
+    }, [liveView, timerangeMode, setLiveView]);
 
     const showLiveViewButton = timerangeMode === TIMERANGE_MODE_TODAY;
 
     const toggleLiveView = () => {
         const newLiveView = !liveView;
+        toggledByButtonRef.current = true;
         setLiveView(newLiveView);
 
         // Log the user action
@@ -68,12 +100,6 @@ export const Search = memo(() => {
         setLiveView(true);
     };
 
-    const selectYesterday = () => {
-        const beginDate = getDayBefore(DateTime.now().startOf('day'));
-        const endDate = getDayBefore(DateTime.now().endOf('day'));
-        loadTimerange([beginDate, endDate]);
-    };
-
     const goBackOneDay = () => {
         const beginDate = getDayBefore(timerange[0]);
         const endDate = getDayBefore(timerange[1]);
@@ -86,62 +112,84 @@ export const Search = memo(() => {
         loadTimerange([beginDate, endDate]);
     };
 
-    const isYesterday = DateTime.now().minus({ days: 1 }).hasSame(timerange[1], 'day');
+    const isOneDay = timerange[0].hasSame(timerange[1], 'day');
+    const showsToday = isOneDay && timerange[0].hasSame(DateTime.now(), 'day');
+    const endsToday = timerange[1].startOf('day') >= DateTime.now().startOf('day');
 
     return (
-        <>
-            <Box p={1}>
-                <Button onClick={selectYesterday} variant={isYesterday ? 'solid' : 'outline'}>
-                    Yesterday
-                </Button>
-            </Box>
-            <Box p={1}>
-                <Button onClick={goBackOneDay} variant="outline" aria-label="Previous day">
-                    <AiOutlineLeft />
-                </Button>
-            </Box>
-            <Box p={1}>
+        <HStack gap={2} flexWrap="wrap" role="group" aria-label="Date">
+            <HStack gap={1.5}>
+                <Tooltip content="Previous day">
+                    <IconButton onClick={goBackOneDay} variant="outline" aria-label="Previous day">
+                        <AiOutlineLeft />
+                    </IconButton>
+                </Tooltip>
                 <DateRangeInput
                     startDate={timerange[0].toJSDate()}
                     endDate={timerange[1].toJSDate()}
                     onDatesChange={handleOnDatesChange}
+                    maxBookingDate={new Date()}
                 />
-            </Box>
-            <Box p={1}>
-                <Button onClick={goForwardOneDay} variant="outline" aria-label="Next day">
-                    <AiOutlineRight />
-                </Button>
-            </Box>
-            <Box p={1}>
+                <Tooltip content={endsToday ? 'No later days recorded' : 'Next day'}>
+                    <IconButton
+                        onClick={goForwardOneDay}
+                        variant="outline"
+                        aria-label="Next day"
+                        // Nothing is recorded after today, and the date picker does not offer those days either.
+                        disabled={endsToday}
+                    >
+                        <AiOutlineRight />
+                    </IconButton>
+                </Tooltip>
+            </HStack>
+            <HStack gap={1.5}>
+                {/* The arrow beside the date goes back a day; "Today" is the one day worth a button of its own.
+                    It is a command, not a state: with today on show there is nowhere for it to go, and it rests. */}
                 <Tooltip
-                    content="Also activates Live view"
-                    positioning={{
-                        placement: 'bottom',
-                    }}
+                    content={showsToday ? 'Already showing today' : 'Go to today'}
+                    positioning={{ placement: 'bottom' }}
                 >
-                    <Button onClick={selectToday} variant={showLiveViewButton ? 'solid' : 'outline'}>
+                    <Button onClick={selectToday} variant="outline" disabled={showsToday}>
                         Today
                     </Button>
                 </Tooltip>
-            </Box>
+            </HStack>
+            {/* One control, the switch, in both states. A second control beside it said the same thing twice,
+                and a button in its place changed shape under the pointer; each was tried and sent back. */}
             {showLiveViewButton && (
-                <Box p={1}>
-                    <Tooltip
-                        content={liveView ? 'Pause live view' : 'Start live view'}
-                        positioning={{
-                            placement: 'bottom',
-                        }}
-                    >
-                        <Button
-                            onClick={toggleLiveView}
-                            colorPalette={liveView ? 'green' : 'red'}
-                            aria-label={liveView ? 'Pause live view' : 'Start live view'}
-                        >
-                            {liveView ? <FaStop /> : <FaPlay />}
-                        </Button>
-                    </Tooltip>
-                </Box>
+                <Tooltip
+                    positioning={{ placement: 'top' }}
+                    content={
+                        liveView
+                            ? 'On: the chart moves with the clock. Recording is not affected. Click to hold the chart still.'
+                            : 'Off: the chart stays where it is. Recording continues. Click to follow the current time.'
+                    }
+                >
+                    <Box>
+                        <Switch checked={liveView} onChange={toggleLiveView}>
+                            Follow now
+                        </Switch>
+                    </Box>
+                </Tooltip>
             )}
-        </>
+            {/* The switch also goes off by itself, when a row is ticked or an item opened: the words say what
+                state the view is in, whoever changed it. "View", because recording goes on. */}
+            {showLiveViewButton && !liveView && (
+                <Text
+                    textStyle="xs"
+                    color="fg.muted"
+                    whiteSpace="nowrap"
+                    // Shown where the line has room for it, not in a narrow window.
+                    css={{ display: 'none', [ROOM_FOR_PAUSE_NOTE]: { display: 'block' } }}
+                    role="status"
+                >
+                    View paused
+                    <Box as="span" css={{ display: 'none', [ROOM_FOR_PAUSE_TIME]: { display: 'inline' } }}>
+                        {' '}
+                        at {(pausedAt ?? DateTime.now()).toFormat('HH:mm')}
+                    </Box>
+                </Text>
+            )}
+        </HStack>
     );
 });

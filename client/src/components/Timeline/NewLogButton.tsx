@@ -1,37 +1,60 @@
 import { Button } from '@chakra-ui/react';
 
 import { Tooltip } from '../ui/tooltip';
-import randomcolor from 'randomcolor';
 import { memo } from 'react';
+import { AiOutlinePlus } from 'react-icons/ai';
+import { ITrackItem } from '../../@types/ITrackItem';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
+import { newTaskColor } from '../../theme/theme.utils';
 
-export const NewLogButton = memo(() => {
+const NO_ITEMS: ITrackItem[] = [];
+
+/** Opens the editor on a new task covering the time since the last task in the visible range. */
+export const useCreateNewTask = () => {
     const visibleTimerange = useStoreState((state) => state.visibleTimerange);
     const selectedTimelineItem = useStoreState((state) => state.selectedTimelineItem);
+    const logItems = useStoreState((state) => state.timeItems[TrackItemType.LogTrackItem]) ?? NO_ITEMS;
 
     const setSelectedTimelineItem = useStoreActions((actions) => actions.setSelectedTimelineItem);
 
     const createNewItem = () => {
+        // The visible range, cut off at the current time when it reaches into the future.
+        const now = Math.floor(Date.now() / 60_000) * 60_000;
+        const visibleBegin = visibleTimerange[0].valueOf();
+        const visibleEnd = visibleTimerange[1].valueOf();
+        const end = visibleBegin < now && visibleEnd > now ? now : visibleEnd;
+        // Start after the last task already logged in that stretch, so the new one does not overlap it.
+        const lastTaskEnd = Math.max(
+            0,
+            ...logItems
+                .map((item) => item.endDate)
+                .filter((taskEnd) => taskEnd > visibleBegin && taskEnd < end - 60_000),
+        );
+        // On a whole second, so the times in the form and the duration under them add up.
+        const begin = Math.ceil(Math.max(visibleBegin, lastTaskEnd) / 1000) * 1000;
         setSelectedTimelineItem({
             app: '',
             title: '',
             taskName: TrackItemType.LogTrackItem,
-            color: randomcolor(),
-            beginDate: selectedTimelineItem?.beginDate || visibleTimerange[0].valueOf(),
-            endDate: selectedTimelineItem?.endDate || visibleTimerange[1].valueOf(),
+            // The next colour of the set after the tasks already on this day.
+            color: newTaskColor(logItems.map((item) => item.color)),
+            beginDate: selectedTimelineItem?.beginDate || begin,
+            endDate: selectedTimelineItem?.endDate || end,
         });
     };
 
+    return createNewItem;
+};
+
+export const NewLogButton = memo(() => {
+    const createNewItem = useCreateNewTask();
+
     return (
-        <Tooltip
-            content="Start creating log with visible timerange as begin and end times."
-            positioning={{
-                placement: 'bottom',
-            }}
-        >
-            <Button onClick={createNewItem} variant="outline">
-                New Task
+        <Tooltip content="Log a task. It starts out covering the time since the last task in the visible range.">
+            <Button onClick={createNewItem} variant="solid">
+                <AiOutlinePlus />
+                New task
             </Button>
         </Tooltip>
     );

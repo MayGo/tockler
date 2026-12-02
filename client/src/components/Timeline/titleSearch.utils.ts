@@ -1,12 +1,15 @@
 import { DateTime } from 'luxon';
+import { containsAllWords } from '../TrackItemTable/TrackItemTable.utils';
 import { CallbackArgs, NumberOrCallback, StringOrCallback } from 'victory';
 import { ITrackItem } from '../../@types/ITrackItem';
+import { themedColor } from '../../color.util';
+import { displayColor } from '../../constants';
 
 export const normalizeKeyword = (keyword: string) => keyword.trim().toLowerCase();
 
-/** `keyword` must already be normalized with `normalizeKeyword`. */
+/** Every word of `keyword` must be in the title, in any order. `keyword` must already be normalized. */
 export const matchesTitleKeyword = (item: Pick<ITrackItem, 'title'>, keyword: string) =>
-    keyword.length > 0 && (item.title ?? '').toLowerCase().includes(keyword);
+    keyword.length > 0 && containsAllWords(item.title ?? '', keyword);
 
 /**
  * Total time covered by `items` inside `range`, in ms.
@@ -45,7 +48,40 @@ export const getMergedDurationMs = (items: ITrackItem[], range: DateTime[]) => {
 };
 
 const HIGHLIGHT_STROKE = { light: '#d97706', dark: '#fbbf24' };
-const DIMMED_FILL = { light: '#cbd5e0', dark: '#4a5568' };
+
+/** Id of the SVG pattern that draws idle time as stripes. The timeline defines it once for the page. */
+export const IDLE_PATTERN_ID = 'tockler-idle-stripes';
+
+type StatusDatum = { taskName?: string; app?: string; color?: string } | undefined;
+
+const isStatus = (datum: StatusDatum, state: string) => datum?.taskName === 'StatusTrackItem' && datum.app === state;
+const isOffline = (datum: StatusDatum) => isStatus(datum, 'OFFLINE');
+
+/** Online is a solid bar, idle is striped and offline is an outline. */
+const statusFill = (datum: StatusDatum) => {
+    if (isStatus(datum, 'IDLE')) {
+        return `url(#${IDLE_PATTERN_ID})`;
+    }
+    if (isOffline(datum)) {
+        return 'transparent';
+    }
+    return displayColor(datum?.color);
+};
+
+const statusEdge = (datum: StatusDatum, fallback: string) => displayColor(datum?.color) || fallback;
+
+/** The colour moved 40% of the way to black: an edge that separates a light bar from a light background. */
+const darken = (color: string) => {
+    const hex = /^#([0-9a-f]{6})$/i.exec(color)?.[1];
+    if (!hex) {
+        return color;
+    }
+    const channel = (index: number) =>
+        Math.round(parseInt(hex.slice(index, index + 2), 16) * 0.6)
+            .toString(16)
+            .padStart(2, '0');
+    return `#${channel(0)}${channel(2)}${channel(4)}`;
+};
 
 interface BarStyleBase {
     isDark: boolean;
@@ -54,18 +90,37 @@ interface BarStyleBase {
 }
 
 /**
- * Victory bar `data` style for the timeline while a title search is active: non-matching bars turn grey,
- * matching bars keep their colour and get a thick outline, which also keeps very short items visible.
+ * Victory bar `data` style for the timeline while a title filter is active: bars that do not match fade but keep
+ * their colour, matching bars get a thick outline, which also keeps very short items visible. The Status lane has
+ * no titles and is left as it is.
  */
 export const titleHighlightBarStyle = (keyword: string, { isDark, stroke, strokeWidth }: BarStyleBase) => {
     const theme = isDark ? 'dark' : 'light';
-    const isMatch = ({ datum }: CallbackArgs) => !keyword || matchesTitleKeyword(datum ?? {}, keyword);
+    const isStatusItem = ({ datum }: CallbackArgs) => datum?.taskName === 'StatusTrackItem';
+    const isMatch = (args: CallbackArgs) =>
+        !!keyword && !isStatusItem(args) && matchesTitleKeyword(args.datum ?? {}, keyword);
+    const isFaded = (args: CallbackArgs) => !!keyword && !isStatusItem(args) && !isMatch(args);
 
     return {
-        fill: ((args) => (isMatch(args) ? (args.datum?.color ?? '') : DIMMED_FILL[theme])) satisfies StringOrCallback,
-        fillOpacity: ((args) => (isMatch(args) || !keyword ? 1 : 0.6)) satisfies NumberOrCallback,
-        stroke: ((args) => (keyword && isMatch(args) ? HIGHLIGHT_STROKE[theme] : stroke)) satisfies StringOrCallback,
-        strokeWidth: ((args) => (keyword && isMatch(args) ? 2 : strokeWidth)) satisfies NumberOrCallback,
+        // On the dark theme a colour too deep to be made out against the chart is lifted until it can be.
+        fill: ((args) => themedColor(statusFill(args.datum), isDark)) satisfies StringOrCallback,
+        fillOpacity: ((args) => (isFaded(args) ? 0.3 : 1)) satisfies NumberOrCallback,
+        stroke: ((args) =>
+            isMatch(args)
+                ? HIGHLIGHT_STROKE[theme]
+                : isStatusItem(args)
+                  ? theme === 'dark'
+                      ? statusEdge(args.datum, stroke)
+                      : darken(statusEdge(args.datum, stroke))
+                  : stroke) satisfies StringOrCallback,
+        strokeWidth: ((args) =>
+            isMatch(args)
+                ? 2
+                : isOffline(args.datum)
+                  ? 1.5
+                  : isStatusItem(args)
+                    ? 1
+                    : strokeWidth) satisfies NumberOrCallback,
     };
 };
 

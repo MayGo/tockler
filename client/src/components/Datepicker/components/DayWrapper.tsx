@@ -12,6 +12,7 @@ interface DayWrapperProps extends Omit<BoxProps, 'onKeyDown'> {
 export const DayWrapper = ({ variant = 'normal', disabled, ...rest }: DayWrapperProps) => (
     <Box
         css={[calendarDayStyle, calendarDayVariants[variant]]}
+        as="button"
         data-testid="Day"
         aria-disabled={disabled || undefined}
         {...rest}

@@ -11,27 +11,20 @@ const teal700 = '#00796B';
 const cyan900 = '#006064';
 const colors = [deepOrange600, yellow200, lime300, lightGreen500, teal700, cyan900];
 
-const bluegray300 = 'var(--chakra-colors-gray-300)';
+const bluegray300 = 'var(--chakra-colors-border-emphasized)';
 
-export const bluegray700 = 'var(--chakra-colors-gray-700)';
+const bluegray700 = 'var(--chakra-colors-fg-muted)';
 export const gray900 = 'var(--chakra-colors-gray-900)';
-export const disabledgray = 'var(--chakra-colors-gray-300)';
-const almostWhite = 'var(--chakra-colors-gray-100)';
-const gray = 'var(--chakra-colors-gray-500)';
+const almostWhite = 'var(--chakra-colors-fg-muted)';
+const gray = 'var(--chakra-colors-border-emphasized)';
 
-export const getLabelColor = (isDark, isEnabled) => {
-    if (isDark) {
-        return isEnabled ? almostWhite : bluegray700;
-    }
-
-    return !isEnabled ? disabledgray : disabledgray;
-};
 // *
 // * Typography
 // *
-const sansSerif = "'Roboto', 'Helvetica Neue', Helvetica, sans-serif";
+const sansSerif = "Inter, -apple-system, system-ui, 'Segoe UI', Helvetica, Arial, sans-serif";
 const letterSpacing = 'normal';
-const fontSize = 12;
+// The app's smallest text size, so chart labels are no smaller than the labels around the chart.
+const fontSize = 13;
 // *
 // * Layout
 // *

@@ -1,5 +1,5 @@
-import { Text, Field } from '@chakra-ui/react';
-import { ChangeEvent, useEffect, useState } from 'react';
+import { Text } from '@chakra-ui/react';
+import { ChangeEvent } from 'react';
 
 import {
     getIsAutoUpdateEnabled,
@@ -7,7 +7,6 @@ import {
     getMacAutoHideMenuBarEnabled,
     getNativeThemeChange,
     getOpenAtLogin,
-    getLogFilePath,
     getUsePurpleTrayIcon,
     saveIsAutoUpdateEnabled,
     saveIsLoggingEnabled,
@@ -16,9 +15,10 @@ import {
     saveOpenAtLogin,
     saveUsePurpleTrayIcon,
 } from '../../services/settings.api';
-import { Logger } from '../../logger';
 import '../../types/electron-bridge';
-import { CardBox } from '../CardBox';
+import { useLogPath } from './logPath';
+import { useReportSaved } from './SavedSign';
+import { SettingRow, SettingsPanel, SettingsSection } from './SettingRow';
 import { Switch } from '../ui/switch';
 
 export const AppForm = () => {
@@ -28,99 +28,93 @@ export const AppForm = () => {
     const isLoggingEnabled = getIsLoggingEnabled();
     const usePurpleTrayIcon = getUsePurpleTrayIcon();
     const macAutoHideMenuBarEnabled = getMacAutoHideMenuBarEnabled();
+    const reportSaved = useReportSaved();
     const onChangeNativeThemeChange = (event: ChangeEvent<HTMLInputElement>) => {
         saveNativeThemeChange(event.target.checked);
+        reportSaved('general.nativeTheme');
     };
     const onChangeOpenAtLogin = (event: ChangeEvent<HTMLInputElement>) => {
         saveOpenAtLogin(event.target.checked);
+        reportSaved('general.openAtLogin');
     };
 
     const onChangeAutoUpdate = (event: ChangeEvent<HTMLInputElement>) => {
         saveIsAutoUpdateEnabled(event.target.checked);
+        reportSaved('general.autoUpdate');
     };
     const onChangeLogging = (event: ChangeEvent<HTMLInputElement>) => {
         saveIsLoggingEnabled(event.target.checked);
+        reportSaved('general.logging');
     };
     const onChangeUsePurpleTrayIcon = (event: ChangeEvent<HTMLInputElement>) => {
         saveUsePurpleTrayIcon(event.target.checked);
+        reportSaved('general.purpleTrayIcon');
     };
     const onChangeMacAutoHideMenuBarEnabled = (event: ChangeEvent<HTMLInputElement>) => {
         saveMacAutoHideMenuBarEnabled(event.target.checked);
+        reportSaved('general.macAutoHideMenuBar');
     };
 
-    const [logPath, setLogPath] = useState<string | null>(null);
-
-    useEffect(() => {
-        getLogFilePath()
-            .then(setLogPath)
-            .catch((error) => Logger.error('Failed to get log file path', error));
-    }, []);
+    const logPath = useLogPath();
 
     return (
-        <CardBox title="App settings" divider w="50%">
-            <Field.Root flexDirection="row" alignItems="center" py={2}>
-                <Field.Label mb="0" flex="1">
-                    Use OS theme?
-                </Field.Label>
-                <Switch
-                    id="os-theme"
-                    defaultChecked={isNativeThemeEnabled}
-                    onChange={onChangeNativeThemeChange}
-                    size="lg"
-                />
-            </Field.Root>
-            <Field.Root flexDirection="row" alignItems="center" py={2}>
-                <Field.Label mb="0" flex="1">
-                    Run at login?
-                </Field.Label>
-                <Switch id="run-login" defaultChecked={openAtLogin} onChange={onChangeOpenAtLogin} size="lg" />
-            </Field.Root>
-            <Field.Root flexDirection="row" alignItems="center" py={2}>
-                <Field.Label mb="0" flex="1">
-                    Auto update?
-                </Field.Label>
-                <Switch id="auto-update" defaultChecked={isAutoUpdateEnabled} onChange={onChangeAutoUpdate} size="lg" />
-            </Field.Root>
-
-            <Field.Root flexDirection="row" alignItems="center" py={2}>
-                <Field.Label mb="0" flex="1">
-                    Use purple tray icon?
-                </Field.Label>
-                <Switch
-                    id="enable-purple-tray"
-                    defaultChecked={usePurpleTrayIcon}
-                    onChange={onChangeUsePurpleTrayIcon}
-                    size="lg"
-                />
-            </Field.Root>
-
-            <Field.Root flexDirection="row" alignItems="center" py={2}>
-                <Field.Label mb="0" flex="1">
-                    Enable logging? (Applies after restart)
-                </Field.Label>
-                <Switch id="enable-logging" defaultChecked={isLoggingEnabled} onChange={onChangeLogging} size="lg" />
-            </Field.Root>
-            <Text fontSize="xs" color="gray.500" pt={1}>
-                Log path: {logPath ?? '…'}
-            </Text>
-            {window.electronBridge.platform === 'darwin' && (
-                <>
-                    <Field.Root flexDirection="row" alignItems="center" py={2}>
-                        <Field.Label mb="0" flex="1">
-                            Enable tray positioning for auto-hide menu bar
-                        </Field.Label>
+        <SettingsSection id="general" title="General">
+            <SettingsPanel>
+                <SettingRow
+                    label="Follow the system theme"
+                    description="Switch between light and dark with the operating system."
+                    savedKey="general.nativeTheme"
+                >
+                    <Switch defaultChecked={isNativeThemeEnabled} onChange={onChangeNativeThemeChange} />
+                </SettingRow>
+                <SettingRow
+                    label="Open Tockler at login"
+                    description="Start recording as soon as you sign in."
+                    savedKey="general.openAtLogin"
+                >
+                    <Switch defaultChecked={openAtLogin} onChange={onChangeOpenAtLogin} />
+                </SettingRow>
+                <SettingRow
+                    label="Update automatically"
+                    description="Download and install new versions in the background."
+                    savedKey="general.autoUpdate"
+                >
+                    <Switch defaultChecked={isAutoUpdateEnabled} onChange={onChangeAutoUpdate} />
+                </SettingRow>
+                <SettingRow
+                    label="Purple menu bar icon"
+                    description="Use the coloured icon instead of the plain one."
+                    savedKey="general.purpleTrayIcon"
+                >
+                    <Switch defaultChecked={usePurpleTrayIcon} onChange={onChangeUsePurpleTrayIcon} />
+                </SettingRow>
+                <SettingRow
+                    label="Write a log file"
+                    description={
+                        <>
+                            Helps when reporting a problem. Takes effect after a restart.
+                            <Text as="span" display="block" wordBreak="break-all" mt={0.5}>
+                                {logPath ?? '…'}
+                            </Text>
+                        </>
+                    }
+                    savedKey="general.logging"
+                >
+                    <Switch defaultChecked={isLoggingEnabled} onChange={onChangeLogging} />
+                </SettingRow>
+                {window.electronBridge.platform === 'darwin' && (
+                    <SettingRow
+                        label="Adjust the popup for a hidden menu bar"
+                        description="Turn on if macOS is set to automatically hide and show the menu bar."
+                        savedKey="general.macAutoHideMenuBar"
+                    >
                         <Switch
-                            id="macAutoHideMenuBarEnabled"
                             defaultChecked={macAutoHideMenuBarEnabled}
                             onChange={onChangeMacAutoHideMenuBarEnabled}
-                            size="lg"
                         />
-                    </Field.Root>
-                    <Text fontSize="xs" color="gray.500" pt={1}>
-                        Enable this if you use "Automatically hide and show the menu bar" in macOS settings
-                    </Text>
-                </>
-            )}
-        </CardBox>
+                    </SettingRow>
+                )}
+            </SettingsPanel>
+        </SettingsSection>
     );
 };

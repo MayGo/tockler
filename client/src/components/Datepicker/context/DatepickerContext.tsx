@@ -1,10 +1,10 @@
 import { FocusedInput, FormatFunction, useDatepicker } from '@datepicker-react/hooks';
-import { createContext, ReactNode, useContext } from 'react';
+import { createContext, KeyboardEvent, ReactNode, useContext } from 'react';
 import { datepickerPhrases, DatepickerPhrases } from '../phrases';
 import { InputDate } from '../types';
 import { dayLabelFormatFn, defaultDisplayFormat, monthLabelFormatFn, weekdayLabelFormatFn } from '../utils/formatters';
 
-export type UseDatepickerReturnType = ReturnType<typeof useDatepicker>;
+type UseDatepickerReturnType = ReturnType<typeof useDatepicker>;
 
 export interface DatepickerFormatProps {
     dayLabelFormat: typeof dayLabelFormatFn;
@@ -21,13 +21,20 @@ export type OnDayRenderType = {
     disabledDate: boolean;
 };
 
-export interface DatepickerContextBaseProps {
+interface DatepickerContextBaseProps {
     displayFormat: FormatFunction | string;
     startDate: InputDate;
     endDate: InputDate;
     phrases: DatepickerPhrases;
     focusedInput: FocusedInput;
     onDayRender?: (date: Date, state: OnDayRenderType) => ReactNode;
+    /** The day the keyboard focus was last on. Its grid lets Tab in at this day. */
+    activeDay: Date | null;
+    /** Today, read once when the calendar opens. Null where no day is marked as today. */
+    today: Date | null;
+    onDayFocus: (date: Date) => void;
+    /** Moves the keyboard focus between the days of the grids, and turns the calendar when it has to. */
+    onDayKeyDown: (event: KeyboardEvent<HTMLButtonElement>, date: Date) => void;
     children?: ReactNode;
 }
 
@@ -41,6 +48,10 @@ const defaultBase: DatepickerContextBaseProps = {
     endDate: null,
     focusedInput: null,
     onDayRender: undefined,
+    activeDay: null,
+    today: null,
+    onDayFocus: () => {},
+    onDayKeyDown: () => {},
     displayFormat: defaultDisplayFormat,
     phrases: datepickerPhrases,
 };
@@ -77,13 +88,13 @@ const defaultUseDatepicker: UseDatepickerReturnType = {
     onResetDates: () => {},
 };
 
-export const datepickerContextDefaultValue: DatepickerContextProps = {
+const datepickerContextDefaultValue: DatepickerContextProps = {
     ...defaultBase,
     ...defaultFormatters,
     ...defaultUseDatepicker,
 };
 
-export const DatepickerContext = createContext(datepickerContextDefaultValue);
+const DatepickerContext = createContext(datepickerContextDefaultValue);
 
 export const useDatepickerContext = () => useContext(DatepickerContext);
 

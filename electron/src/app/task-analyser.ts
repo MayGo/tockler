@@ -7,7 +7,7 @@ import { logManager } from '../utils/log-manager';
 import { showNotification } from './notification';
 import { TrackItemRaw } from './task-analyser.utils';
 const logger = logManager.getLogger('TrackItemService');
-export class TaskAnalyser {
+class TaskAnalyser {
     newItem: TrackItemRaw | null = null;
     isEnabled: boolean = false;
 
@@ -114,7 +114,8 @@ export class TaskAnalyser {
                         taskName: TrackItemType.LogTrackItem,
                         beginDate: Date.now(),
                         endDate: Date.now(),
-                        color: randomcolor(),
+                        // Tasks start in magenta to pink, as in the app's own list of task colours.
+                        color: randomcolor({ hue: 'pink' }),
                     };
                     showNotification({
                         body: `Click to create: "${app} - ${title}"`,

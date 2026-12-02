@@ -1,5 +1,7 @@
 import { app } from 'electron';
 import { autoUpdater, UpdateCheckResult, UpdateInfo } from 'electron-updater';
+import { existsSync } from 'fs';
+import { join } from 'path';
 import { config } from '../utils/config';
 import { showNotification } from './notification';
 
@@ -13,7 +15,7 @@ const logger = logManager.getLogger('AppUpdater');
 const ONE_MINUTE_MS = 60 * 1000;
 const ONE_HOUR_MS = 60 * ONE_MINUTE_MS;
 
-export const CHECK_INTERVAL_MS = ONE_HOUR_MS * 8;
+const CHECK_INTERVAL_MS = ONE_HOUR_MS * 8;
 
 // Flag to track if update is in progress to prevent multiple checks/downloads
 let updateInProgress = false;
@@ -28,6 +30,13 @@ function isAutoUpdatableBuild() {
 
     // Check if we are running a packaged app (not in development)
     if (!app.isPackaged) {
+        return false;
+    }
+
+    // electron-updater reads its feed config from this file. Local and unpacked builds
+    // do not have it, and every update check would fail with ENOENT.
+    if (!existsSync(join(process.resourcesPath, 'app-update.yml'))) {
+        logger.debug('No app-update.yml in resources, not auto-updatable.');
         return false;
     }
 

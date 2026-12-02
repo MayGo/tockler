@@ -3,13 +3,19 @@ import { DateTime } from 'luxon';
 import { IAppSetting } from '../@types/IAppSetting';
 import { ICategory, NewCategory } from '../@types/ICategory';
 import { ITimelineState } from '../@types/ITimelineState';
-import { SelectedTrackItem } from '../@types/ITrackItem';
-import { getCenteredTimerange, getTodayTimerange, setDayFromTimerange } from '../components/Timeline/timeline.utils';
+import { ITrackItem, SelectedTrackItem } from '../@types/ITrackItem';
+import {
+    getCenteredTimerange,
+    getFollowingTimerange,
+    getTodayTimerange,
+    setDayFromTimerange,
+} from '../components/Timeline/timeline.utils';
 import { TrackItemType } from '../enum/TrackItemType';
 import { Logger } from '../logger';
 import {
     retrieveAllAppSettingsWithCategory as retrieveAllAppSettingsWithCategoryApi,
     setCategoryForApp as setCategoryForAppApi,
+    setCategoryForApps as setCategoryForAppsApi,
 } from '../services/appSettings.api';
 import {
     createCategory as createCategoryApi,
@@ -25,13 +31,15 @@ const defaultTimerange = getTodayTimerange();
 // Try to load saved visible range from localStorage, fall back to default if not found
 const savedVisibleTimerange = loadVisibleRange();
 
-const defaultVisibleTimerange =
-    savedVisibleTimerange ||
-    getCenteredTimerange(
-        defaultTimerange,
-        [DateTime.now().minus({ hours: 1 }), DateTime.now().plus({ hours: 1 })],
-        DateTime.now(),
-    );
+// The app opens following the clock, on the last two hours or on the length of range it was left with. One
+// reading of the clock, so the range has that length to the millisecond. A saved range's position is not
+// restored: it would show an old part of the day for the moments before following catches up.
+const launchTime = DateTime.now();
+const defaultVisibleTimerange = getCenteredTimerange(
+    defaultTimerange,
+    savedVisibleTimerange ?? [launchTime.minus({ hours: 2 }), launchTime],
+    launchTime,
+);
 
 export const TIMERANGE_MODE_TODAY = 'TODAY';
 
@@ -62,6 +70,12 @@ export interface StoreModel {
 
     titleSearch: string;
     setTitleSearch: Action<StoreModel, string>;
+    /** The app item opened from a search result: marked in the chart and the table, nothing else changes. */
+    /** Bars too small to pick on the chart, offered as a list instead. */
+    barCluster: ITrackItem[] | null;
+    setBarCluster: Action<StoreModel, ITrackItem[] | null>;
+    focusedItemId: number | null;
+    setFocusedItemId: Action<StoreModel, number | null>;
 
     onSetTimerange: ThunkOn<StoreModel>;
 
@@ -85,6 +99,7 @@ export interface StoreModel {
     setAppSettings: Action<StoreModel, (IAppSetting & { category: ICategory | null })[]>;
     fetchAppSettings: Thunk<StoreModel>;
     setCategoryForApp: Thunk<StoreModel, { appName: string; categoryId: number | null }>;
+    setCategoryForApps: Thunk<StoreModel, { appNames: string[]; categoryId: number | null }>;
 }
 
 const mainStore = createStore<StoreModel>({
@@ -140,6 +155,15 @@ const mainStore = createStore<StoreModel>({
         state.titleSearch = payload;
     }),
 
+    barCluster: null,
+    setBarCluster: action((state, payload) => {
+        state.barCluster = payload;
+    }),
+    focusedItemId: null,
+    setFocusedItemId: action((state, payload) => {
+        state.focusedItemId = payload;
+    }),
+
     onSetTimerange: thunkOn(
         (actions) => actions.setTimerange,
         async (actions) => {
@@ -148,7 +172,7 @@ const mainStore = createStore<StoreModel>({
     ),
 
     fetchTimerange: thunk(async (actions, _, { getState }) => {
-        const { timerange, visibleTimerange } = getState();
+        const { timerange } = getState();
         Logger.debug('Loading timerange:', JSON.stringify(timerange));
         actions.setIsLoading(true);
         const { appItems, statusItems, logItems } = await findAllDayItemsForEveryTrack(timerange[0], timerange[1]);
@@ -161,7 +185,9 @@ const mainStore = createStore<StoreModel>({
         };
 
         actions.setTimeItems(updatedTimeItems);
-        actions.setVisibleTimerange(setDayFromTimerange(visibleTimerange, timerange));
+        // Read the visible range now, not before the request: it may have been set while the items were loading
+        // (opening a search result sets it to that item's time).
+        actions.setVisibleTimerange(setDayFromTimerange(getState().visibleTimerange, timerange));
         actions.setIsLoading(false);
     }),
     loadTimerange: thunk(async (actions, range) => {
@@ -192,13 +218,17 @@ const mainStore = createStore<StoreModel>({
         actions.setTimeItems(addToTimelineItems(timeItems, payload));
     }),
     bgSyncInterval: thunk(async (actions, _, { getState }) => {
-        const { isLoading, timerange, visibleTimerange, timerangeMode, lastRequestTime, liveView } = getState();
+        const { isLoading, timerange, visibleTimerange, timerangeMode, lastRequestTime, liveView, timeItems } =
+            getState();
         if (!isLoading) {
             if (timerangeMode === TIMERANGE_MODE_TODAY && liveView) {
                 actions.bgSync(lastRequestTime);
                 actions.setLastRequestTime(DateTime.now());
 
-                actions.setVisibleTimerange(getCenteredTimerange(timerange, visibleTimerange, lastRequestTime));
+                const allItems = Object.values(timeItems).flatMap((items) => items ?? []);
+                actions.setVisibleTimerange(
+                    getFollowingTimerange(timerange, visibleTimerange, lastRequestTime, allItems),
+                );
 
                 if (lastRequestTime.day !== timerange[1].day) {
                     Logger.debug('Day changed. Setting today as timerange.');
@@ -243,6 +273,10 @@ const mainStore = createStore<StoreModel>({
     }),
     setCategoryForApp: thunk(async (actions, payload) => {
         await setCategoryForAppApi(payload.appName, payload.categoryId);
+        await actions.fetchAppSettings();
+    }),
+    setCategoryForApps: thunk(async (actions, payload) => {
+        await setCategoryForAppsApi(payload.appNames, payload.categoryId);
         await actions.fetchAppSettings();
     }),
 });

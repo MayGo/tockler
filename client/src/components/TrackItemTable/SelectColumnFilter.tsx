@@ -17,14 +17,13 @@ export function SelectColumnFilter({ column }: { column: Column<TrackItemTableFe
 
     return (
         <NativeSelect
-            size="sm"
-            borderRadius="md"
-            fontSize="sm"
+            w="11rem"
+            fontWeight="normal"
             aria-label={`Filter ${column.id}`}
             value={typeof filterValue === 'string' ? filterValue : ''}
             onChange={(e) => column.setFilterValue(e.target.value || undefined)}
         >
-            <option value="">All apps</option>
+            <option value="">{column.columnDef.header === 'Task' ? 'All tasks' : 'All apps'}</option>
             {options.map(([value, count]) => (
                 <option key={value} value={value}>
                     {value} ({count})
