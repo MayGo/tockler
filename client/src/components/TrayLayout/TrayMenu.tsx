@@ -61,7 +61,17 @@ export const TrayMenuPlain = () => {
                                     </Dialog.Description>
                                 </Dialog.Body>
                                 <Dialog.Footer>
-                                    <Button variant="outline" ref={cancelRef} onClick={() => setIsQuitOpen(false)}>
+                                    <Button
+                                        variant="outline"
+                                        ref={cancelRef}
+                                        // Focus starts here; the ring shows it, so it is clear what Enter does.
+                                        _focus={{
+                                            outline: '2px solid',
+                                            outlineColor: 'brand.focusRing',
+                                            outlineOffset: '2px',
+                                        }}
+                                        onClick={() => setIsQuitOpen(false)}
+                                    >
                                         Cancel
                                     </Button>
                                     {/* Red, like every confirmation of something that stops or removes. */}

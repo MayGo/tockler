@@ -310,13 +310,13 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
         lines: [
             { text: `Online ${formatDurationCompact(d.online)}`, color: COLORS.green },
             { text: `Tasks ${formatDurationCompact(tasksFor(d))}`, color: COLORS.tasks },
-            `${formatTime(d.beginDate)} – ${formatTime(d.endDate)}`,
+            `${formatTime(d.beginDate)}–${formatTime(d.endDate)}`,
         ],
     });
     const spanReadoutFor = (d): BarTooltipContent => ({
         at: getXAxisDay(d),
         title: convertDate(d.beginDate).toFormat('cccc, d MMMM'),
-        lines: [`${formatTime(d.beginDate)} – ${formatTime(d.endDate)}`],
+        lines: [`${formatTime(d.beginDate)}–${formatTime(d.endDate)}`],
     });
     const groupBarWidth = Math.max(barWidth / 2, 2);
     const pointedAt = hoveredDay?.at ?? hoveredSpan?.at;

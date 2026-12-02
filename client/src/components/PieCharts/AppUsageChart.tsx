@@ -143,13 +143,15 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
                         <Box flex="1 1 8rem" minW={{ base: '2.5rem', lg: '6rem' }}>
                             {usageBar}
                         </Box>
-                        <Flex as="ul" listStyleType="none" columnGap={3} flexShrink={0}>
+                        <Flex as="ul" listStyleType="none" columnGap={3} flexShrink={1} minW={0}>
                             {rows.slice(0, 3).map((row, index) => (
                                 <Flex
                                     as="li"
                                     key={row.name}
                                     alignItems="center"
                                     gap={1.5}
+                                    // Lets the name inside shrink, so the share after it keeps its place.
+                                    minW={0}
                                     // One share up to the default size, two when wide, three when very wide: the
                                     // strip must never run into the tasks named beside it.
                                     display={
@@ -168,15 +170,23 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
                                         flexShrink={0}
                                         aria-hidden
                                     />
-                                    <Text truncate maxW={{ base: '7rem', lg: '9rem' }}>
+                                    {/* The name gives way before the number: "Visual Stu… 46%", never "46". */}
+                                    <Text truncate minW={0} maxW={{ base: '7rem', lg: '9rem' }}>
                                         {row.name}
                                     </Text>
-                                    <Text color="fg.muted">{formatShare(row.share)}</Text>
+                                    <Text color="fg.muted" flexShrink={0}>
+                                        {formatShare(row.share)}
+                                    </Text>
                                 </Flex>
                             ))}
                         </Flex>
                         {rows.length > 1 && (
-                            <Text color="fg.muted" whiteSpace="nowrap" display={{ base: 'block', xl: 'none' }}>
+                            <Text
+                                color="fg.muted"
+                                whiteSpace="nowrap"
+                                flexShrink={0}
+                                display={{ base: 'block', xl: 'none' }}
+                            >
                                 +{rows.length - 1} more
                             </Text>
                         )}
@@ -184,13 +194,19 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
                             <Text
                                 color="fg.muted"
                                 whiteSpace="nowrap"
+                                flexShrink={0}
                                 display={{ base: 'none', xl: 'block', '2xl': 'none' }}
                             >
                                 +{rows.length - 2} more
                             </Text>
                         )}
                         {rows.length > 3 && (
-                            <Text color="fg.muted" whiteSpace="nowrap" display={{ base: 'none', '2xl': 'block' }}>
+                            <Text
+                                color="fg.muted"
+                                whiteSpace="nowrap"
+                                flexShrink={0}
+                                display={{ base: 'none', '2xl': 'block' }}
+                            >
                                 +{rows.length - 3} more
                             </Text>
                         )}

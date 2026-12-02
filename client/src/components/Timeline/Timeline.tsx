@@ -1,7 +1,7 @@
 import { Box, Button, chakra, Flex, Text } from '@chakra-ui/react';
 import { DateTime } from 'luxon';
 import { memo, useEffect, useRef, useState } from 'react';
-import { LuArrowLeft, LuArrowRight, LuChevronRight, LuZoomIn } from 'react-icons/lu';
+import { LuArrowLeft, LuArrowRight, LuChevronRight, LuInfo, LuZoomIn } from 'react-icons/lu';
 import { ITrackItem } from '../../@types/ITrackItem';
 import { COLORS, displayColor, TIME_FORMAT } from '../../constants';
 import { TrackItemType } from '../../enum/TrackItemType';
@@ -116,9 +116,8 @@ export const StatusKey = () => {
                                     background: `linear-gradient(to bottom, ${grouped.main} 0 58%, transparent 58%), linear-gradient(to right, ${grouped.others[0]} 0 55%, ${grouped.others[1]} 55%)`,
                                 }}
                             />
-                            <Box as="span" borderBottomWidth="1px" borderBottomStyle="dotted" borderColor="fg.subtle">
-                                Grouped
-                            </Box>
+                            Grouped
+                            <LuInfo aria-hidden />
                         </chakra.button>
                     </Tooltip>
                 </Box>

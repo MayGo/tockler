@@ -128,7 +128,7 @@ const CellContent = ({
         ) : null}
         {showHours && summary.firstOnline && (
             <Text color="fg.muted" whiteSpace="nowrap">
-                {summary.firstOnline} – {summary.lastOnline}
+                {summary.firstOnline}–{summary.lastOnline}
             </Text>
         )}
         {!summary.online && !summary.tasks && !isFuture && (

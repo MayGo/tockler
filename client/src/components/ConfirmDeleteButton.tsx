@@ -59,7 +59,17 @@ export function ConfirmDeleteButton({
                                 </Dialog.Description>
                             </Dialog.Body>
                             <Dialog.Footer>
-                                <Button variant="outline" ref={cancelRef} onClick={onClose}>
+                                <Button
+                                    variant="outline"
+                                    ref={cancelRef}
+                                    // Focus starts here; the ring shows it, so it is clear what Enter does.
+                                    _focus={{
+                                        outline: '2px solid',
+                                        outlineColor: 'brand.focusRing',
+                                        outlineOffset: '2px',
+                                    }}
+                                    onClick={onClose}
+                                >
                                     Cancel
                                 </Button>
                                 <Button

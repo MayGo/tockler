@@ -20,6 +20,9 @@ import { formatDurationInternal, ITEM_TYPES } from '../../utils';
 import { NativeSelect } from '../ui/native-select';
 import { useSetVisibleRange } from './useSetVisibleRange';
 
+// A new task's start is its neighbour's end rounded up to a second; its end is the current minute.
+const DRAFT_SNAP_MS = 1500;
+const DRAFT_NOW_MS = 90 * 1000;
 // What is shown either side of a task when the range is set to show all of it.
 const VIEW_MARGIN_MS = 5 * 60 * 1000;
 
@@ -261,12 +264,16 @@ export const TimelineItemEdit = memo(() => {
     const endsAfterView = trackItem.endDate > visibleTimerange[1].toMillis();
     const edgeOutOfView =
         startsBeforeView && endsAfterView
-            ? 'start and end are'
+            ? 'The task starts before the visible range and ends after it.'
             : startsBeforeView
-              ? 'start is'
+              ? 'The task starts before the visible range.'
               : endsAfterView
-                ? 'end is'
+                ? 'The task ends after the visible range.'
                 : null;
+    // What a new task's times were taken from, in the words of what is on screen.
+    const startsAtTaskEnd = logItems.some((item) => Math.abs(trackItem.beginDate - item.endDate) < DRAFT_SNAP_MS);
+    const endsNow = Math.abs(trackItem.endDate - Date.now()) < DRAFT_NOW_MS;
+    const draftOrigin = `It starts ${startsAtTaskEnd ? 'where the last task in view ended' : 'where the visible range starts'} and runs to ${endsNow ? 'now' : 'the end of the visible range'}.`;
     const showWholeTask = () => {
         setVisibleRange(
             [
@@ -347,7 +354,7 @@ export const TimelineItemEdit = memo(() => {
                         {trackItem.url && <ReadOnlyRow label="URL" value={trackItem.url} />}
                         <ReadOnlyRow
                             label="Time"
-                            value={`${formatTime(trackItem.beginDate, TIME_FORMAT)} – ${formatTime(trackItem.endDate, TIME_FORMAT)} (${durationText})`}
+                            value={`${formatTime(trackItem.beginDate, TIME_FORMAT)}–${formatTime(trackItem.endDate, TIME_FORMAT)} (${durationText})`}
                         />
                     </Box>
                     {colourField}
@@ -400,17 +407,23 @@ export const TimelineItemEdit = memo(() => {
                             {endsInFuture ? '. The end time is later than now.' : ''}
                             {/* Where a new task's times come from, so the filled-in fields are not a riddle. */}
                             {isCreating
-                                ? ': the visible range after its last task. Change the times here, or drag the bar’s edges in the chart.'
+                                ? `. ${draftOrigin} Change the times here, or drag the bar’s edges in the chart.`
                                 : edgeOutOfView
-                                  ? `. Its ${edgeOutOfView} outside the visible range: change ${edgeOutOfView.startsWith('start and') ? 'them' : 'it'} in the fields here, or `
+                                  ? `. ${edgeOutOfView} Change the times in the fields here.`
                                   : '. Drag the bar’s edges in the chart to adjust the times.'}
+                            {/* After the sentences, not inside one. */}
                             {!isCreating && edgeOutOfView && (
-                                <>
-                                    <Button variant="outline" size="xs" h={6} px={2} color="fg" onClick={showWholeTask}>
-                                        Show the whole task
-                                    </Button>{' '}
-                                    to drag its edges in the chart.
-                                </>
+                                <Button
+                                    variant="outline"
+                                    size="xs"
+                                    h={6}
+                                    px={2}
+                                    ml={2}
+                                    color="fg"
+                                    onClick={showWholeTask}
+                                >
+                                    Show the whole task
+                                </Button>
                             )}
                             {overlapping &&
                                 ` Overlaps “${overlapping.app}” (${formatTime(overlapping.beginDate, TIME_FORMAT_SHORT)}–${formatTime(overlapping.endDate, TIME_FORMAT_SHORT)}); both are kept if you save.`}

@@ -74,6 +74,8 @@ const UNRECORDED_LABEL = 'Not recorded';
 const UNRECORDED_LABEL_WIDTH = 76;
 const STATUS_LANE_CENTRE = 40;
 
+const hourMinute = (ms: number) => convertDate(ms).toFormat(TIME_FORMAT_SHORT);
+
 /** A dashed line where nothing was recorded, named on the line when it is long enough to carry the words. */
 const Unrecorded = ({ scale, spans }: { scale?: any; spans: [number, number][] }) => {
     if (typeof scale?.y !== 'function') {
@@ -541,7 +543,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
     const nowMs = Math.min(Date.now(), rangeEnd.toMillis());
 
     const countInView = (items: ITrackItem[]) => items.filter(inView).length;
-    const summary = `In view: ${countInView(logItems)} tasks, ${countInView(appItems)} app items${appBlocks ? `, grouped into ${appBlocks.filter(isAppBlock).length} blocks where they are too small to show one by one` : ''} and ${countInView(statusItems)} status periods.`;
+    const summary = `In view: ${countInView(logItems)} tasks, ${countInView(appItems)} app items${appBlocks ? `, grouped into ${appBlocks.filter(isAppBlock).length} blocks where they are too small to show one by one` : ''} and ${countInView(statusItems)} status periods.${showsNow ? ` The current time, ${hourMinute(nowMs)}, is marked.` : ''}${unrecorded.length > 0 ? ` Nothing was recorded ${unrecorded.map(([from, to]) => `${hourMinute(from)} to ${hourMinute(to)}`).join(', ')}.` : ''}`;
 
     // An edge outside the view has no handle; the times in the editor still change it.
     const startsBeforeView = !!selectedTimelineItem && selectedTimelineItem.beginDate < rangeStart.toMillis();

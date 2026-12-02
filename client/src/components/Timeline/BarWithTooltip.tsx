@@ -35,6 +35,8 @@ interface Anchor {
 interface HoveredBar {
     anchor: Anchor;
     content: BarTooltipContent;
+    /** The bar was reached with the keyboard: its card also says which keys go on from here. */
+    viaKeyboard?: boolean;
 }
 
 const TOOLTIP_HALF_WIDTH = 150;
@@ -54,7 +56,7 @@ const position = (anchor: Anchor) => {
         : { left, top: anchor.top - 8, transform: 'translate(-50%, -100%)' };
 };
 
-const BarTooltip = ({ anchor, content }: HoveredBar) => {
+const BarTooltip = ({ anchor, content, viaKeyboard }: HoveredBar) => {
     const { left, top, transform } = position(anchor);
 
     return createPortal(
@@ -102,6 +104,11 @@ const BarTooltip = ({ anchor, content }: HoveredBar) => {
                         <Text lineClamp={1}>{line.text}</Text>
                     </Box>
                 ),
+            )}
+            {viaKeyboard && (
+                <Text mt={1.5} pt={1.5} borderTopWidth="1px" borderColor="border" color="fg.muted">
+                    Arrow keys move between bars. Enter opens this one.
+                </Text>
             )}
         </Box>,
         document.body,
@@ -262,7 +269,7 @@ export const BarWithTooltip = ({
     y = 0,
     ...rest
 }: PropsI) => {
-    const show = (element: Element, clientX?: number) => {
+    const show = (element: Element, clientX?: number, viaKeyboard = false) => {
         const rect = element.getBoundingClientRect();
         const visibleLeft = Math.max(rect.left, 0);
         const visibleRight = Math.min(rect.right, window.innerWidth);
@@ -280,6 +287,7 @@ export const BarWithTooltip = ({
                 chartRight: chart?.right ?? window.innerWidth,
             },
             content: getTooltipLabel(datum),
+            viaKeyboard,
         });
     };
 
@@ -297,7 +305,8 @@ export const BarWithTooltip = ({
         onMouseMove: (event: React.MouseEvent<SVGElement>) => show(event.currentTarget, event.clientX),
         onMouseLeave: () => onHoverChange(null),
         onClick: (event: React.MouseEvent<SVGElement>) => open(event.currentTarget, event.clientX),
-        onFocus: (event: React.FocusEvent<SVGElement>) => show(event.currentTarget),
+        onFocus: (event: React.FocusEvent<SVGElement>) =>
+            show(event.currentTarget, undefined, !!getAriaLabel && event.currentTarget.matches(':focus-visible')),
         onBlur: () => onHoverChange(null),
         onKeyDown: (event: React.KeyboardEvent<SVGElement>) => {
             if (event.key === 'Enter' || event.key === ' ') {

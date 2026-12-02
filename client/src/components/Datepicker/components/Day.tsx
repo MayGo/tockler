@@ -104,8 +104,9 @@ export function Day({ day, date }: DayProps) {
                     outlineColor: 'brand.focusRing',
                     outlineOffset: '-2px',
                 },
-                // Fainter than a past day with nothing recorded, so the calendar shows where today ends.
-                _disabled: { color: 'fg.subtle', opacity: 0.45, cursor: 'not-allowed' },
+                // Days that cannot be opened are grey, at 3:1 so the grid keeps its shape. Every other day has the
+                // text colour, and the dot alone says which have time recorded.
+                _disabled: { color: { base: '#8F8F9C', _dark: '#77778A' }, cursor: 'not-allowed' },
             },
             normal: {
                 _hover: { background: 'bg.muted' },
@@ -145,7 +146,6 @@ export function Day({ day, date }: DayProps) {
     // Days with time recorded carry a dot and the others are quieter, so an empty day is not a surprise.
     const recordedDays = useRecordedDays(date.getFullYear(), date.getMonth() + 1);
     const hasRecords = recordedDays?.has(date.getDate()) ?? false;
-    const isKnownEmpty = recordedDays !== null && !hasRecords && !disabledDate;
 
     const containerStyle = useMemo(
         () =>
@@ -210,7 +210,6 @@ export function Day({ day, date }: DayProps) {
                     recordedDays === null || disabledDate ? '' : hasRecords ? ', time recorded' : ', nothing recorded'
                 }`}
                 position="relative"
-                {...(isKnownEmpty && !isFirst && !isLast ? { color: 'fg.muted' } : {})}
                 aria-pressed={isSelectedStartOrEnd || undefined}
                 type="button"
                 unstyled

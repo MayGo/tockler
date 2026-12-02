@@ -146,8 +146,8 @@ export const SettingsForm = () => {
             >
                 {links}
             </Flex>
-            {/* From the left edge, like every other page: the content does not jump sideways between tabs. */}
-            <Flex p={4} gap={8} alignItems="flex-start" maxW="66rem">
+            {/* A reading width, centred in the window. */}
+            <Flex p={4} gap={8} alignItems="flex-start" maxW="66rem" mx="auto">
                 <Box
                     as="nav"
                     aria-label="Settings sections"
