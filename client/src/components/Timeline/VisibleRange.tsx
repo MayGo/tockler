@@ -26,7 +26,8 @@ interface Preset {
 }
 
 const DAY_FORMAT = 'ccc d LLL';
-const BUTTONS_WITHOUT_ROOM = '@media (min-width: 1064px) and (max-width: 1279.98px)';
+// Beside a time field the month is left out: the date fields above the row have it.
+const DAY_BESIDE_FIELD = 'ccc d';
 
 // Presets offered in the "More" menu of a wide window.
 const MORE_PRESETS = new Set(['AM', 'PM', 'EVENING', 'HOUR']);
@@ -275,23 +276,15 @@ export const VisibleRange = memo(() => {
 
     return (
         <Flex alignItems="center" gap={2} flexWrap="wrap" role="group" aria-label="Visible range">
-            {/* With the presets as buttons, a window under 1280px has room for the short form only; the fields
-                and the group keep the full name for screen readers. */}
+            {/* One word at every width and for one day or several; the fields and the group carry the full name
+                for screen readers. */}
             <Text textStyle="sm" color="fg.muted" pr={1} whiteSpace="nowrap" aria-hidden>
-                <Box as="span" css={{ [BUTTONS_WITHOUT_ROOM]: { display: 'none' } }}>
-                    Visible range
-                </Box>
-                {/* Several days put a date beside each time field, which leaves no room for the short form either. */}
-                {!isMultiDay && (
-                    <Box as="span" display="none" css={{ [BUTTONS_WITHOUT_ROOM]: { display: 'inline' } }}>
-                        Range
-                    </Box>
-                )}
+                Range
             </Text>
             <HStack gap={1.5}>
                 {isMultiDay && (
                     <Text textStyle="sm" whiteSpace="nowrap" aria-hidden>
-                        {startDay}
+                        {visibleTimerange[0].toFormat(DAY_BESIDE_FIELD)}
                     </Text>
                 )}
                 <Input
@@ -307,7 +300,7 @@ export const VisibleRange = memo(() => {
                 </Text>
                 {isMultiDay && (
                     <Text textStyle="sm" whiteSpace="nowrap" aria-hidden>
-                        {endDay}
+                        {visibleTimerange[1].toFormat(DAY_BESIDE_FIELD)}
                     </Text>
                 )}
                 <Input

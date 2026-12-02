@@ -422,7 +422,24 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
             <Panel
                 title="First and last online"
                 description="Each bar runs from the first to the last time the computer was in use that day."
-                extra={hoveredSpan ? <Readout content={hoveredSpan} /> : undefined}
+                extra={
+                    hoveredSpan ? (
+                        <Readout content={hoveredSpan} />
+                    ) : (
+                        // The line has a key at rest, like the chart above, so it never stands empty.
+                        <Flex alignItems="center" gap={1.5} textStyle="xs" color="fg.muted">
+                            <Box
+                                w="10px"
+                                h="10px"
+                                borderRadius="2px"
+                                bg={COLORS.green}
+                                boxShadow={`inset 0 0 0 1px ${ONLINE_EDGE}`}
+                                aria-hidden
+                            />
+                            First to last time online
+                        </Flex>
+                    )
+                }
             >
                 <VictoryChart
                     theme={chartTheme}

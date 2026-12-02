@@ -11,7 +11,7 @@ import { SHORT_WINDOW, SHORT_WINDOW_QUERY } from '../theme/theme.utils';
 const STORAGE_KEY = 'tockler_day_summary';
 
 /** Tasks named in the folded strip; the rest are counted. */
-const TASKS_NAMED = 2;
+const TASKS_NAMED = 4;
 
 const readChoice = (): boolean | null => {
     try {

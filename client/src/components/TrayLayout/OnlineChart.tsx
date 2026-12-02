@@ -28,6 +28,9 @@ const QuarterLabel = ({ beside = false, ...props }: { beside?: boolean; children
 
 const MINUTES = 60 * 1000;
 
+// Between the two hours at the seam of the 12-hour dial: room for the gap in the ring above or below them.
+const SEAM_GAP = '\u2003\u2002';
+
 /** How long the current stretch at the computer has lasted, and the one before it. */
 function useSessions(items: ITrackItem[]) {
     const { workSettings } = useContext(RootContext);
@@ -112,8 +115,14 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
             if (mode !== CLOCK_MODE.HOURS_12) {
                 return hourLabel(startDate);
             }
+            // The day runs clockwise from the seam, so its start is on the side clockwise of it: to the left at
+            // the bottom, to the right at the top, above on the left side and below on the right.
+            const [first, second] =
+                screenAngle === 180 || screenAngle === 270
+                    ? [hourLabel(startDate), hourLabel(endDate)]
+                    : [hourLabel(endDate), hourLabel(startDate)];
             const isBeside = screenAngle === 90 || screenAngle === 270;
-            return `${hourLabel(startDate)}${isBeside ? '\n' : ' · '}${hourLabel(endDate)}`;
+            return `${first}${isBeside ? '\n' : SEAM_GAP}${second}`;
         }
         return hourLabel(startDate.plus({ hours: (turned / 360) * mode }));
     };
@@ -146,6 +155,14 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
         x: centre + radius * Math.sin(nowAngle),
         y: centre - radius * Math.cos(nowAngle),
     });
+    // Where the 12-hour dial starts and ends.
+    const seamAngle = (dialOffset * Math.PI) / 180;
+    const seamPoint = (radius: number) => ({
+        x: centre + radius * Math.sin(seamAngle),
+        y: centre - radius * Math.cos(seamAngle),
+    });
+    const seamInner = seamPoint(innerWidth / 2 - 1);
+    const seamOuter = seamPoint(width / 2 + 1);
     // The hand reaches past both edges of the ring, so it reads as a hand and not as a gap between periods.
     const nowInner = nowPoint(innerWidth / 2 - 4);
     const nowOuter = nowPoint(width / 2 + 3);
@@ -202,6 +219,29 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
                         y={(datum) => datum.diff}
                         data={pieData}
                     />
+                    {/* A gap in the ring where the twelve hours begin and end, between the two hours named there. */}
+                    {mode === CLOCK_MODE.HOURS_12 && (
+                        <Box
+                            position="absolute"
+                            top={0}
+                            mt={`${QUARTER_LABEL_HEIGHT + STACK_GAP}px`}
+                            left="50%"
+                            ml={`${-centre}px`}
+                            zIndex={10}
+                            pointerEvents="none"
+                        >
+                            <svg width={width} height={width} overflow="visible" aria-hidden>
+                                <line
+                                    x1={seamInner.x}
+                                    y1={seamInner.y}
+                                    x2={seamOuter.x}
+                                    y2={seamOuter.y}
+                                    stroke="var(--chakra-colors-bg)"
+                                    strokeWidth={8}
+                                />
+                            </svg>
+                        </Box>
+                    )}
                     {nowFraction >= 0 && nowFraction <= 1 && (
                         <Box
                             position="absolute"
@@ -278,8 +318,7 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
                 <HStack gap={1.5} mt={-1} aria-hidden>
                     <Box w="3px" h="10px" bg="brand.solid" borderRadius="full" />
                     <Text textStyle="xs" color="fg.muted">
-                        Now {DateTime.now().toFormat('HH:mm')} · dial shows {hourLabel(startDate)}–
-                        {mode === CLOCK_MODE.HOURS_24 ? '24:00' : hourLabel(endDate)}
+                        Now {DateTime.now().toFormat('HH:mm')}
                     </Text>
                 </HStack>
             )}

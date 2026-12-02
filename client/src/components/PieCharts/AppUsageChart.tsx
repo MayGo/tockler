@@ -6,7 +6,7 @@ import { ITrackItem } from '../../@types/ITrackItem';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { Logger } from '../../logger';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
-import { formatDurationInternal } from '../../utils';
+import { formatDurationCompact, formatDurationInternal } from '../../utils';
 import { AppIcon } from '../AppIcon';
 import { CardBox } from '../CardBox';
 import { Tooltip } from '../ui/tooltip';
@@ -250,7 +250,8 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
                                     {row.name}
                                 </Text>
                                 <Text color="fg.muted" whiteSpace="nowrap" fontVariantNumeric="tabular-nums">
-                                    {formatDurationInternal(row.timeDiffInMs)}
+                                    {/* Like the Tasks card beside it: no seconds once there is an hour. */}
+                                    {formatDurationCompact(row.timeDiffInMs)}
                                 </Text>
                                 <Text color="fg.subtle" textStyle="xs" w="2.25rem" textAlign="right">
                                     {formatShare(row.share)}

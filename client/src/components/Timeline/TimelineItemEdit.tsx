@@ -18,6 +18,10 @@ import { deleteByIds, saveTrackItem, updateTrackItemColor } from '../../services
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { formatDurationInternal, ITEM_TYPES } from '../../utils';
 import { NativeSelect } from '../ui/native-select';
+import { useSetVisibleRange } from './useSetVisibleRange';
+
+// What is shown either side of a task when the range is set to show all of it.
+const VIEW_MARGIN_MS = 5 * 60 * 1000;
 
 const formatTime = (date: number, format: string) => DateTime.fromMillis(date).toFormat(format);
 
@@ -43,6 +47,8 @@ export const TimelineItemEdit = memo(() => {
     const setSelectedTimelineItem = useStoreActions((actions) => actions.setSelectedTimelineItem);
     const fetchTimerange = useStoreActions((actions) => actions.fetchTimerange);
     const logItems = useStoreState((state) => state.timeItems[TrackItemType.LogTrackItem]) ?? NO_ITEMS;
+    const visibleTimerange = useStoreState((state) => state.visibleTimerange);
+    const setVisibleRange = useSetVisibleRange();
     const showError = (title: string, error: unknown) =>
         toaster.create({
             title,
@@ -250,6 +256,26 @@ export const TimelineItemEdit = memo(() => {
     const heading = isCreating ? 'New task' : readOnly ? `${typeLabel} item` : 'Edit task';
     const durationText = `Duration ${formatDurationInternal(Math.max(trackItem.endDate - trackItem.beginDate, 0))}`;
     const endsInFuture = trackItem.endDate > Date.now() + 60_000;
+    // A bar cut off by the range has no handle on that side: say so, and offer the range that shows all of it.
+    const startsBeforeView = trackItem.beginDate < visibleTimerange[0].toMillis();
+    const endsAfterView = trackItem.endDate > visibleTimerange[1].toMillis();
+    const edgeOutOfView =
+        startsBeforeView && endsAfterView
+            ? 'start and end are'
+            : startsBeforeView
+              ? 'start is'
+              : endsAfterView
+                ? 'end is'
+                : null;
+    const showWholeTask = () => {
+        setVisibleRange(
+            [
+                DateTime.fromMillis(trackItem.beginDate - VIEW_MARGIN_MS),
+                DateTime.fromMillis(trackItem.endDate + VIEW_MARGIN_MS),
+            ],
+            { pinsPosition: true },
+        );
+    };
     const overlapping = readOnly
         ? undefined
         : logItems.find(
@@ -375,7 +401,17 @@ export const TimelineItemEdit = memo(() => {
                             {/* Where a new task's times come from, so the filled-in fields are not a riddle. */}
                             {isCreating
                                 ? ': the visible range after its last task. Change the times here, or drag the bar’s edges in the chart.'
-                                : '. Drag the bar’s edges in the chart to adjust the times.'}
+                                : edgeOutOfView
+                                  ? `. Its ${edgeOutOfView} outside the visible range: change ${edgeOutOfView.startsWith('start and') ? 'them' : 'it'} in the fields here, or `
+                                  : '. Drag the bar’s edges in the chart to adjust the times.'}
+                            {!isCreating && edgeOutOfView && (
+                                <>
+                                    <Button variant="outline" size="xs" h={6} px={2} color="fg" onClick={showWholeTask}>
+                                        Show the whole task
+                                    </Button>{' '}
+                                    to drag its edges in the chart.
+                                </>
+                            )}
                             {overlapping &&
                                 ` Overlaps “${overlapping.app}” (${formatTime(overlapping.beginDate, TIME_FORMAT_SHORT)}–${formatTime(overlapping.endDate, TIME_FORMAT_SHORT)}); both are kept if you save.`}
                         </Text>

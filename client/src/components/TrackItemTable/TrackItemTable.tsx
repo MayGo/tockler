@@ -45,7 +45,10 @@ const EditCell = ({ row }) => {
                 h={7}
                 minW={7}
                 // A short window has 32px rows; the button shrinks with them.
-                color="fg"
+                // Quiet in a column of twenty; full ink on the row being pointed at and on focus.
+                color="fg.muted"
+                _hover={{ color: 'fg' }}
+                _focusVisible={{ color: 'fg' }}
                 css={ROW_ACTION_ICON}
                 aria-label={`Edit ${item.app}, ${item.title || 'no title'}, ${DateTime.fromMillis(item.beginDate).toFormat(TIME_FORMAT)}`}
                 onClick={() => setSelectedTimelineItem(item)}

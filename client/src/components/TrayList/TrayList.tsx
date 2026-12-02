@@ -37,7 +37,7 @@ export function TrayListPlain({
             <Text as="h2" textStyle="xs" fontWeight="medium" color="fg.muted" px={4} pt={3} pb={1}>
                 Recent tasks
             </Text>
-            <VStack as="ul" gap={0} align="stretch" listStyleType="none" pb={2}>
+            <VStack as="ul" gap={0} align="stretch" listStyleType="none" pb={6}>
                 {items.map((item, index) => (
                     <TrayListItem
                         key={index}
@@ -48,6 +48,16 @@ export function TrayListPlain({
                     />
                 ))}
             </VStack>
+            {/* The list runs on under the window's edge: a fade says so where a row would be cut in two. */}
+            <Box
+                position="sticky"
+                bottom={0}
+                h="24px"
+                mt="-24px"
+                pointerEvents="none"
+                aria-hidden
+                style={{ background: 'linear-gradient(to bottom, transparent, var(--chakra-colors-bg))' }}
+            />
         </Box>
     );
 }

@@ -144,7 +144,6 @@ export function SupportPage() {
             gap={4}
             p={4}
             maxW="66rem"
-            mx="auto"
             alignItems="start"
         >
             <CardBox title="Contact">

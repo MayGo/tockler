@@ -104,7 +104,8 @@ export function Day({ day, date }: DayProps) {
                     outlineColor: 'brand.focusRing',
                     outlineOffset: '-2px',
                 },
-                _disabled: { color: 'fg.subtle', cursor: 'not-allowed' },
+                // Fainter than a past day with nothing recorded, so the calendar shows where today ends.
+                _disabled: { color: 'fg.subtle', opacity: 0.45, cursor: 'not-allowed' },
             },
             normal: {
                 _hover: { background: 'bg.muted' },

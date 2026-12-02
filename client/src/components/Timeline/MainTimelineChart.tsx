@@ -43,6 +43,7 @@ const EDGE_HANDLE_MARGIN = CHART_PADDING.left + 12;
 const FOCUSED_STROKE = { light: '#1B1B24', dark: '#FFFFFF' };
 
 const NEUTRAL_SWATCH = '#8a8f98';
+const SELECTED_STROKE = { light: '#5536C0', dark: '#B6A4FF' };
 
 const TASK_CORNER = 4;
 
@@ -169,15 +170,14 @@ export const barStyle = (
             width: laneWidth,
             ...base,
             // The item whose editor is open keeps an outline, so it is clear which bar is being edited.
+            // In the accent colour, like every other selection on the page.
             stroke: (args) =>
                 isSelected(args)
-                    ? isDark
-                        ? '#FFFFFF'
-                        : '#1B1B24'
+                    ? SELECTED_STROKE[isDark ? 'dark' : 'light']
                     : isFocused(args)
                       ? FOCUSED_STROKE[isDark ? 'dark' : 'light']
                       : base.stroke(args),
-            strokeWidth: (args) => (isSelected(args) || isFocused(args) ? 2 : base.strokeWidth(args)),
+            strokeWidth: (args) => (isSelected(args) ? 3 : isFocused(args) ? 2 : base.strokeWidth(args)),
             clipPath: 'none',
         },
     };

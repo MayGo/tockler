@@ -85,7 +85,10 @@ const TopList = ({ title, noun, emptyText, taskName, groups, onSearch, onShowAll
                                         size="xs"
                                         h={6}
                                         minW={6}
-                                        color="fg"
+                                        // Quiet in a column of twenty; full ink on the row being pointed at and on focus.
+                                        color="fg.muted"
+                                        _hover={{ color: 'fg' }}
+                                        _focusVisible={{ color: 'fg' }}
                                         css={{ '& svg': { width: '1rem', height: '1rem' } }}
                                         aria-label={`Find these items in Search: ${group.app}`}
                                         onClick={() => onSearch(taskName, group.app)}

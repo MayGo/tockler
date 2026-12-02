@@ -219,7 +219,10 @@ export const SearchGroups = ({
                                                 h={7}
                                                 minW={7}
                                                 // A short window has 32px rows; the button shrinks with them.
-                                                color="fg"
+                                                // Quiet in a column of twenty; full ink on the row being pointed at and on focus.
+                                                color="fg.muted"
+                                                _hover={{ color: 'fg' }}
+                                                _focusVisible={{ color: 'fg' }}
                                                 css={{
                                                     '& svg': { width: '1rem', height: '1rem' },
                                                     [SHORT_WINDOW]: { height: '1.5rem', minWidth: '1.5rem' },

@@ -1,4 +1,4 @@
-import { Box, chakra, Flex, Text, VStack } from '@chakra-ui/react';
+import { Box, chakra, Flex, Text, VisuallyHidden, VStack } from '@chakra-ui/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import '../../types/electron-bridge';
@@ -146,7 +146,8 @@ export const SettingsForm = () => {
             >
                 {links}
             </Flex>
-            <Flex p={4} gap={8} alignItems="flex-start" maxW="66rem" mx="auto">
+            {/* From the left edge, like every other page: the content does not jump sideways between tabs. */}
+            <Flex p={4} gap={8} alignItems="flex-start" maxW="66rem">
                 <Box
                     as="nav"
                     aria-label="Settings sections"
@@ -165,11 +166,12 @@ export const SettingsForm = () => {
                     </Box>
                 </Box>
                 <VStack gap={8} alignItems="stretch" flex="1" minW={0} pb={12}>
-                    {/* The page's name, with what a visitor most needs to know about it under it. */}
+                    {/* Like the other pages, this one is named by its tab; the heading is there for screen readers.
+                        What a visitor most needs to know about the page comes first. */}
                     <Box px={1} mb={-3}>
-                        <Text as="h1" textStyle="lg" fontWeight="semibold">
-                            Settings
-                        </Text>
+                        <VisuallyHidden asChild>
+                            <h1>Settings</h1>
+                        </VisuallyHidden>
                         <Text color="fg.muted">Changes are saved as you make them.</Text>
                     </Box>
                     <AppForm />

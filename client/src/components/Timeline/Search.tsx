@@ -131,9 +131,12 @@ export const Search = memo(() => {
             </HStack>
             <HStack gap={1.5}>
                 {/* The arrow beside the date goes back a day; "Today" is the one day worth a button of its own.
-                    Pressed already says "showing today"; a tooltip there would only cover the chart. */}
-                <Tooltip content="Go to today" disabled={showsToday} positioning={{ placement: 'bottom' }}>
-                    <Button onClick={selectToday} variant={showsToday ? 'subtle' : 'outline'} aria-pressed={showsToday}>
+                    It is a command, not a state: with today on show there is nowhere for it to go, and it rests. */}
+                <Tooltip
+                    content={showsToday ? 'Already showing today' : 'Go to today'}
+                    positioning={{ placement: 'bottom' }}
+                >
+                    <Button onClick={selectToday} variant="outline" disabled={showsToday}>
                         Today
                     </Button>
                 </Tooltip>
@@ -164,14 +167,8 @@ export const Search = memo(() => {
                     display={{ base: 'none', lg: 'block' }}
                     role="status"
                 >
-                    {/* The default window has room for the short form beside the filter field. */}
-                    <Box as="span" display={{ base: 'none', xl: 'inline' }}>
-                        View paused at{' '}
-                    </Box>
-                    <Box as="span" display={{ base: 'inline', xl: 'none' }}>
-                        Paused at{' '}
-                    </Box>
-                    {(pausedAt ?? DateTime.now()).toFormat('HH:mm')}
+                    {/* One wording at every width. */}
+                    Paused at {(pausedAt ?? DateTime.now()).toFormat('HH:mm')}
                 </Text>
             )}
         </HStack>

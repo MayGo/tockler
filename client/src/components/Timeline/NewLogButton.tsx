@@ -47,13 +47,12 @@ export const useCreateNewTask = () => {
     return createNewItem;
 };
 
-/** `quiet` draws it as a secondary button, for a page whose own message carries the primary action. */
-export const NewLogButton = memo(({ quiet = false }: { quiet?: boolean }) => {
+export const NewLogButton = memo(() => {
     const createNewItem = useCreateNewTask();
 
     return (
         <Tooltip content="Log a task. It starts out covering the time since the last task in the visible range.">
-            <Button onClick={createNewItem} variant={quiet ? 'outline' : 'solid'}>
+            <Button onClick={createNewItem} variant="solid">
                 <AiOutlinePlus />
                 New task
             </Button>

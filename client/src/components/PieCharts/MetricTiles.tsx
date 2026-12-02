@@ -1,6 +1,6 @@
 import { memo } from 'react';
 
-import { Box, Flex, Text } from '@chakra-ui/react';
+import { Flex, Text } from '@chakra-ui/react';
 import { maxBy, minBy } from 'lodash';
 import { DateTime } from 'luxon';
 import { ITrackItem } from '../../@types/ITrackItem';
@@ -19,6 +19,16 @@ const EMPTY_ARRAY: ITrackItem[] = [];
  * The day's totals. Everything in this row is about the whole day; figures for the visible range are in the
  * cards and the table below, which say so.
  */
+// Off screen, still read out.
+const VISUALLY_HIDDEN = {
+    position: 'absolute',
+    width: '1px',
+    height: '1px',
+    overflow: 'hidden',
+    clipPath: 'inset(50%)',
+    whiteSpace: 'nowrap',
+} as const;
+
 export const MetricTiles = memo(() => {
     const timeItems = useStoreState((state) => state.timeItems);
     const timerange = useStoreState((state) => state.timerange);
@@ -40,29 +50,23 @@ export const MetricTiles = memo(() => {
 
     return (
         <Flex columnGap={5} rowGap={1} flexWrap="wrap" alignItems="baseline">
-            <Text fontWeight="medium" color="fg.muted" whiteSpace="nowrap" id="day-totals-label">
+            {/* A narrow window gives its line to the figures and their one set of names; the scope is then only
+                in the label for screen readers. */}
+            <Text
+                fontWeight="medium"
+                color="fg.muted"
+                whiteSpace="nowrap"
+                id="day-totals-label"
+                css={{ '@media (max-width: 61.99em)': VISUALLY_HIDDEN }}
+            >
                 {isOneDay ? 'Whole day' : 'Whole range'}:
             </Text>
             <Flex as="dl" display="contents" m={0} aria-labelledby="day-totals-label">
                 <Metric title="Online" value={clock(onlineTotal)} />
                 <Metric title="Tasks" value={clock(tasksTotal)} />
                 <Metric
-                    // The same name as in Summary. A narrow window keeps the day's figures on the title's line
-                    // with the shorter form of it.
-                    title={
-                        isOneDay ? (
-                            <>
-                                <Box as="span" display={{ base: 'none', lg: 'inline' }}>
-                                    First and last online
-                                </Box>
-                                <Box as="span" display={{ base: 'inline', lg: 'none' }}>
-                                    First–last
-                                </Box>
-                            </>
-                        ) : (
-                            'First and last online'
-                        )
-                    }
+                    // The same name as in Summary, at every width.
+                    title="First and last online"
                     value={
                         wakeItem && sleepItem
                             ? `${time(wakeItem.beginDate)}${isOneDay ? '–' : ' – '}${time(sleepItem.endDate)}`

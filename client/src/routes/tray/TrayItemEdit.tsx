@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { ITrackItem } from '../../@types/ITrackItem';
 import { Logger } from '../../logger';
 import { newTaskColor } from '../../theme/theme.utils';
-import { Text } from '@chakra-ui/react';
+import { Box, Text } from '@chakra-ui/react';
 import { Field, Input } from '@chakra-ui/react';
 import { Button } from '@chakra-ui/react';
 import { FaPlay } from 'react-icons/fa';
@@ -94,7 +94,13 @@ export const TrayItemEdit = ({ saveTimelineItem, knownTasks = [] }: TrayItemEdit
                     </Field.Label>
                     <Input value={trackItem.title} placeholder="Optional" onChange={changeAppTitle} />
                 </Field.Root>
-                <ColorPicker color={trackItem.color} onChange={changeColorHandler} compact label="Task colour" />
+                {/* Labelled like the two fields beside it. */}
+                <Box>
+                    <Text textStyle="xs" fontWeight="medium" mb={1} aria-hidden>
+                        Colour
+                    </Text>
+                    <ColorPicker color={trackItem.color} onChange={changeColorHandler} compact label="Task colour" />
+                </Box>
                 <Button type="submit">
                     <FaPlay size="0.75em" />
                     Start

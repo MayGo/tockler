@@ -163,8 +163,8 @@ const MIX_STRIP_HEIGHT = 5;
 // A task's name is cut short only while six letters of it and the ellipsis still fit: "Bi…" names nothing. A
 // shorter bar has its colour, its tooltip and the Tasks list.
 const TASK_NAME_SHOWN = 7;
-// An app block too short for its name shows the app's icon, down to a block the icon's tile just fits in.
-const ICON_MIN_WIDTH = 20;
+// An app block too short for its name shows the app's icon, where the icon's tile fits with air on both sides.
+const ICON_MIN_WIDTH = 26;
 const ICON_TILE = 18;
 const ICON_SIZE = 14;
 
