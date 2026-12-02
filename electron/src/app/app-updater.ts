@@ -1,5 +1,7 @@
 import { app } from 'electron';
 import { autoUpdater, UpdateCheckResult, UpdateInfo } from 'electron-updater';
+import { existsSync } from 'fs';
+import { join } from 'path';
 import { config } from '../utils/config';
 import { showNotification } from './notification';
 
@@ -28,6 +30,13 @@ function isAutoUpdatableBuild() {
 
     // Check if we are running a packaged app (not in development)
     if (!app.isPackaged) {
+        return false;
+    }
+
+    // electron-updater reads its feed config from this file. Local and unpacked builds
+    // do not have it, and every update check would fail with ENOENT.
+    if (!existsSync(join(process.resourcesPath, 'app-update.yml'))) {
+        logger.debug('No app-update.yml in resources, not auto-updatable.');
         return false;
     }
 
