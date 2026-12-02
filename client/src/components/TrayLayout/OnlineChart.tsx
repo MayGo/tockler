@@ -1,7 +1,7 @@
 import { Box, Button, ButtonGroup, HStack, Text, VisuallyHidden, VStack } from '@chakra-ui/react';
 import { useColorModeValue } from '../ui/color-mode';
 import { DateTime } from 'luxon';
-import { ReactNode, useContext, useEffect, useState } from 'react';
+import { ReactNode, useContext, useEffect, useId, useState } from 'react';
 import { VictoryContainer, VictoryPie, VictoryStyleInterface } from 'victory';
 import { ITrackItem } from '../../@types/ITrackItem';
 import { RootContext } from '../../RootContext';
@@ -91,55 +91,106 @@ const CornerFigure = ({
     </Box>
 );
 
+interface DialRing {
+    width: number;
+    innerWidth: number;
+    /** The colour of the empty ring, as ChartCircles draws it. */
+    trackColor: string;
+}
+
 /**
- * Where the 12-hour dial starts and ends. The ring overlaps itself there: the last hour ends in an edge and its
- * shadow falls clockwise, on the first hour under it.
+ * Where the 12-hour dial starts and ends. The ring overlaps itself there: its last hour ends in a round tip that
+ * lies on the first hour and casts a shadow on it. The tip touches the hour itself, so no time is hidden after it.
  */
 const DialSeam = ({
     angle,
+    startColor,
     width,
     innerWidth,
-    top,
-}: {
+    trackColor,
+}: DialRing & {
     /** Clockwise from the top, in degrees. */
     angle: number;
-    width: number;
-    innerWidth: number;
-    top: number;
+    /** What the ring shows at its first minute. It goes on under the tip. */
+    startColor: string;
 }) => {
-    const ring = `radial-gradient(circle, transparent ${innerWidth / 2}px, black ${innerWidth / 2}px)`;
+    const id = useId();
+    const shadowColor = useColorModeValue('rgba(25, 20, 60, 0.5)', 'rgba(0, 0, 0, 0.95)');
+    const outline = 'var(--chakra-colors-border-control)';
+    const centre = width / 2;
+    const ringWidth = (width - innerWidth) / 2;
+    // The outlines are 1px wide: the outer one is inside the ring's edge, the inner one is outside it.
+    const outerLine = width / 2 - 0.5;
+    const tipRadius = ringWidth / 2;
+    const tipOrbit = outerLine - tipRadius;
+    const tipAngle = -Math.asin(tipRadius / tipOrbit);
+    const at = (radius: number, radians: number) =>
+        `${centre + radius * Math.sin(radians)} ${centre - radius * Math.cos(radians)}`;
+    const arc = (radius: number, end: number) =>
+        `M ${at(radius, tipAngle)} A ${radius} ${radius} 0 0 1 ${at(radius, end)}`;
+    const ringMiddle = centre - ringWidth / 2;
+    const tip = {
+        cx: centre + tipOrbit * Math.sin(tipAngle),
+        cy: centre - tipOrbit * Math.cos(tipAngle),
+        r: tipRadius,
+    };
 
     return (
-        <Box
-            position="absolute"
-            top={`${top}px`}
-            left="50%"
-            ml={`${-width / 2}px`}
-            w={`${width}px`}
-            h={`${width}px`}
-            transform={`rotate(${angle}deg)`}
-            zIndex={10}
-            pointerEvents="none"
-            aria-hidden
-        >
-            <Box
-                position="absolute"
-                inset={0}
-                borderRadius="full"
-                color={{ base: 'blackAlpha.400', _dark: 'blackAlpha.700' }}
-                bgImage="conic-gradient(currentColor, transparent 20deg)"
-                css={{ maskImage: ring }}
+        <g transform={`rotate(${angle} ${centre} ${centre})`}>
+            <defs>
+                <filter id={`${id}-blur`} x="-100%" y="-100%" width="300%" height="300%">
+                    <feGaussianBlur stdDeviation={4.5} />
+                </filter>
+                <mask id={`${id}-under`} maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={width}>
+                    <path d={arc(ringMiddle, Math.PI / 3)} fill="none" stroke="white" strokeWidth={ringWidth} />
+                    <circle {...tip} fill="black" />
+                </mask>
+            </defs>
+            <g mask={`url(#${id}-under)`} fill="none">
+                <path d={arc(ringMiddle, 0)} stroke={trackColor} strokeWidth={ringWidth} />
+                <path d={arc(outerLine, 0)} stroke={outline} />
+                <path d={arc(ringMiddle, 0)} stroke={startColor} strokeWidth={ringWidth} strokeOpacity={0.9} />
+                <circle {...tip} fill={shadowColor} filter={`url(#${id}-blur)`} />
+            </g>
+            <path
+                d={`M ${at(outerLine, tipAngle)} A ${tipRadius} ${tipRadius} 0 0 1 ${at(outerLine - ringWidth, tipAngle)}`}
+                fill="none"
+                stroke={outline}
             />
-            {/* The edge belongs to the last hour, so it stands on that side of the seam. */}
-            <Box
-                position="absolute"
-                top={0}
-                right="50%"
-                w="1px"
-                h={`${(width - innerWidth) / 2}px`}
-                bg="border.control"
+        </g>
+    );
+};
+
+/** The current time, as a hand across the ring. The ring's outlines run on under it. */
+const NowHand = ({
+    angle,
+    color,
+    width,
+    innerWidth,
+    trackColor,
+}: DialRing & {
+    /** Clockwise from the top, in degrees. */
+    angle: number;
+    color: string;
+}) => {
+    const centre = width / 2;
+    const inner = centre - innerWidth / 2;
+
+    return (
+        <g transform={`rotate(${angle} ${centre} ${centre})`}>
+            <line x1={centre} x2={centre} y1={1} y2={inner - 0.5} stroke={trackColor} strokeWidth={7} />
+            {/* It reaches past the outer edge, so it reads as a hand and not as a period. The session arc is
+                just inside the inner edge, and the hand stops before it. */}
+            <line
+                x1={centre}
+                x2={centre}
+                y1={-4}
+                y2={inner - 1.5}
+                stroke={color}
+                strokeWidth={3}
+                strokeLinecap="round"
             />
-        </Box>
+        </g>
     );
 };
 
@@ -172,6 +223,7 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
     const { chartTheme } = useChartThemeState();
     const [mode, setMode] = useState(CLOCK_MODE.HOURS_12);
     const onlineSinceColor = useColorModeValue('var(--chakra-colors-brand-600)', 'var(--chakra-colors-brand-400)');
+    const trackColor = useColorModeValue('var(--chakra-colors-bg-subtle)', 'var(--chakra-colors-bg-muted)');
     const overtimeColor = 'var(--chakra-colors-red-500)';
 
     const { currentSession, lastSession, sessionLengthMs: MAX_TIMER, sessionIsOvertime } = useSessions(items);
@@ -224,17 +276,9 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
     // Nothing is left of a session that has run past its length: the arc is then the whole circle.
     const sessionLeft = Math.max(MAX_TIMER - currentSession, 0);
 
-    // Where "now" falls on the dial, as a tick across the ring. The dial runs clockwise from the top.
+    // Where "now" falls on the dial. The dial runs clockwise from the top.
     const nowFraction = (Date.now() - startDate.toMillis()) / (endDate.toMillis() - startDate.toMillis());
-    const nowAngle = nowFraction * 2 * Math.PI + (dialOffset * Math.PI) / 180;
-    const centre = width / 2;
-    const nowPoint = (radius: number) => ({
-        x: centre + radius * Math.sin(nowAngle),
-        y: centre - radius * Math.cos(nowAngle),
-    });
-    // The hand reaches past both edges of the ring, so it reads as a hand and not as a gap between periods.
-    const nowInner = nowPoint(innerWidth / 2 - 4);
-    const nowOuter = nowPoint(width / 2 + 3);
+    const ring = { width, innerWidth, trackColor };
 
     // The dial as text, for screen readers.
     const onlinePeriods = pieData
@@ -286,46 +330,28 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
                         y={(datum) => datum.diff}
                         data={pieData}
                     />
-                    {mode === CLOCK_MODE.HOURS_12 && (
-                        <DialSeam
-                            angle={dialOffset}
-                            width={width}
-                            innerWidth={innerWidth}
-                            top={QUARTER_LABEL_HEIGHT + STACK_GAP}
-                        />
-                    )}
-                    {nowFraction >= 0 && nowFraction <= 1 && (
-                        <Box
-                            position="absolute"
-                            top={0}
-                            mt={`${QUARTER_LABEL_HEIGHT + STACK_GAP}px`}
-                            left="50%"
-                            ml={`${-centre}px`}
-                            zIndex={11}
-                            pointerEvents="none"
-                        >
-                            <svg width={width} height={width} overflow="visible" aria-hidden>
-                                <line
-                                    x1={nowInner.x}
-                                    y1={nowInner.y}
-                                    x2={nowOuter.x}
-                                    y2={nowOuter.y}
-                                    stroke="var(--chakra-colors-bg)"
-                                    strokeWidth={7}
+                    <Box
+                        position="absolute"
+                        top={`${QUARTER_LABEL_HEIGHT + STACK_GAP}px`}
+                        left="50%"
+                        ml={`${-width / 2}px`}
+                        zIndex={10}
+                        pointerEvents="none"
+                    >
+                        <svg width={width} height={width} overflow="visible" aria-hidden>
+                            {mode === CLOCK_MODE.HOURS_12 && (
+                                <DialSeam
+                                    {...ring}
+                                    angle={dialOffset}
+                                    startColor={displayColor(pieData[0]?.color ?? 'transparent')}
                                 />
-                                {/* The same purple as the "now" line on the timeline. */}
-                                <line
-                                    x1={nowInner.x}
-                                    y1={nowInner.y}
-                                    x2={nowOuter.x}
-                                    y2={nowOuter.y}
-                                    stroke={onlineSinceColor}
-                                    strokeWidth={3}
-                                    strokeLinecap="round"
-                                />
-                            </svg>
-                        </Box>
-                    )}
+                            )}
+                            {nowFraction >= 0 && nowFraction <= 1 && (
+                                // The same purple as the "now" line on the timeline.
+                                <NowHand {...ring} angle={nowFraction * 360 + dialOffset} color={onlineSinceColor} />
+                            )}
+                        </svg>
+                    </Box>
                     <Box
                         position="absolute"
                         top={0}
