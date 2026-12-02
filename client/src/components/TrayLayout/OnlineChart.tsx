@@ -91,6 +91,9 @@ const CornerFigure = ({
     </Box>
 );
 
+// How far from the tip the edges of the ring's first hour are whole again.
+const EDGE_FADE = 14;
+
 interface DialRing {
     width: number;
     innerWidth: number;
@@ -101,6 +104,7 @@ interface DialRing {
 /**
  * Where the 12-hour dial starts and ends. The ring overlaps itself there: its last hour ends in a round tip that
  * lies on the first hour and casts a shadow on it. The tip touches the hour itself, so no time is hidden after it.
+ * The edges of the first hour fade out before the tip: beside it they were double lines, and the tip looked square.
  */
 const DialSeam = ({
     angle,
@@ -115,8 +119,9 @@ const DialSeam = ({
     startColor: string;
 }) => {
     const id = useId();
-    const shadowColor = useColorModeValue('rgba(25, 20, 60, 0.5)', 'rgba(0, 0, 0, 0.95)');
-    const outline = 'var(--chakra-colors-border-control)';
+    const contactShadow = useColorModeValue('rgba(20, 18, 40, 0.45)', 'rgba(0, 0, 0, 0.8)');
+    const castShadow = useColorModeValue('rgba(20, 18, 40, 0.4)', 'rgba(0, 0, 0, 0.9)');
+    const pageColor = 'var(--chakra-colors-bg)';
     const centre = width / 2;
     const ringWidth = (width - innerWidth) / 2;
     // The outlines are 1px wide: the outer one is inside the ring's edge, the inner one is outside it.
@@ -128,7 +133,6 @@ const DialSeam = ({
         `${centre + radius * Math.sin(radians)} ${centre - radius * Math.cos(radians)}`;
     const arc = (radius: number, end: number) =>
         `M ${at(radius, tipAngle)} A ${radius} ${radius} 0 0 1 ${at(radius, end)}`;
-    const ringMiddle = centre - ringWidth / 2;
     const tip = {
         cx: centre + tipOrbit * Math.sin(tipAngle),
         cy: centre - tipOrbit * Math.cos(tipAngle),
@@ -138,24 +142,40 @@ const DialSeam = ({
     return (
         <g transform={`rotate(${angle} ${centre} ${centre})`}>
             <defs>
-                <filter id={`${id}-blur`} x="-100%" y="-100%" width="300%" height="300%">
-                    <feGaussianBlur stdDeviation={4.5} />
+                <filter id={`${id}-contact`} x="-100%" y="-100%" width="300%" height="300%">
+                    <feGaussianBlur stdDeviation={1.5} />
                 </filter>
+                <filter id={`${id}-cast`} x="-150%" y="-150%" width="400%" height="400%">
+                    <feGaussianBlur stdDeviation={5} />
+                </filter>
+                <linearGradient
+                    id={`${id}-edge`}
+                    gradientUnits="userSpaceOnUse"
+                    x1={centre}
+                    x2={centre + EDGE_FADE}
+                    y1={0}
+                    y2={0}
+                >
+                    <stop offset={0} stopColor={pageColor} />
+                    <stop offset={1} stopColor={pageColor} stopOpacity={0} />
+                </linearGradient>
                 <mask id={`${id}-under`} maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={width}>
-                    <path d={arc(ringMiddle, Math.PI / 3)} fill="none" stroke="white" strokeWidth={ringWidth} />
+                    <path d={arc(tipOrbit, Math.PI / 3)} fill="none" stroke="white" strokeWidth={ringWidth + 1} />
                     <circle {...tip} fill="black" />
                 </mask>
             </defs>
             <g mask={`url(#${id}-under)`} fill="none">
-                <path d={arc(ringMiddle, 0)} stroke={trackColor} strokeWidth={ringWidth} />
-                <path d={arc(outerLine, 0)} stroke={outline} />
-                <path d={arc(ringMiddle, 0)} stroke={startColor} strokeWidth={ringWidth} strokeOpacity={0.9} />
-                <circle {...tip} fill={shadowColor} filter={`url(#${id}-blur)`} />
+                <path d={arc(tipOrbit, 0)} stroke={trackColor} strokeWidth={ringWidth - 1} />
+                <path d={arc(tipOrbit, 0)} stroke={startColor} strokeWidth={ringWidth - 1} strokeOpacity={0.9} />
+                <circle {...tip} cx={tip.cx + 3} fill={castShadow} filter={`url(#${id}-cast)`} />
+                <circle {...tip} cx={tip.cx + 1} fill={contactShadow} filter={`url(#${id}-contact)`} />
+                <path d={arc(outerLine, Math.PI / 3)} stroke={`url(#${id}-edge)`} />
+                <path d={arc(outerLine - ringWidth, Math.PI / 3)} stroke={`url(#${id}-edge)`} />
             </g>
             <path
                 d={`M ${at(outerLine, tipAngle)} A ${tipRadius} ${tipRadius} 0 0 1 ${at(outerLine - ringWidth, tipAngle)}`}
                 fill="none"
-                stroke={outline}
+                stroke="var(--chakra-colors-border-control)"
             />
         </g>
     );
@@ -369,6 +389,8 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
                                 height={innerWidth}
                                 standalone={false}
                                 innerRadius={innerWidth / 2 - 5}
+                                // Round ends, as the ring has. A full circle has none.
+                                cornerRadius={sessionIsOvertime ? 0 : 1.5}
                                 containerComponent={
                                     <VictoryContainer responsive={false} style={{ pointerEvents: 'none' }} />
                                 }
