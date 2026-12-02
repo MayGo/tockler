@@ -7,6 +7,7 @@ import { ITrackItem } from '../../@types/ITrackItem';
 import { RootContext } from '../../RootContext';
 import { useChartThemeState } from '../../routes/ChartThemeProvider';
 import { COLORS, displayColor } from '../../constants';
+import { shortTime } from '../../time.util';
 import { getOnlineTime } from '../PieCharts/MetricTiles.utils';
 import { ShortTimeInterval } from '../TrayList/ShortTimeInterval';
 import { ChartCircles } from './ChartCircles';
@@ -64,6 +65,30 @@ const SummaryFigure = ({ label, color, children }: { label: string; color: strin
             {children}
         </Text>
     </HStack>
+);
+
+/** A figure in a lower corner of the dial's area, under the curve of the ring. */
+const CornerFigure = ({
+    side,
+    label,
+    color,
+    children,
+}: {
+    side: 'left' | 'right';
+    label: string;
+    /** Set when the figure is drawn on the dial, in the colour it has there. */
+    color?: string;
+    children: ReactNode;
+}) => (
+    <Box position="absolute" bottom={0} {...{ [side]: 0 }} textAlign={side} textStyle="xs" whiteSpace="nowrap">
+        <HStack gap={1.5} color="fg.muted" justifyContent={side === 'right' ? 'flex-end' : undefined}>
+            {color && <Box w="8px" h="8px" borderRadius="2px" bg={color} flexShrink={0} aria-hidden />}
+            {label}
+        </HStack>
+        <Text fontVariantNumeric="tabular-nums" color="fg.muted">
+            {children}
+        </Text>
+    </Box>
 );
 
 /** The dial's two figures on one line, for when the dial is folded away. */
@@ -133,7 +158,6 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
         beginClamp: startDate,
         endClamp: endDate,
         items,
-        mode,
     });
 
     const style: VictoryStyleInterface = {
@@ -145,7 +169,8 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
         },
     };
 
-    const sessionLine = MAX_TIMER - currentSession;
+    // Nothing is left of a session that has run past its length: the arc is then the whole circle.
+    const sessionLeft = Math.max(MAX_TIMER - currentSession, 0);
 
     // Where "now" falls on the dial, as a tick across the ring. The dial runs clockwise from the top.
     const nowFraction = (Date.now() - startDate.toMillis()) / (endDate.toMillis() - startDate.toMillis());
@@ -192,10 +217,7 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
                     <ChartCircles
                         width={width}
                         innerWidth={innerWidth}
-                        onlineTimeMs={<ShortTimeInterval totalMs={onlineTimeMs} ticking={isOnlineNow(items)} />}
-                        lastSessionMs={lastSession}
-                        currentSession={<ShortTimeInterval totalMs={currentSession} />}
-                        sessionLengthMinutes={Math.round(MAX_TIMER / MINUTES)}
+                        onlineTime={<ShortTimeInterval totalMs={onlineTimeMs} ticking={isOnlineNow(items)} />}
                     />
                     <VictoryPie
                         theme={chartTheme}
@@ -298,13 +320,14 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
                                 style={style}
                                 y={(datum) => datum.diff}
                                 labels={() => null}
+                                // Clockwise from the top, so the arc fills up as the session goes on.
                                 data={[
-                                    { x: 1, diff: sessionLine, color: 'transparent' },
                                     {
-                                        x: 3,
+                                        x: 1,
                                         diff: currentSession,
                                         color: sessionIsOvertime ? overtimeColor : onlineSinceColor,
                                     },
+                                    { x: 2, diff: sessionLeft, color: 'transparent' },
                                 ]}
                             />
                         </svg>
@@ -324,6 +347,18 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
                         Now {DateTime.now().toFormat('HH:mm')}
                     </Text>
                 </HStack>
+            )}
+            <CornerFigure side="left" label="This session" color={sessionIsOvertime ? 'red.solid' : 'brand.solid'}>
+                <Text as="span" color={sessionIsOvertime ? 'fg.error' : 'brand.fg'} fontWeight="medium">
+                    <ShortTimeInterval totalMs={currentSession} />
+                </Text>
+                {/* Against the session length from Settings, as in the folded strip. */}
+                {MAX_TIMER > 0 && ` of ${Math.round(MAX_TIMER / MINUTES)}m`}
+            </CornerFigure>
+            {!!lastSession && (
+                <CornerFigure side="right" label="Last session">
+                    {shortTime(lastSession, { largest: 2, units: ['d', 'h', 'm', 's'] })}
+                </CornerFigure>
             )}
             <ButtonGroup
                 attached

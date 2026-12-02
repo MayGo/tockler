@@ -1,17 +1,19 @@
 import { Box, Flex, Text } from '@chakra-ui/react';
+import { ReactNode } from 'react';
 import { COLORS } from '../../constants';
-import { shortTime } from '../../time.util';
 
-export const ChartCircles = ({
-    width,
-    innerWidth,
-    onlineTimeMs,
-    lastSessionMs,
-    currentSession,
-    sessionLengthMinutes,
-}) => {
-    const mainTextColor = 'fg.muted';
+interface ChartCirclesProps {
+    width: number;
+    innerWidth: number;
+    /** The day's total, in the middle of the dial. */
+    onlineTime: ReactNode;
+}
 
+/**
+ * The dial's track and its middle. Only the day's total stands there: the session arc runs along the inner edge,
+ * and two lines are what fits inside it at any length of time.
+ */
+export const ChartCircles = ({ width, innerWidth, onlineTime }: ChartCirclesProps) => {
     return (
         <Flex
             position="absolute"
@@ -69,7 +71,7 @@ export const ChartCircles = ({
                 justifyContent="center"
                 flexDirection="column"
             >
-                <Flex alignItems="center" justifyContent="center" gap={1.5} textStyle="xs" color={mainTextColor}>
+                <Flex alignItems="center" justifyContent="center" gap={1.5} textStyle="xs" color="fg.muted">
                     <Box w="8px" h="8px" borderRadius="2px" bg={COLORS.green} aria-hidden />
                     Online today
                 </Flex>
@@ -81,24 +83,8 @@ export const ChartCircles = ({
                     color="fg"
                     fontVariantNumeric="tabular-nums"
                 >
-                    {onlineTimeMs}
+                    {onlineTime}
                 </Text>
-                <Flex alignItems="center" justifyContent="center" gap={1.5} textStyle="xs" color={mainTextColor} mt={1}>
-                    <Box w="8px" h="8px" borderRadius="2px" bg="brand.solid" aria-hidden />
-                    This session
-                </Flex>
-                {/* Against the session length from Settings, as in the folded strip. */}
-                <Text textStyle="xs" color={mainTextColor}>
-                    <Text as="span" color="brand.fg" fontWeight="medium">
-                        {currentSession}
-                    </Text>
-                    {sessionLengthMinutes > 0 ? ` of ${sessionLengthMinutes}m` : ''}
-                </Text>
-                {lastSessionMs ? (
-                    <Text textStyle="xs" color={mainTextColor}>
-                        Last {shortTime(lastSessionMs, { largest: 2, units: ['d', 'h', 'm', 's'] })}
-                    </Text>
-                ) : null}
             </Flex>
         </Flex>
     );

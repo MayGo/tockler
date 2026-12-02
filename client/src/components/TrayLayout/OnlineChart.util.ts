@@ -1,7 +1,6 @@
 import { first, orderBy } from 'lodash';
 import { DateTime } from 'luxon';
 import { ITrackItem } from '../../@types/ITrackItem';
-import { MAIN_THEME_COLOR } from '../../theme/theme.utils';
 
 const clampItem =
     ({ beginClamp, endClamp }: { beginClamp: DateTime; endClamp: DateTime }) =>
@@ -78,12 +77,10 @@ export const getOnlineTimesForChart = ({
     beginClamp,
     endClamp,
     items,
-    mode,
 }: {
     beginClamp: DateTime;
     endClamp: DateTime;
     items: ITrackItem[];
-    mode?: CLOCK_MODE;
 }) => {
     const pieData: IOnlineChartItem[] = [];
     const arr: { beginDate: number; endDate: number; diff: number; color?: string }[] = [];
@@ -141,17 +138,6 @@ export const getOnlineTimesForChart = ({
         }
 
         if (!next) {
-            if (mode) {
-                const currentTimeItem: IOnlineChartItem = {
-                    beginDate: DateTime.now().toMillis(),
-                    endDate: DateTime.now().toMillis(),
-                    color: MAIN_THEME_COLOR,
-                    diff: mode === CLOCK_MODE.HOURS_12 ? 4 : 8,
-                    x: nr++,
-                };
-                pieData.push(currentTimeItem);
-            }
-
             const itemEnd = DateTime.fromMillis(item.endDate);
             const diff = endClamp.diff(itemEnd).as('minutes');
 

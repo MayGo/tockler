@@ -32,6 +32,18 @@ const endDate20_00_10 = DateTime.fromISO('2021-06-20T00:10:00').toMillis();
 const realDate = DateTime.fromISO('2021-06-19T10:10:00');
 
 describe('OnlineChart getOnlineTimesForChart', () => {
+    it('adds up to the length of the dial, so every period stands at its own time', () => {
+        const actual = getOnlineTimesForChart({
+            ...getClampHours({ realDate, startHour: 0, endHour: 24 }),
+            items: [
+                { id: 1, app: ONLINE, beginDate: beginDate19_10_00, endDate: endDate19_10_10 },
+                { id: 2, app: ONLINE, beginDate: beginDate19_11_50, endDate: endDate_19_12_10 },
+            ],
+        });
+
+        expect(actual.reduce((total, part) => total + part.diff, 0)).toBe(24 * 60);
+    });
+
     it('uses only ONLINE items', () => {
         const onlineItem = {
             id: 1,
