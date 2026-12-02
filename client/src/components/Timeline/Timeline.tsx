@@ -274,26 +274,19 @@ export const DayOverview = () => {
     const isLoading = useStoreState((state) => state.isLoading);
     const timerange = useStoreState((state) => state.timerange);
     const visibleTimerange = useStoreState((state) => state.visibleTimerange);
-    // With everything in view the chart below shows the same bars at the same scale: the overview folds to a track.
-    // A window of the smallest height people use gets the track as well, and its rows to the table.
+    // A window of the smallest height people use gets the overview as a track, and its rows to the table.
     const isShortestWindow = useMediaQuery(SHORTEST_WINDOW_QUERY);
-    const coversAll = coversWholeRange(timerange, visibleTimerange);
-    const showsAll = coversAll || isShortestWindow;
-    // The chart under a range that covers everything has the same hours on its own axis. The track of a short
-    // window stands for the whole day above a chart of part of it, so it keeps its hours.
-    const isLabelled = !coversAll;
+    // With everything in view the chart below shows the same bars at the same scale, hour for hour: the overview
+    // would only repeat it. The range controls above it stay where they are, so nothing moves under the pointer.
+    if (coversWholeRange(timerange, visibleTimerange)) {
+        return null;
+    }
     return (
-        <ChartWell
-            py="6px"
-            overflow="hidden"
-            transition="height 150ms ease"
-            _motionReduce={{ transition: 'none' }}
-            style={{ height: !showsAll ? '62px' : isLabelled ? '50px' : '30px' }}
-        >
+        <ChartWell py="6px" mt={2} overflow="hidden" style={{ height: isShortestWindow ? '50px' : '62px' }}>
             <Text
                 position="absolute"
                 left={3}
-                top={showsAll ? '15px' : '18px'}
+                top={isShortestWindow ? '15px' : '18px'}
                 transform="translateY(-50%)"
                 textStyle="xs"
                 fontWeight="medium"
@@ -302,7 +295,7 @@ export const DayOverview = () => {
                 {timerange[0].hasSame(timerange[1], 'day') ? 'Day' : 'Days'}
             </Text>
             {isLoading && <Loader />}
-            <SmallTimelineChart slim={showsAll} labelled={isLabelled} />
+            <SmallTimelineChart slim={isShortestWindow} />
         </ChartWell>
     );
 };

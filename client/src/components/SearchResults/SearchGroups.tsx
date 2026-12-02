@@ -98,7 +98,10 @@ export const SearchGroups = ({
                 <Table.Root size="md" minW={byTitle ? '46rem' : '34rem'}>
                     <Table.Header>
                         <Table.Row>
-                            <Table.ColumnHeader w={byTitle ? '14rem' : undefined}>{names.name}</Table.ColumnHeader>
+                            {/* Capped, so a name is never a long way from its numbers; the share bar takes the room. */}
+                            <Table.ColumnHeader w={byTitle ? '14rem' : { base: undefined, xl: '22rem' }}>
+                                {names.name}
+                            </Table.ColumnHeader>
                             {byTitle && <Table.ColumnHeader>{names.title}</Table.ColumnHeader>}
                             <Table.ColumnHeader w="5.5rem" textAlign="right">
                                 Items
@@ -110,7 +113,13 @@ export const SearchGroups = ({
                             <Table.ColumnHeader w="7rem" textAlign="right" aria-sort="descending">
                                 Total time <TriangleDownIcon boxSize={2.5} aria-hidden />
                             </Table.ColumnHeader>
-                            <Table.ColumnHeader w={{ base: '5rem', lg: '10rem', xl: '14rem' }}>
+                            <Table.ColumnHeader
+                                w={
+                                    byTitle
+                                        ? { base: '5rem', lg: '10rem', xl: '14rem' }
+                                        : { base: '5rem', lg: '10rem', xl: 'auto' }
+                                }
+                            >
                                 Share
                             </Table.ColumnHeader>
                             {/* Not "Items" again: that heads the count. */}

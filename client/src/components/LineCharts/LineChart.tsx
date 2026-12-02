@@ -37,9 +37,9 @@ const hourOfDay = (d: number | Date) => {
 
 const getXAxisDay = (d) => convertDate(d.beginDate).startOf('day').valueOf();
 
-const ONLINE_EDGE = '#2F6A17';
-const onlineStyle = { data: { fill: COLORS.green, stroke: ONLINE_EDGE, strokeWidth: 1 } };
-const tasksStyle = { data: { fill: COLORS.tasks, stroke: COLORS.tasksEdge, strokeWidth: 1 } };
+// Flat fills, like every other bar in the app.
+const onlineStyle = { data: { fill: COLORS.green, strokeWidth: 0 } };
+const tasksStyle = { data: { fill: COLORS.tasks, strokeWidth: 0 } };
 
 // The bar under the pointer darkens, so it is clear which day the line above the chart is about.
 const HOVERED_BAR = { [`& .${HOVERABLE_BAR_CLASS}:hover`]: { filter: 'brightness(0.7)' } };
@@ -78,7 +78,7 @@ const DayBand = ({ scale, at, bandWidth, plotHeight }: DayBandProps) => {
 const SeriesKey = () => (
     <Flex as="ul" listStyleType="none" gap={4} textStyle="xs" color="fg.muted" aria-label="Key">
         <Flex as="li" alignItems="center" gap={1.5}>
-            <Box w="10px" h="10px" borderRadius="2px" bg={COLORS.green} boxShadow={`inset 0 0 0 1px ${ONLINE_EDGE}`} />
+            <Box w="10px" h="10px" borderRadius="2px" bg={COLORS.green} />
             Online
         </Flex>
         <Flex as="li" alignItems="center" gap={1.5}>
@@ -206,13 +206,7 @@ const YearChart = () => {
                             y={(d) => d.online / HOUR_MS}
                             barWidth={barWidth / 2}
                             cornerRadius={{ top: 2 }}
-                            // A month without data draws nothing, not the outline of an empty bar.
-                            style={{
-                                data: {
-                                    ...onlineStyle.data,
-                                    strokeWidth: ({ datum }) => (datum.online > 0 ? 1 : 0),
-                                },
-                            }}
+                            style={onlineStyle}
                             dataComponent={
                                 <BarWithTooltip onHoverChange={onHoverChange} getTooltipLabel={monthTooltip} />
                             }
@@ -223,12 +217,7 @@ const YearChart = () => {
                             y={(d) => d.tasks / HOUR_MS}
                             barWidth={barWidth / 2}
                             cornerRadius={{ top: 2 }}
-                            style={{
-                                data: {
-                                    ...tasksStyle.data,
-                                    strokeWidth: ({ datum }) => (datum.tasks > 0 ? 1 : 0),
-                                },
-                            }}
+                            style={tasksStyle}
                             dataComponent={
                                 <BarWithTooltip onHoverChange={onHoverChange} getTooltipLabel={monthTooltip} />
                             }
@@ -355,7 +344,8 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
         { length: Math.floor((spanEnd - spanStart) / spanStep) + 1 },
         (_, index) => spanStart + index * spanStep,
     );
-    const spanDomain: ForAxes<DomainTuple> = { x: xDomain, y: [spanStart, spanEnd] };
+    // Morning at the top, as a day reads in a calendar.
+    const spanDomain: ForAxes<DomainTuple> = { x: xDomain, y: [spanEnd, spanStart] };
 
     return (
         <Box ref={ref} display="grid" gap={5} css={HOVERED_BAR}>
@@ -428,14 +418,7 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
                     ) : (
                         // The line has a key at rest, like the chart above, so it never stands empty.
                         <Flex alignItems="center" gap={1.5} textStyle="xs" color="fg.muted">
-                            <Box
-                                w="10px"
-                                h="10px"
-                                borderRadius="2px"
-                                bg={COLORS.green}
-                                boxShadow={`inset 0 0 0 1px ${ONLINE_EDGE}`}
-                                aria-hidden
-                            />
+                            <Box w="10px" h="10px" borderRadius="2px" bg={COLORS.green} aria-hidden />
                             First to last time online
                         </Flex>
                     )
@@ -474,14 +457,7 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
                         y0={(d) => hourOfDay(d.beginDate)}
                         y={(d) => Math.max(hourOfDay(d.endDate), hourOfDay(d.beginDate) + 0.15)}
                         // The same Online green as in the chart above: one colour for one thing.
-                        style={{
-                            data: {
-                                fill: COLORS.green,
-                                fillOpacity: 1,
-                                stroke: chartTheme.isDark ? '#8FCB6B' : ONLINE_EDGE,
-                                strokeWidth: 1,
-                            },
-                        }}
+                        style={onlineStyle}
                     />
                 </VictoryChart>
             </Panel>

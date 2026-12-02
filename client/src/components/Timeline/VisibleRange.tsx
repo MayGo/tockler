@@ -335,7 +335,7 @@ export const VisibleRange = memo(() => {
                 css={{ [WIDE_ENOUGH_FOR_BUTTONS]: { display: 'inline-flex' }, ...JOINED }}
             >
                 {mainPresets.map(({ id, label, hint, onClick }) => (
-                    <Tooltip key={id} content={hint}>
+                    <Tooltip key={id} content={hint} positioning={{ placement: 'top' }}>
                         <Button
                             onClick={onClick}
                             variant={activePreset === id ? 'subtle' : 'outline'}

@@ -67,6 +67,8 @@ export const calendarDayStyle: SystemStyleObject = {
     },
     // Days that have not happened yet.
     '&[data-future]': { background: 'bg.canvas', color: 'fg.subtle', cursor: 'default' },
+    // A past month with nothing recorded: the same quiet surface, still openable.
+    '&[data-empty]': { background: 'bg.canvas', color: 'fg.muted' },
     '&[data-future] .open-hint': { display: 'none' },
 };
 

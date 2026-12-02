@@ -140,9 +140,10 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
                     <Text color="fg.muted">Nothing in the visible range.</Text>
                 ) : (
                     <>
-                        {/* The bar gives up its width before the name beside it is cut: with a shrink factor this
-                            much larger than the name's, the name loses under a pixel while the bar has width left. */}
-                        <Box flex="1 1000 8rem" minW={{ base: '2.5rem', lg: '6rem' }}>
+                        {/* The bar gives up its width before the name beside it is cut. The shrink factor is large
+                            enough that the name's share of the squeeze rounds to nothing: a thirtieth of a pixel
+                            was enough to put an ellipsis on a name that had room. */}
+                        <Box flex="1 1000000 8rem" minW={{ base: '2.5rem', lg: '6rem' }}>
                             {usageBar}
                         </Box>
                         <Flex as="ul" listStyleType="none" columnGap={3} flexShrink={1} minW={0}>

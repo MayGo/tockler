@@ -68,22 +68,17 @@ const EMPTY_ARRAY: ITrackItem[] = [];
 /** Selections shorter than this are slips of the pointer, not a range someone meant to pick. */
 const MIN_SELECTION_MS = 60 * 1000;
 
-// With the whole day in view the chart under the overview shows the same bars at the same scale. The overview
-// then folds to a track: the brush stays, to drag a range out of, and the lanes and hour labels go.
+// The track a window of the smallest height gets in place of the full strip.
 const SLIM_HEIGHT = 18;
 const FULL_HEIGHT = 50;
-const SLIM_PADDING = { ...CHART_PADDING, bottom: 0 };
 
 interface SmallTimelineChartProps {
-    /** The track form: the status lane and the brush alone. */
+    /** The track form: the status lane and the brush over the hour labels, without the task lane. */
     slim?: boolean;
-    /** Hour labels under the track. The full form always has them. */
-    labelled?: boolean;
 }
 
-export const SmallTimelineChart = memo(({ slim = false, labelled = !slim }: SmallTimelineChartProps) => {
-    const trackPadding = labelled ? CHART_PADDING : SLIM_PADDING;
-    const trackHeight = SLIM_HEIGHT + Number(trackPadding.bottom ?? 0);
+export const SmallTimelineChart = memo(({ slim = false }: SmallTimelineChartProps) => {
+    const trackHeight = SLIM_HEIGHT + Number(CHART_PADDING.bottom ?? 0);
     const { chartTheme } = useChartThemeState();
 
     const [ref, { width }] = useMeasure();
@@ -230,7 +225,7 @@ export const SmallTimelineChart = memo(({ slim = false, labelled = !slim }: Smal
                 height={slim ? trackHeight : FULL_HEIGHT}
                 width={width ?? 0}
                 domainPadding={slim ? SLIM_DOMAIN_PADDING : domainPaddingBrush}
-                padding={slim ? trackPadding : CHART_PADDING}
+                padding={CHART_PADDING}
                 horizontal
                 scale={CHART_SCALE}
                 domain={domain}
@@ -261,12 +256,10 @@ export const SmallTimelineChart = memo(({ slim = false, labelled = !slim }: Smal
                     tickCount={axisTickCount(width, axisLabelWidth(timerange))}
                     // The overview always covers the loaded days, whatever the zoom of the chart above.
                     tickFormat={(timestamp: number) =>
-                        !labelled
-                            ? ''
-                            : // Midnight at the end of a single day is that day's 24:00, not the next day's 00:00.
-                              isSingleDay && timestamp >= timerange[1].toMillis() - 60_000
-                              ? '24:00'
-                              : getDynamicTimeFormat(timestamp, timerange)
+                        // Midnight at the end of a single day is that day's 24:00, not the next day's 00:00.
+                        isSingleDay && timestamp >= timerange[1].toMillis() - 60_000
+                            ? '24:00'
+                            : getDynamicTimeFormat(timestamp, timerange)
                     }
                 />
 

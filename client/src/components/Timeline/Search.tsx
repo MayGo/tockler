@@ -167,9 +167,20 @@ export const Search = memo(() => {
                     display={{ base: 'none', lg: 'block' }}
                     role="status"
                 >
-                    {/* One wording at every width. */}
-                    Paused at {(pausedAt ?? DateTime.now()).toFormat('HH:mm')}
+                    {/* One wording at every width. "View", because recording goes on. */}
+                    View paused at {(pausedAt ?? DateTime.now()).toFormat('HH:mm')}
                 </Text>
+            )}
+            {/* The view also pauses by itself; this is the way back, next to the note that says so. */}
+            {showLiveViewButton && !liveView && (
+                <Button
+                    variant="ghost"
+                    size="xs"
+                    display={{ base: 'none', lg: 'inline-flex' }}
+                    onClick={toggleLiveView}
+                >
+                    Resume
+                </Button>
             )}
         </HStack>
     );

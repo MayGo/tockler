@@ -15,6 +15,8 @@ import { YearSelect } from './YearSelect';
 
 export interface ICalendarProps {
     dateCellRender: (date: DateTime) => React.ReactNode;
+    /** Year view: true for a past month with nothing recorded. */
+    isEmptyMonth?: (date: DateTime) => boolean;
     onDateClicked: (date: DateTime) => void;
     setSelectedDate: (date: DateTime) => void;
     selectedDate: DateTime;
@@ -30,6 +32,7 @@ export interface ICalendarProps {
 }
 
 export const Calendar = ({
+    isEmptyMonth,
     selectedDate,
     dateCellRender,
     onDateClicked,
@@ -163,7 +166,12 @@ export const Calendar = ({
                     />
                 )}
                 {!isMonthView && (
-                    <CalendarYear year={year} dateCellRender={dateCellRender} onDateClicked={onDateClicked} />
+                    <CalendarYear
+                        year={year}
+                        dateCellRender={dateCellRender}
+                        onDateClicked={onDateClicked}
+                        isEmptyMonth={isEmptyMonth}
+                    />
                 )}
             </Box>
         </DatepickerProvider>

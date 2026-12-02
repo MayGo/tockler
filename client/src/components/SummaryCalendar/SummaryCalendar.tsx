@@ -247,6 +247,10 @@ export const SummaryCalendar = () => {
             <Calendar
                 selectedDate={selectedDate}
                 dateCellRender={dateCellRender}
+                // A month of the past with no online time and no tasks.
+                isEmptyMonth={(value) =>
+                    value <= DateTime.now() && !onlineSummary[keyFor(value)] && !logSummary[keyFor(value)]
+                }
                 onDateClicked={onDateClicked}
                 setSelectedDate={setSelectedDate}
                 selectedMode={selectedMode}

@@ -16,6 +16,8 @@ interface DayProps {
     isToday?: boolean;
     /** After today: nothing can have been recorded yet. */
     isFuture?: boolean;
+    /** A past month with nothing recorded. */
+    isEmpty?: boolean;
     onDateClicked: (date: DateTime) => void;
 }
 
@@ -36,6 +38,7 @@ export function MonthBox({
     srSuffix,
     isToday = false,
     isFuture = false,
+    isEmpty = false,
 }: DayProps) {
     const {
         focusedDate,
@@ -83,10 +86,11 @@ export function MonthBox({
             onMouseEnter={onMouseEnter}
             tabIndex={tabIndex}
             title="Open this month in the timeline"
-            minHeight="4.75rem"
+            minHeight="5.375rem"
             disabled={disabledDate}
             aria-current={isToday ? 'date' : undefined}
             data-future={isFuture || undefined}
+            data-empty={isEmpty || undefined}
             boxShadow={isToday ? 'inset 0 0 0 2px var(--chakra-colors-brand-solid)' : undefined}
         >
             <Box px={{ base: 2, lg: 3 }} pt={2}>

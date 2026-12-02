@@ -141,9 +141,7 @@ export function TimelinePage() {
                             <VisibleRange />
                             <StatusKey />
                         </Flex>
-                        <Box mt={2}>
-                            <DayOverview />
-                        </Box>
+                        <DayOverview />
                     </>
                 )}
                 <Box mt={2}>

@@ -8,9 +8,11 @@ export interface YearProps {
     year: number;
     dateCellRender: (date: DateTime) => React.ReactNode;
     onDateClicked: (date: DateTime) => void;
+    /** True for a past month with nothing recorded: drawn quietly, so the months with data stand out. */
+    isEmptyMonth?: (date: DateTime) => boolean;
 }
 
-export const CalendarYear = ({ year, dateCellRender, onDateClicked }: YearProps) => {
+export const CalendarYear = ({ year, dateCellRender, onDateClicked, isEmptyMonth }: YearProps) => {
     const { monthLabelFormat } = useDatepickerContext();
 
     const months = Array.from({ length: 12 }, (_, i) => {
@@ -30,6 +32,7 @@ export const CalendarYear = ({ year, dateCellRender, onDateClicked }: YearProps)
                             srSuffix={`${year}. Open in timeline.`}
                             isToday={month.hasSame(DateTime.now(), 'month')}
                             isFuture={month > DateTime.now()}
+                            isEmpty={isEmptyMonth?.(month) ?? false}
                             onDateClicked={onDateClicked}
                         >
                             {dateCellRender(month)}

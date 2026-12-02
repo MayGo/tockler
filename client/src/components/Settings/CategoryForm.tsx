@@ -98,8 +98,7 @@ export const CategoryForm = () => {
                     <Table.Root size="sm">
                         <Table.Header>
                             <Table.Row>
-                                <Table.ColumnHeader ps={4}>Name</Table.ColumnHeader>
-                                <Table.ColumnHeader w="7rem">Colour</Table.ColumnHeader>
+                                <Table.ColumnHeader ps={4}>Category</Table.ColumnHeader>
                                 <Table.ColumnHeader w="11rem" textAlign="right" pe={4}>
                                     <VisuallyHidden>Actions</VisuallyHidden>
                                 </Table.ColumnHeader>
@@ -110,43 +109,47 @@ export const CategoryForm = () => {
                                 const isEditing = editingCategory?.id === cat.id;
                                 return (
                                     <Table.Row key={cat.id}>
+                                        {/* The colour sits before the name it belongs to, as in every app list. */}
                                         <Table.Cell ps={4}>
                                             {isEditing ? (
-                                                <Input
-                                                    aria-label="Category name"
-                                                    value={editingCategory.name}
-                                                    autoFocus
-                                                    onChange={(e) =>
-                                                        setEditingCategory({ ...editingCategory, name: e.target.value })
-                                                    }
-                                                    onKeyDown={(e) => {
-                                                        if (e.key === 'Enter') void handleUpdate();
-                                                        if (e.key === 'Escape') setEditingCategory(null);
-                                                    }}
-                                                />
+                                                <HStack gap={2}>
+                                                    <ColorPicker
+                                                        compact
+                                                        label="Category colour"
+                                                        color={editingCategory.color || '#ffffff'}
+                                                        onChange={(color: string) =>
+                                                            setEditingCategory({ ...editingCategory, color })
+                                                        }
+                                                    />
+                                                    <Input
+                                                        aria-label="Category name"
+                                                        value={editingCategory.name}
+                                                        autoFocus
+                                                        onChange={(e) =>
+                                                            setEditingCategory({
+                                                                ...editingCategory,
+                                                                name: e.target.value,
+                                                            })
+                                                        }
+                                                        onKeyDown={(e) => {
+                                                            if (e.key === 'Enter') void handleUpdate();
+                                                            if (e.key === 'Escape') setEditingCategory(null);
+                                                        }}
+                                                    />
+                                                </HStack>
                                             ) : (
-                                                cat.name
-                                            )}
-                                        </Table.Cell>
-                                        <Table.Cell>
-                                            {isEditing ? (
-                                                <ColorPicker
-                                                    color={editingCategory.color || '#ffffff'}
-                                                    onChange={(color: string) =>
-                                                        setEditingCategory({ ...editingCategory, color })
-                                                    }
-                                                />
-                                            ) : (
-                                                <Box
-                                                    w="16px"
-                                                    h="16px"
-                                                    borderRadius="sm"
-                                                    borderWidth="1px"
-                                                    borderColor="border.emphasized"
-                                                    bg={cat.color || 'transparent'}
-                                                    role="img"
-                                                    aria-label={cat.color || 'No colour'}
-                                                />
+                                                <HStack gap={2}>
+                                                    <Box
+                                                        w="10px"
+                                                        h="10px"
+                                                        borderRadius="2px"
+                                                        flexShrink={0}
+                                                        bg={cat.color || 'border.emphasized'}
+                                                        role="img"
+                                                        aria-label={cat.color ? `Colour ${cat.color}` : 'No colour'}
+                                                    />
+                                                    <Text>{cat.name}</Text>
+                                                </HStack>
                                             )}
                                         </Table.Cell>
                                         <Table.Cell pe={4}>
@@ -163,15 +166,18 @@ export const CategoryForm = () => {
                                                     </>
                                                 ) : (
                                                     <>
+                                                        {/* Quiet in a list: the red is kept for the confirmation. */}
                                                         <Button
-                                                            variant="outline"
+                                                            variant="ghost"
                                                             aria-label={`Edit ${cat.name}`}
                                                             onClick={() => setEditingCategory(cat)}
                                                         >
                                                             Edit
                                                         </Button>
                                                         <ConfirmDeleteButton
-                                                            variant="outline"
+                                                            variant="ghost"
+                                                            color="fg"
+                                                            _hover={{ color: 'red.fg', bg: 'red.subtle' }}
                                                             aria-label={`Delete ${cat.name}`}
                                                             title={`Delete “${cat.name}”?`}
                                                             description="Apps in this category go back to having no category. Recorded time is not affected."
