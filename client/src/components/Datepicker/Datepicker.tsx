@@ -1,6 +1,6 @@
 import { Box, Flex, HStack, Stack, useBreakpointValue } from '@chakra-ui/react';
 import { END_DATE, MonthType, START_DATE, useDatepicker, UseDatepickerProps } from '@datepicker-react/hooks';
-import { forwardRef, ReactNode, Ref, useEffect, useImperativeHandle, useRef } from 'react';
+import { forwardRef, KeyboardEvent, ReactNode, Ref, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { ActionButton, CloseButton, Month, ResetDatesButton, SelectedDate } from './components';
 import { DatepickerFormatProps, DatepickerProvider } from './context/DatepickerContext';
 import { StylesProvider, StylesProviderProps, useStyleProps } from './context/StylesContext';
@@ -12,6 +12,7 @@ import {
     monthYearLabelFormatFn,
     weekdayLabelFormatFn,
 } from './utils/formatters';
+import { dayKey, moveDay, pageToShow } from './utils/gridKeys';
 import { ArrowForwardIcon } from '../ui/icons';
 import { COLORS } from '../../constants';
 
@@ -26,7 +27,11 @@ const MONTH_BUTTON = {
 
 export interface DatepickerElement {
     onDateSelect?: (date: Date) => void;
+    /** Puts the keyboard focus on the selected day, or on the day Tab would reach first. */
+    focusGrid?: () => void;
 }
+
+const sameDay = (first: Date, second: Date) => dayKey(first) === dayKey(second);
 
 export interface DatepickerProps
     extends Partial<StylesProviderProps>, Partial<DatepickerFormatProps>, Partial<UseDatepickerProps> {
@@ -40,6 +45,8 @@ export interface DatepickerProps
     vertical?: boolean;
     /** Shown above the months in place of the selected dates. */
     header?: ReactNode;
+    /** The id of a heading in `header` that names the calendar. Without it the name comes from the phrases. */
+    labelledBy?: string;
     /** Shown under the months, before the reset button. */
     footer?: ReactNode;
 }
@@ -73,6 +80,7 @@ export const Datepicker = forwardRef((props: DatepickerProps, ref: Ref<Datepicke
         unavailableDates = [],
         weekdayLabelFormat,
         header,
+        labelledBy,
         footer,
     } = props;
 
@@ -93,11 +101,71 @@ export const Datepicker = forwardRef((props: DatepickerProps, ref: Ref<Datepicke
         unavailableDates,
     });
 
+    const monthGridRef = useRef<HTMLDivElement>(null);
+
     useImperativeHandle(ref, () => ({
         onDateSelect: (date: Date) => {
             dp.onDateSelect(date);
         },
+        focusGrid: () => {
+            const months = monthGridRef.current;
+            const day =
+                months?.querySelector<HTMLElement>('[aria-selected="true"] [data-day]:not(:disabled)') ??
+                months?.querySelector<HTMLElement>('[data-day][tabindex="0"]');
+            day?.focus();
+        },
     }));
+
+    // Each month is a grid with one tab stop. The arrow keys move the focus from day to day, here and not in
+    // the date library: the library turns the calendar on every move into the second month.
+    const [activeDay, setActiveDay] = useState<Date | null>(null);
+    // The calendar is on screen for a moment at a time, so the day it opened on is today throughout.
+    const [today] = useState(() => new Date());
+    // The day to focus once it is drawn. It may be in a month the calendar has yet to turn to.
+    const pendingFocusRef = useRef<string | null>(null);
+
+    function handleDayFocus(date: Date) {
+        setActiveDay((current) => (current && sameDay(current, date) ? current : date));
+    }
+
+    function handleDayKeyDown(event: KeyboardEvent<HTMLButtonElement>, from: Date) {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+            return;
+        }
+        const target = moveDay({
+            from,
+            key: event.key,
+            firstDayOfWeek: dp.firstDayOfWeek,
+            isDisabled: dp.isDateBlocked,
+        });
+        if (!target) {
+            return;
+        }
+        // The key is spent here. The page does not scroll, and the date library's own listener for arrow keys
+        // on the window does not run: it would set the months back and undo the turn below.
+        event.preventDefault();
+        event.stopPropagation();
+        if (sameDay(target, from)) {
+            return;
+        }
+        const page = pageToShow(target, dp.activeMonths);
+        if (page === 'next') {
+            dp.goToNextMonthsByOneMonth();
+        } else if (page === 'previous') {
+            dp.goToPreviousMonthsByOneMonth();
+        }
+        pendingFocusRef.current = dayKey(target);
+        setActiveDay(target);
+    }
+
+    useEffect(() => {
+        const key = pendingFocusRef.current;
+        if (!key) {
+            return;
+        }
+        pendingFocusRef.current = null;
+        monthGridRef.current?.querySelector<HTMLElement>(`[data-day="${key}"]`)?.focus();
+    });
 
     // With two months on show and the selected day in the latest month that can be picked, the second month
     // would hold nothing but days that cannot be chosen. The calendar then opens one month back.
@@ -113,8 +181,6 @@ export const Datepicker = forwardRef((props: DatepickerProps, ref: Ref<Datepicke
             goToPreviousMonthsByOneMonth();
         }
     }, [activeMonths, goToPreviousMonthsByOneMonth, maxBookingDate]);
-
-    const monthGridRef = useRef<HTMLDivElement>(null);
 
     function scrollTopToMonthGrid() {
         if (monthGridRef && monthGridRef.current && vertical) {
@@ -166,6 +232,7 @@ export const Datepicker = forwardRef((props: DatepickerProps, ref: Ref<Datepicke
     return (
         <StylesProvider styles={customStyles} overwriteDefaultStyles={overwriteDefaultStyles}>
             <DatepickerProvider
+                activeDay={activeDay}
                 activeMonths={dp.activeMonths}
                 dayLabelFormat={dayLabelFormat || dayLabelFormatFn}
                 displayFormat={displayFormat}
@@ -193,13 +260,21 @@ export const Datepicker = forwardRef((props: DatepickerProps, ref: Ref<Datepicke
                 onDateFocus={dp.onDateFocus}
                 onDateHover={dp.onDateHover}
                 onDateSelect={dp.onDateSelect}
+                onDayFocus={handleDayFocus}
+                onDayKeyDown={handleDayKeyDown}
                 onDayRender={onDayRender}
                 onResetDates={dp.onResetDates}
                 phrases={phrases}
                 startDate={startDate}
+                today={today}
                 weekdayLabelFormat={weekdayLabelFormat || weekdayLabelFormatFn}
             >
-                <Box {...styleProps.datepickerContainer}>
+                <Box
+                    {...styleProps.datepickerContainer}
+                    role="dialog"
+                    aria-labelledby={labelledBy}
+                    aria-label={labelledBy ? undefined : phrases.dialogLabel}
+                >
                     {showClose && <CloseButton onClick={onClose} />}
 
                     {header && (

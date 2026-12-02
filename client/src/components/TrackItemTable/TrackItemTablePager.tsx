@@ -1,7 +1,7 @@
-import { ButtonGroup, Flex, IconButton, NumberInput, Text } from '@chakra-ui/react';
+import { Flex, IconButton, NumberInput, Text } from '@chakra-ui/react';
 
 import { Tooltip } from '../ui/tooltip';
-import { LuChevronFirst, LuChevronLast, LuChevronLeft, LuChevronRight } from 'react-icons/lu';
+import { LuChevronLeft, LuChevronRight } from 'react-icons/lu';
 import { NativeSelect } from '../ui/native-select';
 
 interface TrackItemTablePagerProps {
@@ -48,56 +48,48 @@ export const TrackItemTablePager = ({
                 ))}
             </NativeSelect>
 
-            {/* With a single page there is nowhere to go: only the page size stays. */}
-            <Flex alignItems="center" gap={2} display={pageCount > 1 ? 'flex' : 'none'}>
-                <Text color="fg.muted" whiteSpace="nowrap" aria-hidden>
-                    Page
-                </Text>
-                <NumberInput.Root
-                    w="3.5rem"
-                    size="sm"
-                    min={1}
-                    max={lastPage}
-                    onValueChange={({ value }) => {
-                        const currentPage = Number(value);
-                        const page = currentPage ? currentPage - 1 : 0;
-                        gotoPage(page);
-                    }}
-                    value={String(pageIndex + 1)}
-                >
-                    <NumberInput.Input aria-label={`Page, ${pageIndex + 1} of ${lastPage}`} />
-                </NumberInput.Root>
-                <Text color="fg.muted" whiteSpace="nowrap">
-                    of {lastPage}
-                </Text>
-            </Flex>
-
-            <ButtonGroup attached variant="outline" display={pageCount > 1 ? 'inline-flex' : 'none'}>
-                <Tooltip content="First page">
-                    <IconButton aria-label="First page" onClick={() => gotoPage(0)} disabled={!canPreviousPage}>
-                        <LuChevronFirst />
-                    </IconButton>
-                </Tooltip>
+            {/* With a single page there is nowhere to go: only the page size stays. Otherwise the same arrows
+                either side of the page as above a list of search results, with the number as a field here, so any
+                page is one entry away. */}
+            <Flex alignItems="center" gap={1} display={pageCount > 1 ? 'flex' : 'none'}>
                 <Tooltip content="Previous page">
-                    <IconButton aria-label="Previous page" onClick={previousPage} disabled={!canPreviousPage}>
+                    <IconButton
+                        variant="outline"
+                        aria-label="Previous page"
+                        onClick={previousPage}
+                        disabled={!canPreviousPage}
+                    >
                         <LuChevronLeft />
                     </IconButton>
                 </Tooltip>
+                <Flex alignItems="center" gap={2} px={1}>
+                    <Text color="fg.muted" whiteSpace="nowrap" aria-hidden>
+                        Page
+                    </Text>
+                    <NumberInput.Root
+                        w="3.5rem"
+                        size="sm"
+                        min={1}
+                        max={lastPage}
+                        onValueChange={({ value }) => {
+                            const currentPage = Number(value);
+                            const page = currentPage ? currentPage - 1 : 0;
+                            gotoPage(page);
+                        }}
+                        value={String(pageIndex + 1)}
+                    >
+                        <NumberInput.Input aria-label={`Page, ${pageIndex + 1} of ${lastPage}`} />
+                    </NumberInput.Root>
+                    <Text color="fg.muted" whiteSpace="nowrap" fontVariantNumeric="tabular-nums">
+                        of {lastPage.toLocaleString('en-GB')}
+                    </Text>
+                </Flex>
                 <Tooltip content="Next page">
-                    <IconButton aria-label="Next page" onClick={nextPage} disabled={!canNextPage}>
+                    <IconButton variant="outline" aria-label="Next page" onClick={nextPage} disabled={!canNextPage}>
                         <LuChevronRight />
                     </IconButton>
                 </Tooltip>
-                <Tooltip content="Last page">
-                    <IconButton
-                        aria-label="Last page"
-                        onClick={() => gotoPage(Math.max(pageCount - 1, 0))}
-                        disabled={!canNextPage}
-                    >
-                        <LuChevronLast />
-                    </IconButton>
-                </Tooltip>
-            </ButtonGroup>
+            </Flex>
         </Flex>
     );
 };

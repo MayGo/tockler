@@ -19,6 +19,7 @@ import { TimelineItemEdit } from './TimelineItemEdit';
 import { useGroupedSample } from './groupedKey';
 import { coversWholeRange } from './timeline.utils';
 import { IDLE_PATTERN_ID } from './titleSearch.utils';
+import { ColorSwatch } from '../ColorSwatch';
 
 // Both charts start after this gutter, so their time axes line up and the row labels have a place.
 const LABEL_GUTTER = '4rem';
@@ -173,7 +174,12 @@ const useNeighbourDays = (day: DateTime, enabled: boolean): NeighbourDays => {
     return enabled && found?.dayMs === dayMs ? found.days : NO_NEIGHBOURS;
 };
 
-export const Timeline = memo(() => {
+interface TimelineProps {
+    /** Draws the status key along the chart's bottom edge, for windows whose controls leave it no line above. */
+    keyBelow?: boolean;
+}
+
+export const Timeline = memo(({ keyBelow = false }: TimelineProps) => {
     const isLoading = useStoreState((state) => state.isLoading);
     const timerange = useStoreState((state) => state.timerange);
     const loadTimerange = useStoreActions((actions) => actions.loadTimerange);
@@ -220,6 +226,11 @@ export const Timeline = memo(() => {
                 ))}
                 {isLoading && <Loader />}
                 <MainTimelineChart />
+                {keyBelow && !isEmptyDay && (
+                    <Flex justifyContent="flex-end" mt={1}>
+                        <StatusKey />
+                    </Flex>
+                )}
                 {isEmptyDay && (
                     <Flex
                         position="absolute"
@@ -484,15 +495,8 @@ export const BarClusterPanel = () => {
                                 setSelectedTimelineItem(item);
                             }}
                         >
-                            <Box
-                                w="10px"
-                                h="10px"
-                                borderRadius="2px"
-                                flexShrink={0}
-                                bg={item.color || 'border.emphasized'}
-                                aria-hidden
-                            />
-                            <AppIcon app={item.app} />
+                            <ColorSwatch color={item.color} />
+                            <AppIcon app={item.app} color={item.color} />
                             <Text flexShrink={0} w={{ base: '8rem', lg: '11rem' }} truncate>
                                 {item.app}
                             </Text>

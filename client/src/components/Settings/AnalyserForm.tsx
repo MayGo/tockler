@@ -11,6 +11,7 @@ import {
     setTaskAnalyserEnabled,
 } from '../../services/settings.api';
 import { useStoreState } from '../../store/easyPeasy';
+import { useReportSaved } from './SavedSign';
 import { SettingRow, SettingsPanel, SettingsSection } from './SettingRow';
 import { AnalyserItem } from './AnalyserForm.util';
 import { AnalyserFormItem } from './AnalyserFormItem';
@@ -25,11 +26,15 @@ const emptyItem: AnalyserItem = { findRe: '', takeTitle: '', takeGroup: '', enab
 
 const EMPTY_APP_ITEMS: ITrackItem[] = [];
 
+const ENABLED_SAVED_KEY = 'analyser.enabled';
+const patternSavedKey = (index: number) => `analyser.pattern.${index}`;
+
 export const AnalyserForm = () => {
     const timeItems = useStoreState((state) => state.timeItems);
     const appItems = timeItems[TrackItemType.AppTrackItem];
     const [analyserItems, setAnalyserItems] = useState<AnalyserItem[]>([]);
     const [isAnalyserEnabled, setIsAnalyserEnabled] = useState(false);
+    const reportSaved = useReportSaved();
 
     useEffect(() => {
         async function fetchSettings() {
@@ -52,6 +57,7 @@ export const AnalyserForm = () => {
         analyserItems[index] = data;
         setAnalyserItems([...analyserItems]);
         saveAnalyserSettings([...analyserItems]);
+        reportSaved(patternSavedKey(index));
     };
 
     const addItem = () => {
@@ -67,6 +73,7 @@ export const AnalyserForm = () => {
         const enabled = e.target.checked;
         setIsAnalyserEnabled(enabled);
         await setTaskAnalyserEnabled(enabled);
+        reportSaved(ENABLED_SAVED_KEY);
     };
 
     return (
@@ -79,6 +86,7 @@ export const AnalyserForm = () => {
                 <SettingRow
                     label="Suggest tasks from window titles"
                     description="A notification offers to start the task. Notifications for Tockler must be allowed in your system settings."
+                    savedKey={ENABLED_SAVED_KEY}
                 >
                     <Switch checked={isAnalyserEnabled} onChange={handleAnalyserToggle} />
                 </SettingRow>
@@ -97,6 +105,7 @@ export const AnalyserForm = () => {
                                         removeItem={removeItem(index)}
                                         saveItem={saveItem(index)}
                                         analyserItem={item}
+                                        savedKey={patternSavedKey(index)}
                                         showLabels={index === 0}
                                     />
                                 ))}

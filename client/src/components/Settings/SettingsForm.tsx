@@ -9,6 +9,7 @@ import { AppForm } from './AppForm';
 import { AppVersion } from './AppVersion';
 import { CategoryForm } from './CategoryForm';
 import { DataForm } from './DataForm';
+import { SavedProvider } from './SavedSign';
 import { WorkForm } from './WorkForm';
 
 const SECTIONS = [
@@ -127,7 +128,7 @@ export const SettingsForm = () => {
     ));
 
     return (
-        <>
+        <SavedProvider>
             {/* Narrow windows: the section links run across the top and stay there while the page scrolls. */}
             <Flex
                 as="nav"
@@ -187,6 +188,6 @@ export const SettingsForm = () => {
                     </Box>
                 </VStack>
             </Flex>
-        </>
+        </SavedProvider>
     );
 };

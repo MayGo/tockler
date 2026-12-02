@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 import randomcolor from 'randomcolor';
 import { AppSetting, appSettings, Category, NewAppSetting } from '../../schema';
 import { db } from '../db';
-import { nextSetColor, pickDistinctColor } from './distinct-color';
+import { hasInterfaceHue, nextSetColor, pickDistinctColor } from './distinct-color';
 
 const logger = console;
 
@@ -54,7 +54,8 @@ async function newAppColor(): Promise<string> {
         nextSetColor(inUse) ??
         pickDistinctColor(
             inUse,
-            Array.from({ length: RANDOM_CANDIDATES }, () => randomcolor()),
+            // Blue to violet stays with the interface, as in the default set.
+            Array.from({ length: RANDOM_CANDIDATES }, () => randomcolor()).filter((color) => !hasInterfaceHue(color)),
         )
     );
 }

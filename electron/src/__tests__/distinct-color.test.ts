@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     APP_COLORS,
     gapTo,
+    hasInterfaceHue,
     hexToLab,
     nextSetColor,
     pickDistinctColor,
@@ -24,7 +25,7 @@ describe('nextSetColor', () => {
     });
 
     it('skips a colour the user already gave to another app', () => {
-        expect(nextSetColor(['#3d8eda'])).toBe(APP_COLORS[1]);
+        expect(nextSetColor(['#23a2a9'])).toBe(APP_COLORS[1]);
     });
 
     it('is null when every colour of the set is close to one in use', () => {
@@ -43,6 +44,26 @@ describe('pickDistinctColor', () => {
 
     it('ignores colours it cannot read', () => {
         expect(pickDistinctColor(['', 'red', '#12'], ['#3c8dd9', '#e0a93f'])).toBe('#3c8dd9');
+    });
+});
+
+describe('hasInterfaceHue', () => {
+    it('is true from blue round to violet', () => {
+        expect(hasInterfaceHue('#3c8dd9')).toBe(true);
+        expect(hasInterfaceHue('#5464d6')).toBe(true);
+        expect(hasInterfaceHue('#6a47e6')).toBe(true);
+    });
+
+    it('is false for other hues, for greys and for anything it cannot read', () => {
+        expect(hasInterfaceHue('#22a1a8')).toBe(false);
+        expect(hasInterfaceHue('#b9488f')).toBe(false);
+        expect(hasInterfaceHue('#8a8f98')).toBe(false);
+        expect(hasInterfaceHue('blue')).toBe(false);
+    });
+
+    // An app bar in the interface's hues reads as a selected or pressed control.
+    it('is false for every default app colour', () => {
+        expect(APP_COLORS.filter(hasInterfaceHue)).toEqual([]);
     });
 });
 

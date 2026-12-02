@@ -317,7 +317,8 @@ export function SearchPage() {
                         </Text>
                         <Flex alignItems="center" gap={3}>
                             <Box ref={resetButtonsRef} css={{ '& > div': { padding: 0 } }} />
-                            {/* The pages are also turned from here: the full pager is under the last row. */}
+                            {/* The pages are also turned from here, with the same arrows as under the last row, where the
+                                page number is a field and the page size can be set. */}
                             {shownView === 'list' && pageCount > 1 && (
                                 <Flex alignItems="center" gap={1} role="group" aria-label="Pages of results">
                                     <Tooltip content="Previous page">

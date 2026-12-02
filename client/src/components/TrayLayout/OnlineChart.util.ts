@@ -1,7 +1,6 @@
 import { first, orderBy } from 'lodash';
 import { DateTime } from 'luxon';
 import { ITrackItem } from '../../@types/ITrackItem';
-import { MAIN_THEME_COLOR } from '../../theme/theme.utils';
 
 const clampItem =
     ({ beginClamp, endClamp }: { beginClamp: DateTime; endClamp: DateTime }) =>
@@ -12,30 +11,44 @@ const clampItem =
         return { ...item, beginDate, endDate };
     };
 
-export const roundTo = (start: DateTime) => {
-    const roundToMin = 3;
-    const remainder = roundToMin - (start.hour % roundToMin);
-
-    return start.plus({ hours: remainder });
-};
-
 export enum CLOCK_MODE {
     HOURS_12 = 12,
     HOURS_24 = 24,
 }
 
-export const getQuarters = (date: DateTime, mode: CLOCK_MODE) => {
-    const startDate =
-        mode === CLOCK_MODE.HOURS_12 ? roundTo(date).minus({ hours: mode }).startOf('hour') : date.startOf('day');
+/** The hours the dial covers: the last 12 or 24, ending at the current time. */
+export const getDialWindow = (now: DateTime, mode: CLOCK_MODE): [DateTime, DateTime] => [
+    now.minus({ hours: mode }),
+    now,
+];
 
-    const quarter = mode / 4;
-    return [
-        startDate,
-        startDate.plus({ hours: quarter }),
-        startDate.plus({ hours: quarter * 2 }),
-        startDate.plus({ hours: quarter * 3 }),
-        startDate.plus({ hours: quarter * 4 }),
-    ];
+export interface DialMark {
+    /** Degrees clockwise from the top of the dial, where the window both starts and ends. */
+    angle: number;
+    label: string;
+}
+
+/** A mark closer to the top than this would run into the label of the current time there. */
+const CLEAR_OF_NOW_DEGREES = 30;
+
+/**
+ * The whole hours named around the dial: every third on the 12-hour dial and every sixth on the 24-hour one, each
+ * at the angle its time has in the window. Hours right beside the top are left out, where "now" has its label.
+ */
+export const getDialMarks = ([start, end]: [DateTime, DateTime], mode: CLOCK_MODE): DialMark[] => {
+    const every = mode / 4;
+    const windowMs = end.toMillis() - start.toMillis();
+    const marks: DialMark[] = [];
+    for (let hour = start.startOf('hour').plus({ hours: 1 }); hour < end; hour = hour.plus({ hours: 1 })) {
+        if (hour.hour % every !== 0) {
+            continue;
+        }
+        const angle = ((hour.toMillis() - start.toMillis()) / windowMs) * 360;
+        if (angle >= CLEAR_OF_NOW_DEGREES && angle <= 360 - CLEAR_OF_NOW_DEGREES) {
+            marks.push({ angle, label: hour.toFormat('HH:mm') });
+        }
+    }
+    return marks;
 };
 
 export const getClampHours = ({
@@ -78,12 +91,10 @@ export const getOnlineTimesForChart = ({
     beginClamp,
     endClamp,
     items,
-    mode,
 }: {
     beginClamp: DateTime;
     endClamp: DateTime;
     items: ITrackItem[];
-    mode?: CLOCK_MODE;
 }) => {
     const pieData: IOnlineChartItem[] = [];
     const arr: { beginDate: number; endDate: number; diff: number; color?: string }[] = [];
@@ -141,17 +152,6 @@ export const getOnlineTimesForChart = ({
         }
 
         if (!next) {
-            if (mode) {
-                const currentTimeItem: IOnlineChartItem = {
-                    beginDate: DateTime.now().toMillis(),
-                    endDate: DateTime.now().toMillis(),
-                    color: MAIN_THEME_COLOR,
-                    diff: mode === CLOCK_MODE.HOURS_12 ? 4 : 8,
-                    x: nr++,
-                };
-                pieData.push(currentTimeItem);
-            }
-
             const itemEnd = DateTime.fromMillis(item.endDate);
             const diff = endClamp.diff(itemEnd).as('minutes');
 

@@ -1,8 +1,20 @@
-import { Box, Button, Field, Grid, HStack, Input, Link, Text, Textarea, VStack } from '@chakra-ui/react';
-import { useRef, useState } from 'react';
+import {
+    Box,
+    Button,
+    Field,
+    Grid,
+    HStack,
+    Input,
+    Link,
+    Text,
+    Textarea,
+    VisuallyHidden,
+    VStack,
+} from '@chakra-ui/react';
+import { MouseEvent, ReactNode, useId, useRef, useState } from 'react';
 import { FaGithub, FaRegHeart } from 'react-icons/fa';
-import { LuCheck, LuCopy, LuPlus } from 'react-icons/lu';
-import { useNavigate } from 'react-router-dom';
+import { LuCheck, LuCopy, LuExternalLink, LuPlus } from 'react-icons/lu';
+import { Link as RouterLink } from 'react-router-dom';
 import { CardBox } from '../components/CardBox';
 import { useAppVersion } from '../components/Settings/AppVersion';
 import { useLogPath } from '../components/Settings/logPath';
@@ -24,11 +36,49 @@ const Detail = ({ label, children, wide }: { label: string; children: React.Reac
     </Box>
 );
 
+const BROWSER_HINT = 'Opens in your browser';
+
+interface BrowserLinkProps {
+    href: string;
+    /** The id of the text that says where the link opens. */
+    hintId: string;
+    children: ReactNode;
+}
+
+/** A link to a website, drawn as a button. It opens in the system browser, never in the app's own window. */
+const BrowserLink = ({ href, hintId, children }: BrowserLinkProps) => {
+    const open = (event: MouseEvent<HTMLAnchorElement>) => {
+        const bridge = window.electronBridge;
+        // The app refuses to load another site in its window, so the click is handed to the system browser.
+        // Outside the app there is no bridge, and the link works as any link does.
+        if (bridge) {
+            event.preventDefault();
+            bridge.openUrlInExternalWindow(href);
+        }
+    };
+
+    return (
+        // Button adds type="button", which on a link would be read as the type of the page it leads to.
+        <Button variant="outline" asChild type={undefined}>
+            <a
+                href={href}
+                target="_blank"
+                rel="noreferrer"
+                title={BROWSER_HINT}
+                aria-describedby={hintId}
+                onClick={open}
+            >
+                {children}
+                <LuExternalLink aria-hidden />
+            </a>
+        </Button>
+    );
+};
+
 /** What the developer asks for first when something is wrong, ready to copy into a message. */
 const ReportDetails = ({ onAddToMessage }: { onAddToMessage: (details: string) => void }) => {
     const version = useAppVersion();
     const logPath = useLogPath();
-    const navigate = useNavigate();
     const [copied, setCopied] = useState(false);
     const platform = window.electronBridge?.platform ?? '';
     const system = SYSTEM_NAMES[platform] ?? platform;
@@ -57,12 +107,9 @@ const ReportDetails = ({ onAddToMessage }: { onAddToMessage: (details: string) =
                 <Text color="fg.muted">
                     The log is written only while “Write a log file” is on in{' '}
                     <Link asChild color="brand.fg" textDecoration="underline">
-                        <button
-                            type="button"
-                            onClick={() => navigate('/app/settings', { state: { section: 'general' } })}
-                        >
+                        <RouterLink to="/app/settings" state={{ section: 'general' }}>
                             Settings
-                        </button>
+                        </RouterLink>
                     </Link>
                     . Turn it on, restart Tockler and repeat the problem. The contact form sends text only, so paste the
                     lines around the problem into your message, or attach the file to an issue on GitHub.
@@ -90,6 +137,7 @@ export function SupportPage() {
     const [email, setEmail] = useState('');
     const [sendError, setSendError] = useState('');
     const messageRef = useRef<HTMLTextAreaElement>(null);
+    const browserHintId = useId();
 
     const changeContent = (e) => {
         const { value } = e.target;
@@ -195,24 +243,15 @@ export function SupportPage() {
                             help keep it going.
                         </Text>
                         <HStack gap={2}>
-                            <Button
-                                variant="outline"
-                                onClick={() =>
-                                    window.electronBridge?.openUrlInExternalWindow('https://github.com/MayGo/tockler')
-                                }
-                            >
+                            <BrowserLink href="https://github.com/MayGo/tockler" hintId={browserHintId}>
                                 <FaGithub />
                                 Open on GitHub
-                            </Button>
-                            <Button
-                                variant="outline"
-                                onClick={() =>
-                                    window.electronBridge?.openUrlInExternalWindow('https://github.com/sponsors/MayGo')
-                                }
-                            >
+                            </BrowserLink>
+                            <BrowserLink href="https://github.com/sponsors/MayGo" hintId={browserHintId}>
                                 <FaRegHeart />
                                 Donate
-                            </Button>
+                            </BrowserLink>
+                            <VisuallyHidden id={browserHintId}>{BROWSER_HINT}</VisuallyHidden>
                         </HStack>
                     </VStack>
                 </CardBox>

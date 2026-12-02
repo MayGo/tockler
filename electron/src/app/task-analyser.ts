@@ -114,7 +114,8 @@ export class TaskAnalyser {
                         taskName: TrackItemType.LogTrackItem,
                         beginDate: Date.now(),
                         endDate: Date.now(),
-                        color: randomcolor(),
+                        // Tasks start in magenta to pink, as in the app's own list of task colours.
+                        color: randomcolor({ hue: 'pink' }),
                     };
                     showNotification({
                         body: `Click to create: "${app} - ${title}"`,

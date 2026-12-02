@@ -41,7 +41,7 @@ const RangeHandle = chakra('div', {
     base: {
         position: 'absolute',
         top: '0',
-        width: '16px',
+        width: '24px',
         height: '26px',
         borderRadius: 'sm',
         pointerEvents: 'none',
@@ -60,13 +60,19 @@ const brushChartBarStyle = (isDark: boolean, keyword: string): VictoryStyleInter
 const xDomain: DomainTuple = [1, 3];
 // The track has two lanes, status and the tasks above it.
 const SLIM_X_DOMAIN: DomainTuple = [2, 3];
-const FULL_BAR_WIDTH = 7;
+const FULL_BAR_WIDTH = 8;
 // In the track the tasks are a thin line over the status lane: where they were logged, not what they were.
 const slimBarWidth = ({ datum }: { datum?: Pick<ITrackItem, 'taskName'> }) =>
-    datum?.taskName === TrackItemType.LogTrackItem ? 3 : 5;
+    datum?.taskName === TrackItemType.LogTrackItem ? 3 : 8;
 
-/** Width Victory treats as a handle when deciding between resize, move and a new selection. */
-const BRUSH_HANDLE_HIT_WIDTH = 16;
+/**
+ * Width Victory treats as a handle when deciding between resize, move and a new selection. Three times what is
+ * drawn: an 8px pill is easy to see and hard to hit.
+ */
+const BRUSH_HANDLE_HIT_WIDTH = 24;
+
+/** A status mark narrower than this on screen is a speck nobody can tell from its neighbour. */
+const MIN_IDLE_MARK_PX = 2;
 
 const EMPTY_ARRAY: ITrackItem[] = [];
 
@@ -148,10 +154,18 @@ export const SmallTimelineChart = memo(({ slim = false }: SmallTimelineChartProp
     // App items are normally left out of the overview; while searching, the matching ones are added
     // so the whole day shows where they occurred.
     const matchedAppItems = matchedItems.filter((item) => item.taskName === TrackItemType.AppTrackItem);
+    // At a day to the strip, time away from the computer is the gap between the online bars: an outline a few
+    // pixels wide for each offline period, or a stripe one pixel wide for a short idle one, is a speck.
+    const msPerPixel = (timerange[1].toMillis() - timerange[0].toMillis()) / Math.max((width ?? 0) - 40, 1);
+    const overviewStatusItems = statusTrackItems.filter(
+        (item) =>
+            item.app === 'ONLINE' ||
+            (item.app === 'IDLE' && item.endDate - item.beginDate >= MIN_IDLE_MARK_PX * msPerPixel),
+    );
     // The track keeps status and tasks: enough to see where the day's records and the logged work are.
     const brushData = slim
-        ? [...statusTrackItems, ...logTrackItems]
-        : matchesLast([...statusTrackItems, ...logTrackItems, ...matchedAppItems], keyword);
+        ? [...overviewStatusItems, ...logTrackItems]
+        : matchesLast([...overviewStatusItems, ...logTrackItems, ...matchedAppItems], keyword);
 
     const isSingleDay = timerange[1].diff(timerange[0]).as('hours') <= 24;
 
@@ -219,7 +233,7 @@ export const SmallTimelineChart = memo(({ slim = false }: SmallTimelineChartProp
                         aria-valuenow={minutesOfDay(time)}
                         aria-valuetext={time.toFormat(TIME_FORMAT_SHORT)}
                         title="Arrow keys move this end by 5 minutes, Page Up and Page Down by an hour. Hold Shift to move the whole range."
-                        style={{ left: `${positionOf(time) - 8}px`, height: slim ? `${SLIM_HEIGHT}px` : undefined }}
+                        style={{ left: `${positionOf(time) - 12}px`, height: slim ? `${SLIM_HEIGHT}px` : undefined }}
                         onKeyDown={handleKeys(edge)}
                     />
                 );
@@ -238,7 +252,7 @@ export const SmallTimelineChart = memo(({ slim = false }: SmallTimelineChartProp
                     <VictoryBrushContainer
                         responsive={false}
                         title="Overview of the whole day"
-                        desc="Status and tasks across the day. The highlighted band is the visible range; drag it or its edges to change the range."
+                        desc="Online and idle time and tasks across the day; gaps are time away. The highlighted band is the visible range; drag it or its edges to change the range."
                         brushDimension="y"
                         brushDomain={{ y: rangeToDate(visibleTimerange) }}
                         brushStyle={{

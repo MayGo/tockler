@@ -2,7 +2,10 @@ import { last } from 'lodash';
 import { DateTime } from 'luxon';
 import { describe, expect, it, test } from 'vitest';
 import {
+    CLOCK_MODE,
     getClampHours,
+    getDialMarks,
+    getDialWindow,
     getOnlineTimesForChart,
     getTotalOnlineDuration,
     groupByBreaks,
@@ -734,3 +737,36 @@ test('isLessThanHours returns correctly', () => {
 // https://github.com/Microsoft/TypeScript/issues/15230
 {
 }
+
+describe('the dial window and its marks', () => {
+    const now = DateTime.fromISO('2025-10-24T17:40:00');
+
+    it('covers the hours up to the current time', () => {
+        const [start, end] = getDialWindow(now, CLOCK_MODE.HOURS_12);
+        expect(start.toFormat('HH:mm')).toBe('05:40');
+        expect(end.toMillis()).toBe(now.toMillis());
+        expect(getDialWindow(now, CLOCK_MODE.HOURS_24)[0].toFormat('d HH:mm')).toBe('23 17:40');
+    });
+
+    it('names every third hour of the 12-hour dial at the angle of its time', () => {
+        const marks = getDialMarks(getDialWindow(now, CLOCK_MODE.HOURS_12), CLOCK_MODE.HOURS_12);
+        expect(marks.map((mark) => mark.label)).toEqual(['09:00', '12:00', '15:00']);
+        // 09:00 is 3h 20m into a 12-hour window.
+        expect(marks[0]?.angle).toBeCloseTo(100, 5);
+        expect(marks[2]?.angle).toBeCloseTo(280, 5);
+    });
+
+    it('leaves out an hour beside the top, where the current time is named', () => {
+        // 06:00 is twenty minutes into the window, ten degrees from the top.
+        const labels = getDialMarks(getDialWindow(now, CLOCK_MODE.HOURS_12), CLOCK_MODE.HOURS_12).map(
+            (mark) => mark.label,
+        );
+        expect(labels).not.toContain('06:00');
+        expect(labels).not.toContain('18:00');
+    });
+
+    it('names every sixth hour of the 24-hour dial', () => {
+        const marks = getDialMarks(getDialWindow(now, CLOCK_MODE.HOURS_24), CLOCK_MODE.HOURS_24);
+        expect(marks.map((mark) => mark.label)).toEqual(['00:00', '06:00', '12:00']);
+    });
+});

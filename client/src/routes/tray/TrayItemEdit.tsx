@@ -99,7 +99,7 @@ export const TrayItemEdit = ({ saveTimelineItem, knownTasks = [] }: TrayItemEdit
                     <Text textStyle="xs" fontWeight="medium" mb={1} aria-hidden>
                         Colour
                     </Text>
-                    <ColorPicker color={trackItem.color} onChange={changeColorHandler} compact label="Task colour" />
+                    <ColorPicker color={trackItem.color} onChange={changeColorHandler} label="Task colour" />
                 </Box>
                 <Button type="submit">
                     <FaPlay size="0.75em" />

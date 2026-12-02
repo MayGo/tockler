@@ -17,6 +17,7 @@ import {
 } from '../../services/settings.api';
 import '../../types/electron-bridge';
 import { useLogPath } from './logPath';
+import { useReportSaved } from './SavedSign';
 import { SettingRow, SettingsPanel, SettingsSection } from './SettingRow';
 import { Switch } from '../ui/switch';
 
@@ -27,24 +28,31 @@ export const AppForm = () => {
     const isLoggingEnabled = getIsLoggingEnabled();
     const usePurpleTrayIcon = getUsePurpleTrayIcon();
     const macAutoHideMenuBarEnabled = getMacAutoHideMenuBarEnabled();
+    const reportSaved = useReportSaved();
     const onChangeNativeThemeChange = (event: ChangeEvent<HTMLInputElement>) => {
         saveNativeThemeChange(event.target.checked);
+        reportSaved('general.nativeTheme');
     };
     const onChangeOpenAtLogin = (event: ChangeEvent<HTMLInputElement>) => {
         saveOpenAtLogin(event.target.checked);
+        reportSaved('general.openAtLogin');
     };
 
     const onChangeAutoUpdate = (event: ChangeEvent<HTMLInputElement>) => {
         saveIsAutoUpdateEnabled(event.target.checked);
+        reportSaved('general.autoUpdate');
     };
     const onChangeLogging = (event: ChangeEvent<HTMLInputElement>) => {
         saveIsLoggingEnabled(event.target.checked);
+        reportSaved('general.logging');
     };
     const onChangeUsePurpleTrayIcon = (event: ChangeEvent<HTMLInputElement>) => {
         saveUsePurpleTrayIcon(event.target.checked);
+        reportSaved('general.purpleTrayIcon');
     };
     const onChangeMacAutoHideMenuBarEnabled = (event: ChangeEvent<HTMLInputElement>) => {
         saveMacAutoHideMenuBarEnabled(event.target.checked);
+        reportSaved('general.macAutoHideMenuBar');
     };
 
     const logPath = useLogPath();
@@ -55,19 +63,29 @@ export const AppForm = () => {
                 <SettingRow
                     label="Follow the system theme"
                     description="Switch between light and dark with the operating system."
+                    savedKey="general.nativeTheme"
                 >
                     <Switch defaultChecked={isNativeThemeEnabled} onChange={onChangeNativeThemeChange} />
                 </SettingRow>
-                <SettingRow label="Open Tockler at login" description="Start recording as soon as you sign in.">
+                <SettingRow
+                    label="Open Tockler at login"
+                    description="Start recording as soon as you sign in."
+                    savedKey="general.openAtLogin"
+                >
                     <Switch defaultChecked={openAtLogin} onChange={onChangeOpenAtLogin} />
                 </SettingRow>
                 <SettingRow
                     label="Update automatically"
                     description="Download and install new versions in the background."
+                    savedKey="general.autoUpdate"
                 >
                     <Switch defaultChecked={isAutoUpdateEnabled} onChange={onChangeAutoUpdate} />
                 </SettingRow>
-                <SettingRow label="Purple menu bar icon" description="Use the coloured icon instead of the plain one.">
+                <SettingRow
+                    label="Purple menu bar icon"
+                    description="Use the coloured icon instead of the plain one."
+                    savedKey="general.purpleTrayIcon"
+                >
                     <Switch defaultChecked={usePurpleTrayIcon} onChange={onChangeUsePurpleTrayIcon} />
                 </SettingRow>
                 <SettingRow
@@ -80,6 +98,7 @@ export const AppForm = () => {
                             </Text>
                         </>
                     }
+                    savedKey="general.logging"
                 >
                     <Switch defaultChecked={isLoggingEnabled} onChange={onChangeLogging} />
                 </SettingRow>
@@ -87,6 +106,7 @@ export const AppForm = () => {
                     <SettingRow
                         label="Adjust the popup for a hidden menu bar"
                         description="Turn on if macOS is set to automatically hide and show the menu bar."
+                        savedKey="general.macAutoHideMenuBar"
                     >
                         <Switch
                             defaultChecked={macAutoHideMenuBarEnabled}

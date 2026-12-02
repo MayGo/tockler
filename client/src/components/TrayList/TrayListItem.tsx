@@ -8,6 +8,7 @@ import { Tooltip } from '../ui/tooltip';
 import { OverflowText } from '../TrackItemTable/OverflowText';
 import { ShortTimeInterval } from './ShortTimeInterval';
 import { AggregatedTrackItem } from './TrayList';
+import { ColorSwatch } from '../ColorSwatch';
 
 const formatDay = (date: number) => {
     const day = convertDate(date);
@@ -30,7 +31,7 @@ export function TrayListItemPlain({
     const { totalDuration, title, app, color } = item;
     return (
         <HStack as="li" alignItems="center" gap={3} px={4} py={1.5} _hover={{ bg: 'bg.subtle' }}>
-            <Box bg={color} w="10px" h="10px" flexShrink={0} borderRadius="2px" aria-hidden />
+            <ColorSwatch color={color} />
             <Box flex={1} minWidth="0">
                 <HStack gap={2} minWidth="0">
                     <OverflowText fontWeight="medium" flexShrink={0} maxW="45%">
@@ -70,13 +71,19 @@ export function TrayListItemPlain({
             ) : (
                 <Tooltip content="Start this task again">
                     <IconButton
-                        // Starting a task again is what the list is for: the button is drawn as one.
+                        // Starting a task again is what the list is for: the button is drawn as one. Its mark is
+                        // quiet until the row's button is pointed at or focused, so eight of them down the list
+                        // do not outweigh the task names or the Start button above.
                         variant="outline"
                         size="sm"
+                        color="fg.muted"
+                        css={{ '& svg': { width: '12px', height: '12px' } }}
+                        _hover={{ color: 'brand.fg', borderColor: 'brand.solid', bg: 'brand.subtle' }}
+                        _focusVisible={{ color: 'brand.fg', borderColor: 'brand.solid' }}
                         aria-label={`Start ${app}, ${title}`}
                         onClick={() => startNewLogItemFromOld(item)}
                     >
-                        <FaPlay size="0.75em" />
+                        <FaPlay />
                     </IconButton>
                 </Tooltip>
             )}

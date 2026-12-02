@@ -7,6 +7,7 @@ import { AppUsageChart } from './PieCharts/AppUsageChart';
 import { TaskList, useTaskTotals } from './TaskList';
 import { useTitleSearchMatches } from './Timeline/useTitleSearchMatches';
 import { SHORT_WINDOW, SHORT_WINDOW_QUERY } from '../theme/theme.utils';
+import { ColorSwatch } from './ColorSwatch';
 
 const STORAGE_KEY = 'tockler_day_summary';
 
@@ -108,14 +109,7 @@ export const DaySummary = () => {
                         >
                             {taskTotals.slice(0, TASKS_NAMED).map((task) => (
                                 <Flex as="li" key={task.app} alignItems="center" gap={1.5} minW={0}>
-                                    <Box
-                                        w="10px"
-                                        h="10px"
-                                        borderRadius="2px"
-                                        flexShrink={0}
-                                        bg={task.color || 'border.emphasized'}
-                                        aria-hidden
-                                    />
+                                    <ColorSwatch color={task.color} />
                                     <Text maxW="7rem" truncate>
                                         {task.app}
                                     </Text>

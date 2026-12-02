@@ -5,6 +5,7 @@ import { OnDayRenderType, useDatepickerContext } from '../context/DatepickerCont
 import { useStyleProps } from '../context/StylesContext';
 import { DayState, DayStyles } from '../types';
 import { dayAriaLabelFormatFn } from '../utils/formatters';
+import { dayKey } from '../utils/gridKeys';
 import { COLORS } from '../../../constants';
 import { useRecordedDays } from '../../../services/recordedDays';
 
@@ -25,9 +26,11 @@ function getColor<T>(
 interface DayProps {
     day: string;
     date: Date;
+    /** True for the one day of its month that Tab stops on. */
+    isTabStop: boolean;
 }
 
-export function Day({ day, date }: DayProps) {
+export function Day({ day, date, isTabStop }: DayProps) {
     const dayRef = useRef<any>(null);
 
     const {
@@ -41,9 +44,11 @@ export function Day({ day, date }: DayProps) {
         onDateFocus,
         onDateHover,
         onDayRender,
+        onDayFocus,
+        onDayKeyDown,
         startDate,
         endDate,
-        activeMonths,
+        today,
     } = useDatepickerContext();
 
     const dayProps = useDay({
@@ -60,32 +65,11 @@ export function Day({ day, date }: DayProps) {
         dayRef,
     });
 
-    const {
-        onClick,
-        onKeyDown,
-        onMouseEnter,
-        tabIndex,
-        isSelectedStartOrEnd,
-        isSelected,
-        isWithinHoverRange,
-        disabledDate,
-    } = dayProps;
+    // The library's own key handler and tab stops are left unused: the calendar moves the focus itself.
+    const { onClick, onMouseEnter, isSelectedStartOrEnd, isSelected, isWithinHoverRange, disabledDate } = dayProps;
 
-    // The library makes every day a tab stop while no day has focus, e.g. after the months change. One day is
-    // enough to enter the grid, and the arrow keys move from there: the selected day when it is on show,
-    // otherwise the first day of the first month.
-    const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
-    const firstMonth = activeMonths[0];
-    const selectedIsShown =
-        !!startDate &&
-        activeMonths.some((month) => month.year === startDate.getFullYear() && month.month === startDate.getMonth());
-    const isEntryDay =
-        selectedIsShown && startDate
-            ? sameDay(date, startDate)
-            : date.getDate() === 1 &&
-              !!firstMonth &&
-              date.getMonth() === firstMonth.month &&
-              date.getFullYear() === firstMonth.year;
+    const key = dayKey(date);
+    const isToday = today !== null && key === dayKey(today);
 
     const styleProps = useStyleProps<DayStyles>({
         day: {
@@ -196,16 +180,20 @@ export function Day({ day, date }: DayProps) {
     );
 
     return (
-        <Box {...containerStyle}>
+        // The cell says whether the day is selected: the single day, or every day of the range.
+        <Box {...containerStyle} role="gridcell" aria-selected={isSelected || undefined}>
             <Button
                 {...buttonStyle}
                 onClick={onClick}
-                onKeyDown={onKeyDown}
+                onKeyDown={(event) => onDayKeyDown(event, date)}
+                onFocus={() => onDayFocus(date)}
                 onMouseEnter={onMouseEnter}
-                tabIndex={focusedDate === null ? (isEntryDay ? 0 : -1) : tabIndex}
+                tabIndex={isTabStop ? 0 : -1}
                 ref={dayRef}
                 disabled={disabledDate}
                 data-testid="Day"
+                data-day={key}
+                aria-current={isToday ? 'date' : undefined}
                 aria-label={`${dayAriaLabelFormatFn(date)}${
                     recordedDays === null || disabledDate ? '' : hasRecords ? ', time recorded' : ', nothing recorded'
                 }`}

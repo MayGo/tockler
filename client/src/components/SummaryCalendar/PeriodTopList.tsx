@@ -1,6 +1,5 @@
-import { Box, Button, Flex, Grid, Heading, IconButton, Text } from '@chakra-ui/react';
+import { Box, Button, Flex, Grid, Heading, Text } from '@chakra-ui/react';
 import { useContext, useEffect, useState } from 'react';
-import { LuSearch } from 'react-icons/lu';
 import { useNavigate } from 'react-router-dom';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { Logger } from '../../logger';
@@ -8,9 +7,12 @@ import { groupItems, ItemGroup } from '../../services/trackItem.api';
 import { SummaryContext } from '../../SummaryContext';
 import { CALENDAR_MODE } from '../../SummaryContext.util';
 import { formatDurationCompact } from '../../utils';
+import { themedColor } from '../../color.util';
 import { AppIcon } from '../AppIcon';
+import { ColorSwatch } from '../ColorSwatch';
+import { useColorMode } from '../ui/color-mode';
 import { RestoreSearchState } from '../SearchResults/searchReturn';
-import { Tooltip } from '../ui/tooltip';
+import { ShowItemsButton } from '../SearchResults/ShowItemsButton';
 
 /** Rows shown per list. The rest is one search away. */
 const TOP_COUNT = 6;
@@ -33,11 +35,13 @@ interface TopListProps {
 
 const TopList = ({ title, noun, emptyText, taskName, groups, onSearch, onShowAll }: TopListProps) => {
     const total = groups.reduce((sum, group) => sum + group.duration, 0);
+    const isDark = useColorMode().colorMode === 'dark';
     const shown = groups.slice(0, TOP_COUNT);
     const hidden = groups.length - shown.length;
 
     return (
-        <Box as="section" aria-label={title} minW={0}>
+        // A size container: the button at the end of each row writes its words out where the list is wide.
+        <Box as="section" aria-label={title} minW={0} containerType="inline-size">
             <Flex alignItems="baseline" justifyContent="space-between" gap={3} mb={2}>
                 <Heading as="h2" size="md">
                     {title}
@@ -53,61 +57,50 @@ const TopList = ({ title, noun, emptyText, taskName, groups, onSearch, onShowAll
             ) : (
                 <Box as="ol" listStyleType="none" m={0} p={0}>
                     {shown.map((group) => (
-                        <Box as="li" key={group.app} py={1.5}>
+                        <Grid
+                            as="li"
+                            key={group.app}
+                            py={1.5}
+                            // Name, time, share and the action. The bar under them spans the first three, so
+                            // it ends where the share ends, whatever the width of the action.
+                            templateColumns="minmax(0, 1fr) auto 2.25rem auto"
+                            columnGap={2}
+                            rowGap={1}
+                            alignItems="center"
+                        >
                             <Flex alignItems="center" gap={2} minW={0}>
-                                <Box
-                                    w="10px"
-                                    h="10px"
-                                    borderRadius="2px"
-                                    flexShrink={0}
-                                    bg={group.color || 'border.emphasized'}
-                                    aria-hidden
-                                />
-                                {taskName === TrackItemType.AppTrackItem && <AppIcon app={group.app} />}
+                                <ColorSwatch color={group.color} />
+                                {taskName === TrackItemType.AppTrackItem && (
+                                    <AppIcon app={group.app} color={group.color} />
+                                )}
                                 <Text flex="1" minW={0} truncate title={group.app}>
                                     {group.app}
                                 </Text>
-                                <Text whiteSpace="nowrap" fontVariantNumeric="tabular-nums" fontWeight="medium">
-                                    {formatDurationCompact(group.duration)}
-                                </Text>
-                                <Text
-                                    w="2.25rem"
-                                    textAlign="right"
-                                    textStyle="xs"
-                                    color="fg.muted"
-                                    fontVariantNumeric="tabular-nums"
-                                >
-                                    {formatShare(total > 0 ? group.duration / total : 0)}
-                                </Text>
-                                <Tooltip content="Find these items in Search" positioning={{ placement: 'left' }}>
-                                    <IconButton
-                                        variant="ghost"
-                                        size="xs"
-                                        h={6}
-                                        minW={6}
-                                        // Quiet in a column of twenty; full ink on the row being pointed at and on focus.
-                                        color="fg.muted"
-                                        _hover={{ color: 'fg' }}
-                                        _focusVisible={{ color: 'fg' }}
-                                        css={{ '& svg': { width: '1rem', height: '1rem' } }}
-                                        aria-label={`Find these items in Search: ${group.app}`}
-                                        onClick={() => onSearch(taskName, group.app)}
-                                    >
-                                        {/* The Search page's icon, as in the header: where the button leads. */}
-                                        <LuSearch />
-                                    </IconButton>
-                                </Tooltip>
                             </Flex>
-                            {/* The bar is the row's share of the total, the same scale as in Search. */}
-                            <Box h="4px" mt={1} ml="18px" mr="5.25rem" borderRadius="full" bg="bg.muted" aria-hidden>
+                            <Text whiteSpace="nowrap" fontVariantNumeric="tabular-nums" fontWeight="medium">
+                                {formatDurationCompact(group.duration)}
+                            </Text>
+                            <Text textAlign="right" textStyle="xs" color="fg.muted" fontVariantNumeric="tabular-nums">
+                                {formatShare(total > 0 ? group.duration / total : 0)}
+                            </Text>
+                            {/* The same action as on a group in Search, where it leads. */}
+                            <ShowItemsButton
+                                name={group.app}
+                                tooltip="Show these items in Search"
+                                wordsShownIn="wideList"
+                                onClick={() => onSearch(taskName, group.app)}
+                            />
+                            {/* The bar is the row's share of the total, the same scale as in Search. It starts
+                                under the name, past the colour square. */}
+                            <Box gridColumn="1 / 4" h="4px" ml="18px" borderRadius="full" bg="bg.muted" aria-hidden>
                                 <Box
                                     h="100%"
                                     borderRadius="full"
-                                    bg={group.color || 'fg.subtle'}
+                                    bg={group.color ? themedColor(group.color, isDark) : 'fg.subtle'}
                                     style={{ width: `${total > 0 ? Math.max((group.duration / total) * 100, 1) : 0}%` }}
                                 />
                             </Box>
-                        </Box>
+                        </Grid>
                     ))}
                 </Box>
             )}

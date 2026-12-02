@@ -58,17 +58,22 @@ export const setDayFromTimerange = (visibleTimerange: DateTime[], timerange: Dat
 
 export const getTodayTimerange = (): DateTime[] => [DateTime.now().startOf('day'), DateTime.now().endOf('day')];
 
+const MINUTE_MS = 60 * 1000;
+
 export const getCenteredTimerange = (
     timerange: DateTime[],
     visibleTimerange: DateTime[],
     middleTime: DateTime,
 ): DateTime[] => {
-    const timeBetweenMs = visibleTimerange[1].diff(visibleTimerange[0]).milliseconds;
-    // The range ends at the given time: "the last two hours" is two hours up to now, with no empty strip after it.
-    const middlePoint = 0;
+    // The length is counted in whole minutes and the range starts on a whole minute, where the axis can put its
+    // first label and where the range fields, which show minutes, say it starts. Counting whole minutes keeps
+    // the seconds trimmed from the start from adding up while the range follows the clock.
+    const rawLengthMs = visibleTimerange[1].diff(visibleTimerange[0]).milliseconds;
+    const timeBetweenMs = Math.max(Math.floor(rawLengthMs / MINUTE_MS) * MINUTE_MS, MINUTE_MS);
 
-    let beginDate = middleTime.minus({ milliseconds: timeBetweenMs - middlePoint });
-    let endDate = middleTime.plus({ milliseconds: middlePoint });
+    // The range ends at the given time: "the last two hours" is two hours up to now, with no empty strip after it.
+    let beginDate = middleTime.minus({ milliseconds: timeBetweenMs }).startOf('minute');
+    let endDate = middleTime;
 
     // if new beginDate is smaller than actual timerange, then cap it with timeranges beginDate
     const underTime = timerange[0].diff(beginDate).milliseconds;

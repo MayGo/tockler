@@ -1,15 +1,18 @@
-import { Box, Button, Field, HStack, Input, Table, Text, VisuallyHidden } from '@chakra-ui/react';
+import { Button, Field, HStack, Input, Table, Text, VisuallyHidden } from '@chakra-ui/react';
 import { useEffect, useRef, useState } from 'react';
 import { LuPencil } from 'react-icons/lu';
 import { ICategory } from '../../@types/ICategory';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { ConfirmDeleteButton } from '../ConfirmDeleteButton';
 import { ColorPicker } from '../Timeline/ColorPicker';
+import { SavedSign, useReportSaved } from './SavedSign';
 import { SettingsPanel, SettingsSection } from './SettingRow';
 import { showErrorToast } from './categoryErrors';
+import { ColorSwatch } from '../ColorSwatch';
 
 // Starting colours for new categories: distinct from each other and readable on both themes.
-const CATEGORY_COLORS = ['#8363ff', '#2f9e78', '#e2734b', '#3c8dd9', '#c9a13b', '#c2569b', '#5f7285', '#7aa33a'];
+// None from blue round to violet, which the interface keeps for buttons and selection.
+const CATEGORY_COLORS = ['#2f9e78', '#e2734b', '#c9a13b', '#c2569b', '#7aa33a', '#8a5a3c', '#22a1a8', '#8a8f98'];
 
 const nextColor = (used: (string | null | undefined)[]) => {
     const taken = new Set(used.map((color) => color?.toLowerCase()));
@@ -17,6 +20,8 @@ const nextColor = (used: (string | null | undefined)[]) => {
 };
 
 const EMPTY_CATEGORY = { name: '', color: CATEGORY_COLORS[0] };
+
+const categorySavedKey = (id: number) => `category.${id}`;
 
 export const CategoryForm = () => {
     const categories = useStoreState((state) => state.categories);
@@ -30,6 +35,7 @@ export const CategoryForm = () => {
     const [isCreating, setIsCreating] = useState(false);
     const [nameMissing, setNameMissing] = useState(false);
     const newNameRef = useRef<HTMLInputElement>(null);
+    const reportSaved = useReportSaved();
 
     useEffect(() => {
         fetchCategories().catch((error) => showErrorToast('Could not load categories', error));
@@ -71,6 +77,7 @@ export const CategoryForm = () => {
                 category: { name: editingCategory.name.trim(), color: editingCategory.color },
             });
             setEditingCategory(null);
+            reportSaved(categorySavedKey(editingCategory.id));
         } catch (error) {
             showErrorToast('Could not save category', error);
         }
@@ -115,7 +122,6 @@ export const CategoryForm = () => {
                                             {isEditing ? (
                                                 <HStack gap={2}>
                                                     <ColorPicker
-                                                        compact
                                                         label="Category colour"
                                                         color={editingCategory.color || '#ffffff'}
                                                         onChange={(color: string) =>
@@ -140,16 +146,15 @@ export const CategoryForm = () => {
                                                 </HStack>
                                             ) : (
                                                 <HStack gap={2}>
-                                                    <Box
-                                                        w="10px"
-                                                        h="10px"
-                                                        borderRadius="2px"
-                                                        flexShrink={0}
-                                                        bg={cat.color || 'border.emphasized'}
+                                                    <ColorSwatch
+                                                        color={cat.color}
+                                                        aria-hidden={undefined}
                                                         role="img"
                                                         aria-label={cat.color ? `Colour ${cat.color}` : 'No colour'}
                                                     />
                                                     <Text>{cat.name}</Text>
+                                                    {/* After the name, where the row has room to spare. */}
+                                                    <SavedSign name={categorySavedKey(cat.id)} />
                                                 </HStack>
                                             )}
                                         </Table.Cell>

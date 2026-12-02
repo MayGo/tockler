@@ -248,6 +248,15 @@ describe('getFollowingTimerange', () => {
         const twoHours = [at('15:10:00'), at('17:10:00')];
         expect(clock(getFollowingTimerange(bounds, twoHours, at('17:40:00'), items))).toEqual(['15:40:00', '17:40:00']);
     });
+
+    it('starts the moved range on a whole minute, where the axis has a label, and does not stretch it', () => {
+        const twoHours = [at('15:10:00'), at('17:10:00')];
+        const first = getFollowingTimerange(bounds, twoHours, at('17:40:03'), items);
+        expect(clock(first)).toEqual(['15:40:00', '17:40:03']);
+        // The three seconds the first step added are not carried into the next.
+        const second = getFollowingTimerange(bounds, first, at('17:41:58'), items);
+        expect(clock(second)).toEqual(['15:41:00', '17:41:58']);
+    });
 });
 
 describe('getAppBlocks', () => {

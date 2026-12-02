@@ -21,7 +21,14 @@ import { RootContext } from '../../RootContext';
 import { SummaryContext } from '../../SummaryContext';
 import { formatDurationCompact } from '../../utils';
 import { BarTooltipContent, BarWithTooltip, HOVERABLE_BAR_CLASS, useHoveredBar } from '../Timeline/BarWithTooltip';
-import { dateToDayLabel, formatToHours, onlineAxisTicks } from './LineChart.util';
+import {
+    dateToDayLabel,
+    formatHourOfDay,
+    formatToHours,
+    onlineAxisTicks,
+    UsualHours,
+    usualHours,
+} from './LineChart.util';
 
 const scale: { x: 'time'; y: 'linear' } = { x: 'time', y: 'linear' };
 const padding = { left: 44, top: 12, bottom: 28, right: 8 };
@@ -74,6 +81,68 @@ const DayBand = ({ scale, at, bandWidth, plotHeight }: DayBandProps) => {
         />
     );
 };
+
+interface UsualHoursBandProps {
+    /** Victory gives chart children the scale. */
+    scale?: { y?: (hour: number) => number };
+    hours: UsualHours;
+    // Not `width` and `height`: Victory gives every chart child the chart's own under those names.
+    bandWidth: number;
+    plotHeight: number;
+}
+
+/**
+ * The hours a day usually runs between, as a band across the whole month. The bars alone are a row of
+ * near-equal strokes; against the band an early start or a late end shows at a glance. Drawn first, so the
+ * grid lines and the bars lie over it.
+ */
+const UsualHoursBand = ({ scale: chartScale, hours, bandWidth, plotHeight }: UsualHoursBandProps) => {
+    const plotBottom = padding.top + Math.max(plotHeight, 0);
+    const within = (y: number) => Math.min(Math.max(y, padding.top), plotBottom);
+    const top = within(Number(chartScale?.y?.(hours.start)));
+    const bottom = within(Number(chartScale?.y?.(hours.end)));
+    if (!(bottom > top)) {
+        return null;
+    }
+    return (
+        <rect
+            x={padding.left}
+            y={top}
+            width={Math.max(bandWidth, 0)}
+            height={bottom - top}
+            // One step from the card's own surface: seen, and far quieter than the green of the bars.
+            fill="var(--chakra-colors-bg-muted)"
+            pointerEvents="none"
+            aria-hidden
+        />
+    );
+};
+
+const usualHoursRange = (hours: UsualHours) => `${formatHourOfDay(hours.start)}–${formatHourOfDay(hours.end)}`;
+
+/** The key of the second chart: its one series and, when there is one, the band behind it. */
+const SpanKey = ({ usual }: { usual: UsualHours | null }) => (
+    <Flex as="ul" listStyleType="none" gap={4} textStyle="xs" color="fg.muted" whiteSpace="nowrap" aria-label="Key">
+        <Flex as="li" alignItems="center" gap={1.5}>
+            <Box w="10px" h="10px" borderRadius="2px" bg={COLORS.green} />
+            First to last time online
+        </Flex>
+        {usual && (
+            <Flex as="li" alignItems="center" gap={1.5}>
+                {/* The band's own fill. The outline is for the swatch alone: so small, the fill would not show. */}
+                <Box
+                    w="10px"
+                    h="10px"
+                    borderRadius="2px"
+                    bg="bg.muted"
+                    borderWidth="1px"
+                    borderColor="border.emphasized"
+                />
+                {`Usual hours ${usualHoursRange(usual)}`}
+            </Flex>
+        )}
+    </Flex>
+);
 
 const SeriesKey = () => (
     <Flex as="ul" listStyleType="none" gap={4} textStyle="xs" color="fg.muted" aria-label="Key">
@@ -132,9 +201,9 @@ const Panel = ({ title, description, extra, children }: PanelProps) => (
                 {extra}
             </Flex>
         </Box>
-        <Box bg="bg.subtle" borderRadius="md" py={1}>
-            {children}
-        </Box>
+        {/* Straight on the card, with no fill of its own: a filled panel here was a box inside a box. The box
+            stays, because the chart takes its size from it. */}
+        <Box py={1}>{children}</Box>
     </Box>
 );
 
@@ -344,6 +413,25 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
         { length: Math.floor((spanEnd - spanStart) / spanStep) + 1 },
         (_, index) => spanStart + index * spanStep,
     );
+    // No start and end of the workday can be set in the app, only its length, so the band is taken from the
+    // month itself.
+    const usual = usualHours(
+        onlineTimesValues.map((d) => {
+            const first = hourOfDay(d.beginDate);
+            const last = hourOfDay(d.endDate);
+            // A day that ran past midnight ends at the foot of the chart.
+            return { first, last: last < first ? 24 : last };
+        }),
+    );
+    // What the band is, in words: under the heading, and in the description a screen reader has of the chart.
+    const spanDescription = `Each bar runs from the first to the last time the computer was in use that day, breaks included.${
+        usual ? ' The band is your usual hours: the median first and last time this month.' : ''
+    }`;
+    const spanChartTitle = `First and last time online per day, as bars.${
+        usual
+            ? ` A band behind the bars marks your usual hours, ${formatHourOfDay(usual.start)} to ${formatHourOfDay(usual.end)}.`
+            : ''
+    } The calendar above gives the times for each day.`;
     // Morning at the top, as a day reads in a calendar.
     const spanDomain: ForAxes<DomainTuple> = { x: xDomain, y: [spanEnd, spanStart] };
 
@@ -411,31 +499,27 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
             </Panel>
             <Panel
                 title="First and last online"
-                description="Each bar runs from the first to the last time the computer was in use that day, breaks included."
-                extra={
-                    hoveredSpan ? (
-                        <Readout content={hoveredSpan} />
-                    ) : (
-                        // The line has a key at rest, like the chart above, so it never stands empty.
-                        <Flex alignItems="center" gap={1.5} textStyle="xs" color="fg.muted">
-                            <Box w="10px" h="10px" borderRadius="2px" bg={COLORS.green} aria-hidden />
-                            First to last time online
-                        </Flex>
-                    )
-                }
+                description={spanDescription}
+                // The line has a key at rest, like the chart above, so it never stands empty.
+                extra={hoveredSpan ? <Readout content={hoveredSpan} /> : <SpanKey usual={usual} />}
             >
                 <VictoryChart
                     theme={chartTheme}
                     scale={scale}
                     domain={spanDomain}
-                    containerComponent={
-                        <VictoryContainer title="First and last time online per day, as bars. The calendar above gives the times for each day." />
-                    }
+                    containerComponent={<VictoryContainer title={spanChartTitle} />}
                     width={chartWidth}
                     height={chartHeight}
                     padding={padding}
                     domainPadding={domainPadding}
                 >
+                    {usual && (
+                        <UsualHoursBand
+                            hours={usual}
+                            bandWidth={plotWidth}
+                            plotHeight={chartHeight - padding.top - padding.bottom}
+                        />
+                    )}
                     <VictoryAxis
                         orientation="left"
                         tickValues={spanTicks}

@@ -130,6 +130,8 @@ export const Input = forwardRef((props: BaseProps, inputRef: Ref<any>) => {
                 autoComplete="off"
                 data-testid="DatepickerInput"
                 onFocus={handleOnFocus}
+                // A field that already has the focus gets no focus event from a click, and still opens.
+                onClick={() => onClick()}
                 onChange={handleOnChange}
             />
         </InputGroup>

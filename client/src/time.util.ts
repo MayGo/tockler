@@ -81,7 +81,8 @@ export const formatClock = (milliseconds: number): string => {
     const seconds = totalSeconds % 60;
 
     if (hours > 0) {
-        return minutes ? `${hours}h ${minutes}m` : `${hours}h`;
+        // The minutes stay when there are none, as in every other duration of an hour or more.
+        return `${hours}h ${minutes}m`;
     }
     if (minutes > 0) {
         return `${minutes}m`;

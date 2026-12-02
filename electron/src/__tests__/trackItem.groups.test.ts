@@ -19,7 +19,14 @@ const TO = new Date(getTimestamp('2023-01-10T23:59:59')).toISOString();
 
 const appItem = (app: string, title: string, startsAt: string, minutes: number, color = '#111111'): NewTrackItem => {
     const beginDate = getTimestamp(startsAt);
-    return { app, title, color, taskName: TrackItemType.AppTrackItem, beginDate, endDate: beginDate + minutes * MINUTE };
+    return {
+        app,
+        title,
+        color,
+        taskName: TrackItemType.AppTrackItem,
+        beginDate,
+        endDate: beginDate + minutes * MINUTE,
+    };
 };
 
 describe('findItemGroups', () => {
@@ -85,5 +92,32 @@ describe('findItemGroups', () => {
         await expect(
             findItemGroups(FROM, TO, TrackItemType.AppTrackItem, '', 'url; DROP TABLE TrackItems' as never),
         ).rejects.toThrow('Cannot group items');
+    });
+
+    // The search list's Duration heading sorts by this: a length is not a column of its own.
+    it('puts the items of a search in order of how long they lasted', async () => {
+        const { findAllItems } = (await import('../drizzle/worker/queries/track-item-service')).trackItemService;
+        const minutes = (items: { beginDate: number; endDate: number }[]) =>
+            items.map((item) => (item.endDate - item.beginDate) / MINUTE);
+
+        const longestFirst = await findAllItems(
+            FROM,
+            TO,
+            TrackItemType.AppTrackItem,
+            '',
+            { limit: 10, offset: 0, sortByKey: 'duration', sortByOrder: 'desc' },
+            false,
+        );
+        expect(minutes(longestFirst.data)).toEqual([40, 30, 20, 5, 1]);
+
+        const shortestFirst = await findAllItems(
+            FROM,
+            TO,
+            TrackItemType.AppTrackItem,
+            '',
+            { limit: 2, offset: 0, sortByKey: 'duration', sortByOrder: 'asc' },
+            false,
+        );
+        expect(minutes(shortestFirst.data)).toEqual([1, 5]);
     });
 });

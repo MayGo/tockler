@@ -5,7 +5,8 @@ import { RootContext } from '../../RootContext';
 import { useNavigate } from 'react-router-dom';
 import { SummaryContext } from '../../SummaryContext';
 import { CALENDAR_MODE, DAY_MONTH_FORMAT } from '../../SummaryContext.util';
-import { getPeriodFigures, periodKeyLabel, sumSummary } from './SummaryCalendar.util';
+import { ComparisonText, formatComparison } from './PeriodComparison.util';
+import { getPeriodFigures, PeriodFigures, periodKeyLabel, sumSummary } from './SummaryCalendar.util';
 import { COLORS, convertDate, TIME_FORMAT_SHORT } from '../../constants';
 import { Logger } from '../../logger';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
@@ -24,11 +25,13 @@ const Dot = ({ color }: { color: string }) => (
     <Box w="8px" h="8px" borderRadius="2px" bg={color} flexShrink={0} aria-hidden />
 );
 
-// The same square as in the day cells, at every width.
+// The same square as in the day cells, at every width. Between the `lg` and `xl` widths the week column is too
+// narrow for the word beside a figure such as "35h 34m": the square says which it is, as it does in the day
+// cells, and the word stays for screen readers.
 const Row = ({ color, label, value }: { color: string; label: string; value: string }) => (
     <Flex alignItems="center" gap={1.5} minW={0}>
         <Dot color={color} />
-        <Text as="span" color="fg.muted">
+        <Text as="span" color="fg.muted" srOnly={{ base: false, lg: true, xl: false }}>
             {label}
         </Text>
         <Text as="span" whiteSpace="nowrap">
@@ -37,25 +40,73 @@ const Row = ({ color, label, value }: { color: string; label: string; value: str
     </Flex>
 );
 
-/** One figure for the whole month or year. A colour square, where given, is the key for the cells below. */
-const Figure = ({ label, value, detail, color }: { label: string; value: string; detail?: string; color?: string }) => (
-    <Box minW={0}>
-        <Flex as="dt" alignItems="center" gap={1.5} textStyle="xs" color="fg.muted" whiteSpace="nowrap">
+// From the `xl` width each figure stands over a column of the calendar: seven days and a narrower column of week
+// totals, or the six months a year has to a row. CalendarMonth and CalendarYear do not export their columns, so
+// these repeat them and have to change with them. In a narrower window a calendar column is too narrow for a
+// figure such as "121h 24m", and the six figures share the width evenly.
+const MONTH_COLUMNS = {
+    base: 'repeat(6, minmax(0, 1fr))',
+    xl: 'repeat(7, minmax(0, 1fr)) minmax(0, 0.9fr)',
+};
+const YEAR_COLUMNS = {
+    base: 'repeat(3, minmax(0, 1fr))',
+    lg: 'repeat(4, minmax(0, 1fr))',
+    xl: 'repeat(6, minmax(0, 1fr))',
+};
+// How far a figure stands from the left edge of its column: as far as the day number or month name under it
+// where the columns are the calendar's, and otherwise so that the first figure starts with the card's own text.
+const MONTH_INSET = { base: 2, xl: 3 };
+const YEAR_INSET = { base: 2, lg: 3 };
+
+interface FigureProps {
+    label: string;
+    value: string;
+    detail?: string;
+    /** How the figure differs from the period before, where that is known. */
+    comparison?: ComparisonText | null;
+    /** The month view, whose columns are too narrow in a small window for the comparison on one line. */
+    isMonth?: boolean;
+    color?: string;
+}
+
+/**
+ * One figure for the whole month or year. A colour square, where given, is the key for the cells below.
+ * The label, the value and the notes under it each stand in a row all the figures share: a label on two lines
+ * or a missing comparison leaves the values on one baseline.
+ */
+const Figure = ({ label, value, detail, comparison, isMonth = false, color }: FigureProps) => (
+    <Grid templateRows="subgrid" gridRow="span 3" minW={0} pl={isMonth ? MONTH_INSET : YEAR_INSET} pr={1} pb={3}>
+        {/* Against the value, as a column heading on two lines stands on the line under it. */}
+        <Flex as="dt" alignSelf="end" alignItems="center" gap={1.5} textStyle="xs" color="fg.muted" textWrap="balance">
             {/* Square, then label: the order of every other key in the app. */}
             {color && <Dot color={color} />}
             {label}
         </Flex>
-        <Flex as="dd" m={0} alignItems="baseline" gap={1.5} whiteSpace="nowrap">
-            <Text as="span" textStyle="lg" fontWeight="semibold" fontVariantNumeric="tabular-nums">
-                {value}
-            </Text>
-            {detail && (
-                <Text as="span" textStyle="xs" color="fg.muted">
-                    {detail}
-                </Text>
-            )}
-        </Flex>
-    </Box>
+        <Text as="dd" m={0} textStyle="lg" fontWeight="semibold" fontVariantNumeric="tabular-nums" whiteSpace="nowrap">
+            {value}
+        </Text>
+        {(detail || comparison) && (
+            <Box as="dd" m={0} textStyle="xs" color="fg.muted" fontVariantNumeric="tabular-nums">
+                {detail && <Text whiteSpace="nowrap">{detail}</Text>}
+                {/* One line where the column has room. Otherwise it breaks between its two parts, before
+                    "vs", and nowhere else. */}
+                {comparison && (
+                    <Text>
+                        <Text as="span" whiteSpace="nowrap">
+                            {comparison.change}
+                        </Text>{' '}
+                        <Text
+                            as="span"
+                            whiteSpace="nowrap"
+                            display={isMonth ? { base: 'block', lg: 'inline' } : 'inline'}
+                        >
+                            {comparison.reference}
+                        </Text>
+                    </Text>
+                )}
+            </Box>
+        )}
+    </Grid>
 );
 
 const NO_VALUE = '–';
@@ -164,6 +215,7 @@ export const SummaryCalendar = () => {
         logSummary,
         onlineSummary,
         onlineTimesSummary,
+        previousPeriod,
         isLoading,
     } = useContext(SummaryContext);
 
@@ -222,7 +274,14 @@ export const SummaryCalendar = () => {
     const workdayMs = Number(workSettings.hoursToWork) * 60 * 60 * 1000;
     const figures = getPeriodFigures(onlineSummary, logSummary, isMonthMode ? workdayMs : 0);
     const unit = isMonthMode ? 'day' : 'month';
-    const figureCount = isMonthMode && workdayMs > 0 ? 6 : 5;
+    // No red or green for these: more hours are not better or worse.
+    const comparisonOf = (pick: (of: PeriodFigures) => number) =>
+        previousPeriod &&
+        formatComparison({
+            current: pick(figures),
+            previous: pick(previousPeriod.figures),
+            label: previousPeriod.label,
+        });
     const periodName = selectedDate.toFormat(isMonthMode ? 'MMMM yyyy' : 'yyyy');
     const longestLabel = figures.longestKey ? periodKeyLabel(figures.longestKey, selectedDate.year) : undefined;
 
@@ -263,23 +322,28 @@ export const SummaryCalendar = () => {
                         <Grid
                             as="dl"
                             m={0}
-                            px={4}
-                            pb={4}
-                            // Even rows at any width: three to a row, or all in one when the window is wide.
-                            templateColumns={{
-                                base: 'repeat(3, minmax(0, 1fr))',
-                                xl: `repeat(${figureCount}, minmax(0, 1fr))`,
-                            }}
-                            columnGap={6}
-                            rowGap={3}
+                            pb={1}
+                            // One figure over each column of the calendar, from the first, set in as far as
+                            // the day numbers and month names below: label and number start on one line.
+                            templateColumns={isMonthMode ? MONTH_COLUMNS : YEAR_COLUMNS}
+                            px={isMonthMode ? { base: 2, xl: 0 } : undefined}
+                            columnGap="1px"
                             aria-label={`Figures for ${periodName}`}
                         >
                             <Figure
+                                isMonth={isMonthMode}
                                 label={isMonthMode ? 'Days recorded' : 'Months recorded'}
                                 value={String(figures.recorded)}
                             />
-                            <Figure label="Online" color={COLORS.green} value={duration(figures.onlineTotal)} />
                             <Figure
+                                isMonth={isMonthMode}
+                                label="Online"
+                                color={COLORS.green}
+                                value={duration(figures.onlineTotal)}
+                                comparison={comparisonOf((of) => of.onlineTotal)}
+                            />
+                            <Figure
+                                isMonth={isMonthMode}
                                 label={`Average per recorded ${unit}`}
                                 value={duration(figures.average)}
                                 detail={
@@ -287,15 +351,24 @@ export const SummaryCalendar = () => {
                                         ? `of ${workSettings.hoursToWork}h planned`
                                         : undefined
                                 }
+                                comparison={comparisonOf((of) => of.average)}
                             />
-                            <Figure label="Tasks" color={COLORS.tasks} value={duration(figures.tasksTotal)} />
                             <Figure
+                                isMonth={isMonthMode}
+                                label="Tasks"
+                                color={COLORS.tasks}
+                                value={duration(figures.tasksTotal)}
+                                comparison={comparisonOf((of) => of.tasksTotal)}
+                            />
+                            <Figure
+                                isMonth={isMonthMode}
                                 label={`Longest ${unit}`}
                                 value={duration(figures.longestMs)}
                                 detail={longestLabel}
                             />
                             {isMonthMode && workdayMs > 0 && (
                                 <Figure
+                                    isMonth={isMonthMode}
                                     label={`Days of ${workSettings.hoursToWork} hours or more`}
                                     value={String(figures.reachedWorkday)}
                                     detail={figures.recorded > 0 ? `of ${figures.recorded}` : undefined}

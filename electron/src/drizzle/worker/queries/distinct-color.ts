@@ -1,29 +1,55 @@
 /**
  * Default colours for newly seen apps, in the order they are handed out. A random colour often lands next to one
- * already in use, and then two apps look the same in the timeline. Violet, magenta and pink are left out: new
- * tasks start in those. The first ten differ in hue or clearly in lightness, so no two of them pass for each
- * other as small swatches (gold next to tan did), and none is the green that means online in the lane above the
- * apps. The closer shades come last, for people with more apps than that. None is very dark or very pale, so
- * each shows on the light and on the dark theme.
+ * already in use, and then two apps look the same in the timeline. Blue, indigo and violet are left out: those
+ * belong to the interface (buttons, selection, the visible range and the "now" line). Magenta, pink and rose are
+ * left out too: new tasks start in those. The first ten differ in hue or clearly in lightness, so no two of them
+ * pass for each other as small swatches (gold next to tan did), and none is the green that means online in the
+ * lane above the apps. The closer shades come last, for people with more apps than that. None is very dark or
+ * very pale, so each shows on the light and on the dark theme.
  */
 export const APP_COLORS = [
-    '#3c8dd9',
+    '#22a1a8',
     '#e0a93f',
     '#ef6f53',
-    '#22a1a8',
-    '#8a8f98',
-    '#7fc4de',
     '#8a5a3c',
-    '#44578a',
     '#b9c44a',
+    '#7fc4de',
     '#f3b99a',
+    '#8a8f98',
     '#4fb286',
-    '#3d8a78',
     '#b5503c',
+    '#3d8a78',
     '#6b7a3f',
     '#cdb27c',
     '#c98a6b',
 ];
+
+/** Hues from blue round to violet, in degrees: the interface's own, for buttons, selection and the "now" line. */
+const INTERFACE_HUES = { from: 205, to: 285 };
+/** Under this saturation a colour is a grey, with too little hue to be taken for the interface's. */
+const GREY_SATURATION = 0.15;
+
+/** True for a "#rrggbb" colour in the hues the interface uses. An app or a task in one reads as a control. */
+export function hasInterfaceHue(hex: string): boolean {
+    const digits = /^#?([0-9a-f]{6})$/i.exec(hex.trim())?.[1];
+    if (!digits) {
+        return false;
+    }
+    const [red = 0, green = 0, blue = 0] = [0, 2, 4].map((start) => parseInt(digits.slice(start, start + 2), 16));
+    const max = Math.max(red, green, blue);
+    const spread = max - Math.min(red, green, blue);
+    if (max === 0 || spread / max < GREY_SATURATION) {
+        return false;
+    }
+    const sixth =
+        max === red
+            ? ((green - blue) / spread) % 6
+            : max === green
+              ? (blue - red) / spread + 2
+              : (red - green) / spread + 4;
+    const hue = (sixth * 60 + 360) % 360;
+    return hue >= INTERFACE_HUES.from && hue <= INTERFACE_HUES.to;
+}
 
 type Lab = [number, number, number];
 

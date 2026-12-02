@@ -25,9 +25,9 @@ export const convertDate = (d: Date | number | DateTime): DateTime => {
 
 // The colour of time online, the same wherever it is drawn: timeline status, summary and tray.
 // Online time: a green that passes 3:1 against the light theme's surfaces.
-// Task time as a total (the Summary charts and calendar) is a blue of its own: the sum of every task has the
-// colour of none of them, and it is not the violet of buttons, selection and today's marker either.
-export const COLORS = { green: '#4C9A2A', tasks: '#3B82C4' };
+// Task time as a total (the Summary charts and calendar) is a slate set in the theme, lighter on the dark theme:
+// the sum of every task has the colour of none of them, and no hue an app or the interface uses.
+export const COLORS = { green: '#4C9A2A', tasks: 'var(--chakra-colors-series-tasks)' };
 
 // The colour the app stores for online time by default. It is too pale on white, so it is drawn as the green
 // above. A colour the user picked for online time is anything else, and is drawn as picked.

@@ -91,3 +91,44 @@ export const timeTickValues = () => {
 };
 
 export const dayTickValues = (t) => generateTickValues(t, 31, 'day', 'month');
+
+interface DaySpan {
+    /** The first and the last time online that day, as hours of the day: 8.5 is 08:30. */
+    first: number;
+    last: number;
+}
+
+export interface UsualHours {
+    start: number;
+    end: number;
+}
+
+// Fewer days than this have no usual time yet.
+const MIN_DAYS_FOR_USUAL_HOURS = 3;
+
+const median = (numbers: number[]) => {
+    const sorted = [...numbers].sort((a, b) => a - b);
+    const middle = Math.floor(sorted.length / 2);
+    const upper = sorted[middle] ?? 0;
+    return sorted.length % 2 === 0 ? ((sorted[middle - 1] ?? upper) + upper) / 2 : upper;
+};
+
+/**
+ * The hours a day usually runs between: the median first and the median last time online of the days given.
+ * The median, not the average, so one night shift does not move it. Nothing for too few days, or when the two
+ * do not make a stretch of time.
+ */
+export const usualHours = (days: DaySpan[]): UsualHours | null => {
+    if (days.length < MIN_DAYS_FOR_USUAL_HOURS) {
+        return null;
+    }
+    const start = median(days.map((day) => day.first));
+    const end = median(days.map((day) => day.last));
+    return end > start ? { start, end } : null;
+};
+
+/** An hour of the day as a time: 8.5 is "08:30". */
+export const formatHourOfDay = (hours: number) => {
+    const minutes = Math.round(hours * 60);
+    return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+};

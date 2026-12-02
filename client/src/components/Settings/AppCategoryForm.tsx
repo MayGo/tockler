@@ -3,11 +3,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { AiOutlineSearch } from 'react-icons/ai';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { AppIcon } from '../AppIcon';
+import { ColorSwatch } from '../ColorSwatch';
 import { IndeterminateCheckbox } from '../TrackItemTable/IndeterminateCheckbox';
 import { NativeSelect } from '../ui/native-select';
 import { toaster } from '../ui/toaster';
 import { filterApps } from './AppCategoryForm.utils';
 import { showErrorToast } from './categoryErrors';
+import { SavedSign, useReportSaved } from './SavedSign';
 import { SettingsPanel } from './SettingRow';
 
 // The list grows with every app ever used; the filter finds the rest.
@@ -16,6 +18,8 @@ const VISIBLE_APPS = 30;
 const NO_CATEGORY = '';
 
 const pluralizeApps = (count: number) => (count === 1 ? '1 app' : `${count} apps`);
+
+const appSavedKey = (appName: string) => `appCategory.${appName}`;
 
 export const AppCategoryForm = () => {
     const appSettings = useStoreState((state) => state.appSettings);
@@ -27,6 +31,7 @@ export const AppCategoryForm = () => {
     const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
     const [bulkCategory, setBulkCategory] = useState(NO_CATEGORY);
     const [isApplying, setIsApplying] = useState(false);
+    const reportSaved = useReportSaved();
     const assignedCount = appSettings.filter((app) => app.categoryId).length;
     const { visible, total } = useMemo(() => filterApps(appSettings, query, VISIBLE_APPS), [appSettings, query]);
 
@@ -56,6 +61,7 @@ export const AppCategoryForm = () => {
     const handleCategoryChange = async (appName: string, categoryId: string) => {
         try {
             await setCategoryForApp({ appName, categoryId: categoryId ? parseInt(categoryId, 10) : null });
+            reportSaved(appSavedKey(appName));
         } catch (error) {
             showErrorToast(`Could not set category for ${appName}`, error);
         }
@@ -191,7 +197,8 @@ export const AppCategoryForm = () => {
                                 />
                             </Table.ColumnHeader>
                             <Table.ColumnHeader>App</Table.ColumnHeader>
-                            <Table.ColumnHeader w="16rem" pe={4}>
+                            {/* The select keeps its 16rem; the rest is the place of the "Saved" sign. */}
+                            <Table.ColumnHeader w="20.25rem" pe={4}>
                                 Category
                             </Table.ColumnHeader>
                         </Table.Row>
@@ -212,28 +219,26 @@ export const AppCategoryForm = () => {
                                 </Table.Cell>
                                 <Table.Cell>
                                     <Flex alignItems="center" gap={2} minW={0}>
-                                        <Box
-                                            w="10px"
-                                            h="10px"
-                                            borderRadius="2px"
-                                            flexShrink={0}
-                                            bg={app.color || 'border.emphasized'}
-                                            aria-hidden
-                                        />
-                                        <AppIcon app={app.name} />
+                                        <ColorSwatch color={app.color} />
+                                        <AppIcon app={app.name} color={app.color} />
                                         <Text truncate>{app.name}</Text>
                                     </Flex>
                                 </Table.Cell>
                                 <Table.Cell pe={4}>
-                                    <NativeSelect
-                                        aria-label={`Category for ${app.name}`}
-                                        value={app.categoryId || NO_CATEGORY}
-                                        onChange={(e) => handleCategoryChange(app.name, e.target.value)}
-                                        size="xs"
-                                        h={7}
-                                    >
-                                        {categoryOptions}
-                                    </NativeSelect>
+                                    <Flex alignItems="center" gap={2}>
+                                        <NativeSelect
+                                            aria-label={`Category for ${app.name}`}
+                                            value={app.categoryId || NO_CATEGORY}
+                                            onChange={(e) => handleCategoryChange(app.name, e.target.value)}
+                                            size="xs"
+                                            h={7}
+                                            flex="1"
+                                            minW={0}
+                                        >
+                                            {categoryOptions}
+                                        </NativeSelect>
+                                        <SavedSign name={appSavedKey(app.name)} />
+                                    </Flex>
                                 </Table.Cell>
                             </Table.Row>
                         ))}

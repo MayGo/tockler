@@ -8,7 +8,8 @@ import { matchesTitleKeyword } from './Timeline/titleSearch.utils';
 import { useTitleSearchMatches } from './Timeline/useTitleSearchMatches';
 
 import { TrackItemType } from '../enum/TrackItemType';
-import { formatDurationCompact } from '../utils';
+import { formatDurationCompact, formatDurationTotal } from '../utils';
+import { ColorSwatch } from './ColorSwatch';
 
 /** Logged time per task inside the visible range, longest first. */
 export const useTaskTotals = () => {
@@ -59,7 +60,7 @@ export const TaskList = () => {
             <Box as="ul" listStyleType="none" display="grid" rowGap={1}>
                 {data.map(({ app, title, color, timeDiffInMs }) => (
                     <Flex as="li" alignItems="center" minW={0} gap={2} h={6} key={`${app}_${title}`}>
-                        <Box bg={color} w="10px" h="10px" borderRadius="2px" flexShrink={0} aria-hidden />
+                        <ColorSwatch color={color} />
                         <Text fontWeight="medium" whiteSpace="nowrap">
                             {app}
                         </Text>
@@ -77,7 +78,10 @@ export const TaskList = () => {
                 <Flex justifyContent="space-between" mt={2} pt={2} borderTopWidth="1px" borderColor="border">
                     <Text color="fg.muted">Total</Text>
                     <Text fontWeight="medium" fontVariantNumeric="tabular-nums">
-                        {formatDurationCompact(totalMs)}
+                        {formatDurationTotal(
+                            totalMs,
+                            data.map((task) => task.timeDiffInMs),
+                        )}
                     </Text>
                 </Flex>
             )}

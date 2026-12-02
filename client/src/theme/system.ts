@@ -512,6 +512,11 @@ const config = defineConfig({
                     // label inside them, so this line is what shows where they are: 3:1 against the surface.
                     control: { value: { _light: '#8A8AA0', _dark: '#737389' } },
                 },
+                // Task time as a total (the Summary charts and calendar). A slate with no hue of its own: blue to
+                // purple belongs to the interface, and every other hue may be an app's or a task's colour.
+                series: {
+                    tasks: { value: { _light: '#5B6478', _dark: '#9AA5BD' } },
+                },
                 brand: {
                     solid: { value: { _light: '{colors.brand.600}', _dark: '{colors.brand.600}' } },
                     contrast: { value: 'white' },

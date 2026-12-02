@@ -9,27 +9,26 @@ import { useChartThemeState } from '../../routes/ChartThemeProvider';
 import { COLORS, displayColor } from '../../constants';
 import { getOnlineTime } from '../PieCharts/MetricTiles.utils';
 import { ShortTimeInterval } from '../TrayList/ShortTimeInterval';
+import { Tooltip } from '../ui/tooltip';
 import { ChartCircles } from './ChartCircles';
-import { CLOCK_MODE, getOnlineTimesForChart, getQuarters, getTotalOnlineDuration } from './OnlineChart.util';
+import {
+    CLOCK_MODE,
+    getDialMarks,
+    getDialWindow,
+    getOnlineTimesForChart,
+    getTotalOnlineDuration,
+} from './OnlineChart.util';
 import { OnlineChartTooltipLabel } from './OnlineChartTooltipLabel';
-
-const QUARTER_LABEL_HEIGHT = 16;
-const STACK_GAP = 6;
 
 const hourLabel = (date: DateTime) => date.toFormat('HH:mm');
 
-// A label beside the dial may take two lines (the hour the dial starts and ends at); above and below it the
-// height is fixed, because the overlays on the dial are placed from it.
-const QuarterLabel = ({ beside = false, ...props }: { beside?: boolean; children?: ReactNode }) => (
-    <Box minWidth="2.25rem" height={beside ? undefined : `${QUARTER_LABEL_HEIGHT}px`} aria-hidden>
-        <Text textStyle="xs" color="fg.muted" textAlign="center" whiteSpace="pre-line" {...props} />
-    </Box>
-);
+// Room around the ring for the hours named beside it and for "Now" above it.
+const DIAL_MARGIN = { x: 48, y: 24 };
+// How far outside the ring a mark's tick ends and its label starts.
+const TICK_LENGTH = 4;
+const LABEL_GAP = 8;
 
 const MINUTES = 60 * 1000;
-
-// Between the two hours at the seam of the 12-hour dial: room for the gap in the ring above or below them.
-const SEAM_GAP = '\u2003\u2002';
 
 /** How long the current stretch at the computer has lasted, and the one before it. */
 function useSessions(items: ITrackItem[]) {
@@ -101,40 +100,20 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
 
     const width = 164;
     const innerWidth = 126;
-    // The session arc sits inside the ring; its box is centred on the dial under the top label.
+    // The session arc sits inside the ring.
     const ringOffset = (width - innerWidth) / 2;
-    const [startDate, , , , endDate] = getQuarters(DateTime.now(), mode);
 
-    // The 12-hour dial is laid out like a clock face: 12 at the top, whichever twelve hours it covers. The
-    // period starts part of the way round. That point is both its first and its last hour, and the label there
-    // gives both: side by side above or below the dial, one over the other beside it.
-    const dialOffset = mode === CLOCK_MODE.HOURS_12 ? ((startDate.hour % 12) / 12) * 360 : 0;
-    const labelAt = (screenAngle: number) => {
-        const turned = (((screenAngle - dialOffset) % 360) + 360) % 360;
-        if (turned === 0) {
-            if (mode !== CLOCK_MODE.HOURS_12) {
-                return hourLabel(startDate);
-            }
-            // The day runs clockwise from the seam, so its start is on the side clockwise of it: to the left at
-            // the bottom, to the right at the top, above on the left side and below on the right.
-            const [first, second] =
-                screenAngle === 180 || screenAngle === 270
-                    ? [hourLabel(startDate), hourLabel(endDate)]
-                    : [hourLabel(endDate), hourLabel(startDate)];
-            const isBeside = screenAngle === 90 || screenAngle === 270;
-            return `${first}${isBeside ? '\n' : SEAM_GAP}${second}`;
-        }
-        return hourLabel(startDate.plus({ hours: (turned / 360) * mode }));
-    };
+    // The ring is the last 12 or 24 hours, clockwise, ending at the current time at the top. The hand and its
+    // label are always there, and no hour has to be named twice where the ring starts and ends.
+    const now = DateTime.now();
+    const dialWindow = getDialWindow(now, mode);
+    const [startDate, endDate] = dialWindow;
+    const marks = getDialMarks(dialWindow, mode);
 
-    const onlineTimeMs = getOnlineTime(items, [startDate, endDate]);
+    // The figure in the middle is the day's, as in the folded strip, whatever the ring covers.
+    const onlineTodayMs = getOnlineTime(items, [now.startOf('day'), now.endOf('day')]);
 
-    const pieData = getOnlineTimesForChart({
-        beginClamp: startDate,
-        endClamp: endDate,
-        items,
-        mode,
-    });
+    const pieData = getOnlineTimesForChart({ beginClamp: startDate, endClamp: endDate, items });
 
     const style: VictoryStyleInterface = {
         data: {
@@ -147,25 +126,14 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
 
     const sessionLine = MAX_TIMER - currentSession;
 
-    // Where "now" falls on the dial, as a tick across the ring. The dial runs clockwise from the top.
-    const nowFraction = (Date.now() - startDate.toMillis()) / (endDate.toMillis() - startDate.toMillis());
-    const nowAngle = nowFraction * 2 * Math.PI + (dialOffset * Math.PI) / 180;
     const centre = width / 2;
-    const nowPoint = (radius: number) => ({
-        x: centre + radius * Math.sin(nowAngle),
-        y: centre - radius * Math.cos(nowAngle),
-    });
-    // Where the 12-hour dial starts and ends.
-    const seamAngle = (dialOffset * Math.PI) / 180;
-    const seamPoint = (radius: number) => ({
-        x: centre + radius * Math.sin(seamAngle),
-        y: centre - radius * Math.cos(seamAngle),
-    });
-    const seamInner = seamPoint(innerWidth / 2 - 1);
-    const seamOuter = seamPoint(width / 2 + 1);
+    const pointAt = (angle: number, radius: number) => {
+        const radians = (angle * Math.PI) / 180;
+        return { x: centre + radius * Math.sin(radians), y: centre - radius * Math.cos(radians) };
+    };
     // The hand reaches past both edges of the ring, so it reads as a hand and not as a gap between periods.
-    const nowInner = nowPoint(innerWidth / 2 - 4);
-    const nowOuter = nowPoint(width / 2 + 3);
+    const nowInner = pointAt(0, innerWidth / 2 - 4);
+    const nowOuter = pointAt(0, width / 2 + 3);
 
     // The dial as text, for screen readers.
     const onlinePeriods = pieData
@@ -177,22 +145,24 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
         .join(', ');
 
     return (
-        <VStack position="relative" gap={`${STACK_GAP}px`}>
+        <VStack position="relative" gap={0}>
             {/* The dial as a list, for screen readers. */}
             <VisuallyHidden>
                 <h2>Online periods on the dial</h2>
                 <p>{onlinePeriods || 'No online time in this period.'}</p>
             </VisuallyHidden>
-            <QuarterLabel>{labelAt(0)}</QuarterLabel>
-
-            <HStack>
-                <QuarterLabel beside>{labelAt(270)}</QuarterLabel>
-
-                <Box>
+            <Box position="relative" width={`${width + DIAL_MARGIN.x * 2}px`} height={`${width + DIAL_MARGIN.y * 2}px`}>
+                <Box
+                    position="absolute"
+                    left={`${DIAL_MARGIN.x}px`}
+                    top={`${DIAL_MARGIN.y}px`}
+                    width={`${width}px`}
+                    height={`${width}px`}
+                >
                     <ChartCircles
                         width={width}
                         innerWidth={innerWidth}
-                        onlineTimeMs={<ShortTimeInterval totalMs={onlineTimeMs} ticking={isOnlineNow(items)} />}
+                        onlineTimeMs={<ShortTimeInterval totalMs={onlineTodayMs} ticking={isOnlineNow(items)} />}
                         lastSessionMs={lastSession}
                         currentSession={<ShortTimeInterval totalMs={currentSession} />}
                         sessionLengthMinutes={Math.round(MAX_TIMER / MINUTES)}
@@ -203,12 +173,10 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
                         width={width}
                         height={width}
                         innerRadius={innerWidth / 2}
-                        startAngle={dialOffset}
-                        endAngle={dialOffset + 360}
                         containerComponent={
                             <VictoryContainer
                                 responsive={false}
-                                title={`Online time on a ${mode === CLOCK_MODE.HOURS_12 ? 12 : 24} hour dial, ${hourLabel(startDate)} to ${hourLabel(endDate)}, laid out like a clock face`}
+                                title={`Online time over the last ${mode} hours, ${hourLabel(startDate)} to ${hourLabel(endDate)}, clockwise, ending at the current time at the top`}
                                 // The periods are listed once, in the text before the dial.
                                 desc="The online periods are listed before this dial."
                             />
@@ -220,67 +188,49 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
                         y={(datum) => datum.diff}
                         data={pieData}
                     />
-                    {/* A gap in the ring where the twelve hours begin and end, between the two hours named there. */}
-                    {mode === CLOCK_MODE.HOURS_12 && (
-                        <Box
-                            position="absolute"
-                            top={0}
-                            mt={`${QUARTER_LABEL_HEIGHT + STACK_GAP}px`}
-                            left="50%"
-                            ml={`${-centre}px`}
-                            zIndex={10}
-                            pointerEvents="none"
-                        >
-                            <svg width={width} height={width} overflow="visible" aria-hidden>
-                                <line
-                                    x1={seamInner.x}
-                                    y1={seamInner.y}
-                                    x2={seamOuter.x}
-                                    y2={seamOuter.y}
-                                    stroke="var(--chakra-colors-bg)"
-                                    strokeWidth={8}
-                                />
-                            </svg>
-                        </Box>
-                    )}
-                    {nowFraction >= 0 && nowFraction <= 1 && (
-                        <Box
-                            position="absolute"
-                            top={0}
-                            mt={`${QUARTER_LABEL_HEIGHT + STACK_GAP}px`}
-                            left="50%"
-                            ml={`${-centre}px`}
-                            zIndex={11}
-                            pointerEvents="none"
-                        >
-                            <svg width={width} height={width} overflow="visible" aria-hidden>
-                                <line
-                                    x1={nowInner.x}
-                                    y1={nowInner.y}
-                                    x2={nowOuter.x}
-                                    y2={nowOuter.y}
-                                    stroke="var(--chakra-colors-bg)"
-                                    strokeWidth={7}
-                                />
-                                {/* The same purple as the "now" line on the timeline. */}
-                                <line
-                                    x1={nowInner.x}
-                                    y1={nowInner.y}
-                                    x2={nowOuter.x}
-                                    y2={nowOuter.y}
-                                    stroke={onlineSinceColor}
-                                    strokeWidth={3}
-                                    strokeLinecap="round"
-                                />
-                            </svg>
-                        </Box>
-                    )}
+                    {/* The hours named around the ring, each with a tick, and the hand at the current time. */}
+                    <Box position="absolute" top={0} left={0} zIndex={11} pointerEvents="none">
+                        <svg width={width} height={width} overflow="visible" aria-hidden>
+                            {marks.map(({ angle, label }) => {
+                                const from = pointAt(angle, width / 2 + 1);
+                                const to = pointAt(angle, width / 2 + 1 + TICK_LENGTH);
+                                return (
+                                    <line
+                                        key={label}
+                                        x1={from.x}
+                                        y1={from.y}
+                                        x2={to.x}
+                                        y2={to.y}
+                                        stroke="var(--chakra-colors-border-control)"
+                                        strokeWidth={1}
+                                    />
+                                );
+                            })}
+                            {/* A break in the ring where the oldest hour meets the newest. */}
+                            <line
+                                x1={nowInner.x}
+                                y1={nowInner.y}
+                                x2={nowOuter.x}
+                                y2={nowOuter.y}
+                                stroke="var(--chakra-colors-bg)"
+                                strokeWidth={9}
+                            />
+                            {/* The same purple as the "now" line on the timeline. */}
+                            <line
+                                x1={nowInner.x}
+                                y1={nowInner.y}
+                                x2={nowOuter.x}
+                                y2={nowOuter.y}
+                                stroke={onlineSinceColor}
+                                strokeWidth={3}
+                                strokeLinecap="round"
+                            />
+                        </svg>
+                    </Box>
                     <Box
                         position="absolute"
-                        top={0}
-                        mt={`${QUARTER_LABEL_HEIGHT + STACK_GAP + ringOffset}px`}
-                        left="50%"
-                        ml={`${-(innerWidth / 2)}px`}
+                        top={`${ringOffset}px`}
+                        left={`${ringOffset}px`}
                         zIndex={10}
                         pointerEvents="none"
                     >
@@ -310,41 +260,66 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
                         </svg>
                     </Box>
                 </Box>
-
-                <QuarterLabel beside>{labelAt(90)}</QuarterLabel>
-            </HStack>
-
-            <QuarterLabel>{labelAt(180)}</QuarterLabel>
-            {nowFraction >= 0 && nowFraction <= 1 && (
-                // In the corner opposite the 12h and 24h buttons: under the dial it ran into the hour labels
-                // whenever the current time was near the bottom.
-                <HStack gap={1.5} position="absolute" alignSelf="flex-start" top="3px" aria-hidden>
+                {/* Each label starts at the end of its tick and grows away from the ring. */}
+                {marks.map(({ angle, label }) => {
+                    const radians = (angle * Math.PI) / 180;
+                    const anchor = pointAt(angle, width / 2 + 1 + TICK_LENGTH + LABEL_GAP / 2);
+                    return (
+                        <Text
+                            key={label}
+                            position="absolute"
+                            left={`${DIAL_MARGIN.x + anchor.x}px`}
+                            top={`${DIAL_MARGIN.y + anchor.y}px`}
+                            transform={`translate(${(Math.sin(radians) - 1) * 50}%, ${(-Math.cos(radians) - 1) * 50}%)`}
+                            textStyle="xs"
+                            lineHeight="1"
+                            color="fg.muted"
+                            fontVariantNumeric="tabular-nums"
+                            whiteSpace="nowrap"
+                            aria-hidden
+                        >
+                            {label}
+                        </Text>
+                    );
+                })}
+                {/* Right above the hand it names. */}
+                <HStack
+                    gap={1.5}
+                    position="absolute"
+                    left="50%"
+                    top={`${DIAL_MARGIN.y - 7}px`}
+                    transform="translate(-50%, -100%)"
+                    whiteSpace="nowrap"
+                    aria-hidden
+                >
                     <Box w="3px" h="10px" bg="brand.solid" borderRadius="full" />
-                    <Text textStyle="xs" color="fg.muted">
-                        Now {DateTime.now().toFormat('HH:mm')}
+                    <Text textStyle="xs" lineHeight="1" color="fg.muted" fontVariantNumeric="tabular-nums">
+                        Now {hourLabel(now)}
                     </Text>
                 </HStack>
-            )}
+            </Box>
             <ButtonGroup
                 attached
                 variant="outline"
                 size="xs"
                 position="absolute"
+                top={0}
                 alignSelf="flex-end"
                 role="group"
                 aria-label="Hours on the dial"
             >
                 {[CLOCK_MODE.HOURS_12, CLOCK_MODE.HOURS_24].map((option) => (
-                    <Button
-                        key={option}
-                        variant={mode === option ? 'subtle' : 'outline'}
-                        aria-pressed={mode === option}
-                        zIndex={mode === option ? 1 : undefined}
-                        px={2}
-                        onClick={() => setMode(option)}
-                    >
-                        {option === CLOCK_MODE.HOURS_12 ? '12h' : '24h'}
-                    </Button>
+                    <Tooltip key={option} content={`The last ${option} hours`}>
+                        <Button
+                            variant={mode === option ? 'subtle' : 'outline'}
+                            aria-pressed={mode === option}
+                            zIndex={mode === option ? 1 : undefined}
+                            px={2}
+                            onClick={() => setMode(option)}
+                        >
+                            {option === CLOCK_MODE.HOURS_12 ? '12h' : '24h'}
+                        </Button>
+                    </Tooltip>
                 ))}
             </ButtonGroup>
         </VStack>

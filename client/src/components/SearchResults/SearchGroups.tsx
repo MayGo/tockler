@@ -1,17 +1,18 @@
-import { Box, Button, Flex, Table, Text } from '@chakra-ui/react';
+import { Box, Flex, Table, Text } from '@chakra-ui/react';
 import { DateTime } from 'luxon';
 import { useEffect, useState } from 'react';
-import { LuList } from 'react-icons/lu';
 import { DATE_TIME_DISPLAY_FORMAT_SHORT } from '../../constants';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { Logger } from '../../logger';
 import { groupItems, ItemGroup, ItemGroupKey, ItemGroupsResult } from '../../services/trackItem.api';
 import { formatDurationCompact } from '../../utils';
+import { themedColor } from '../../color.util';
 import { AppIcon } from '../AppIcon';
+import { ColorSwatch } from '../ColorSwatch';
+import { useColorMode } from '../ui/color-mode';
 import { OverflowTextCell } from '../TrackItemTable/OverflowText';
 import { TriangleDownIcon } from '../ui/icons';
-import { Tooltip } from '../ui/tooltip';
-import { SHORT_WINDOW } from '../../theme/theme.utils';
+import { ShowItemsButton } from './ShowItemsButton';
 
 /** The most groups listed. Groups are sorted by time, so what is left out is the short tail. */
 const GROUP_LIMIT = 100;
@@ -49,6 +50,7 @@ export const SearchGroups = ({
     totalDuration,
     onOpenGroup,
 }: SearchGroupsProps) => {
+    const isDark = useColorMode().colorMode === 'dark';
     const [result, setResult] = useState<ItemGroupsResult>(EMPTY);
     const [isLoaded, setIsLoaded] = useState(false);
     const from = timerange[0].toMillis();
@@ -152,15 +154,10 @@ export const SearchGroups = ({
                                 <Table.Row key={`${group.app}\u0000${group.title ?? ''}`} _hover={{ bg: 'bg.subtle' }}>
                                     <Table.Cell whiteSpace="nowrap">
                                         <Flex alignItems="center" gap={2} minW={0}>
-                                            <Box
-                                                w="10px"
-                                                h="10px"
-                                                borderRadius="2px"
-                                                flexShrink={0}
-                                                bg={group.color || 'border.emphasized'}
-                                                aria-hidden
-                                            />
-                                            {taskName === TrackItemType.AppTrackItem && <AppIcon app={group.app} />}
+                                            <ColorSwatch color={group.color} />
+                                            {taskName === TrackItemType.AppTrackItem && (
+                                                <AppIcon app={group.app} color={group.color} />
+                                            )}
                                             <OverflowTextCell value={group.app} />
                                         </Flex>
                                     </Table.Cell>
@@ -219,46 +216,19 @@ export const SearchGroups = ({
                                                 <Box
                                                     h="100%"
                                                     borderRadius="full"
-                                                    bg={group.color || 'fg.subtle'}
+                                                    bg={group.color ? themedColor(group.color, isDark) : 'fg.subtle'}
                                                     style={{ width: `${Math.max(share * 100, 1)}%` }}
                                                 />
                                             </Box>
                                         </Flex>
                                     </Table.Cell>
                                     <Table.Cell py={1}>
-                                        {/* With room, the action says what it does; an icon alone left that
-                                            to a tooltip. */}
-                                        <Tooltip
-                                            content="Show these items in the list"
-                                            positioning={{ placement: 'left' }}
-                                        >
-                                            <Button
-                                                variant="ghost"
-                                                size="xs"
-                                                h={7}
-                                                minW={7}
-                                                px={{ base: 0, lg: 2 }}
-                                                // The size of the row's own text: smaller, it was the smallest
-                                                // words on the page.
-                                                textStyle="sm"
-                                                // A short window has 32px rows; the button shrinks with them.
-                                                // Quiet in a column of twenty; full ink on the row being pointed at and on focus.
-                                                color="fg.muted"
-                                                _hover={{ color: 'fg' }}
-                                                _focusVisible={{ color: 'fg' }}
-                                                css={{
-                                                    '& svg': { width: '1rem', height: '1rem' },
-                                                    [SHORT_WINDOW]: { height: '1.5rem', minWidth: '1.5rem' },
-                                                }}
-                                                aria-label={`Show items: ${label}`}
-                                                onClick={() => onOpenGroup(group)}
-                                            >
-                                                <LuList />
-                                                <Box as="span" display={{ base: 'none', lg: 'inline' }}>
-                                                    Show items
-                                                </Box>
-                                            </Button>
-                                        </Tooltip>
+                                        <ShowItemsButton
+                                            name={label}
+                                            tooltip="Show these items in the list"
+                                            wordsShownIn="wideWindow"
+                                            onClick={() => onOpenGroup(group)}
+                                        />
                                     </Table.Cell>
                                 </Table.Row>
                             );

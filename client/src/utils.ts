@@ -31,7 +31,10 @@ export const formatDurationInternal = (dur: number) => {
     return [hours && `${hours}h`, minutes && `${minutes}m`, seconds && `${seconds}s`].filter(Boolean).join(' ');
 };
 
-/** A duration for totals: seconds are dropped once there is an hour ("158h 1m", "45m 40s"). */
+/**
+ * A duration for totals: seconds are dropped once there is an hour ("158h 1m", "45m 40s"). The minutes stay even
+ * when there are none, so a column of these lines up: "10h 0m" between "11h 46m" and "10h 6m".
+ */
 export const formatDurationCompact = (dur: number) => {
     const { hours, minutes } = splitDuration(dur);
     if (!dur) {
@@ -40,8 +43,17 @@ export const formatDurationCompact = (dur: number) => {
     if (hours === 0) {
         return formatDurationInternal(dur);
     }
-    return minutes ? `${hours}h ${minutes}m` : `${hours}h`;
+    return `${hours}h ${minutes}m`;
 };
+
+const HOUR_MS = 60 * 60 * 1000;
+
+/**
+ * The total under a list of durations. When any row is short enough to show its seconds, the total shows its
+ * own: "52m 28s" and "37m 18s" add up to "1h 29m 46s", and a total cut to "1h 29m" looks like a wrong sum.
+ */
+export const formatDurationTotal = (total: number, rows: readonly number[]) =>
+    rows.some((row) => row > 0 && row < HOUR_MS) ? formatDurationInternal(total) : formatDurationCompact(total);
 
 export const ITEM_TYPES = {
     [TrackItemType.AppTrackItem]: 'App',

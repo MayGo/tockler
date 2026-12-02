@@ -5,6 +5,7 @@ import { AiOutlineDelete } from 'react-icons/ai';
 import { ITrackItem } from '../../@types/ITrackItem';
 import { Tooltip } from '../ui/tooltip';
 import { AnalyserItem, AnalyserTestItemI, testAnalyserItem } from './AnalyserForm.util';
+import { SavedSign } from './SavedSign';
 import { Switch } from '../ui/switch';
 
 interface AnalyserTestItemProps {
@@ -32,6 +33,8 @@ interface AnalyserFormItemProps {
     removeItem: () => void;
     appItems: ITrackItem[];
     saveItem: (data: Inputs) => void;
+    /** The name the pattern's saves are reported under. */
+    savedKey: string;
     /** Only the first row shows the column labels; the rest keep them for screen readers. */
     showLabels?: boolean;
 }
@@ -63,6 +66,7 @@ export const AnalyserFormItem = ({
     removeItem,
     appItems,
     saveItem,
+    savedKey,
     showLabels = true,
 }: AnalyserFormItemProps) => {
     // Generate unique IDs for this component instance
@@ -102,7 +106,8 @@ export const AnalyserFormItem = ({
     const analysedItems = (showTests && testAnalyserItem(appItems, analyserItem)) || [];
 
     const patternField = (name: 'findRe' | 'takeGroup' | 'takeTitle', label: string, placeholder: string) => (
-        <Field.Root invalid={!!errors[name]} flex="1 1 9rem" minW={0}>
+        // The starting width leaves room on the row for the sign's place in a window 800 wide.
+        <Field.Root invalid={!!errors[name]} flex="1 1 8rem" minW={0}>
             <Field.Label {...(showLabels ? {} : visuallyHidden)}>{label}</Field.Label>
             <Input
                 placeholder={placeholder}
@@ -121,6 +126,8 @@ export const AnalyserFormItem = ({
                 {patternField('takeGroup', 'Task name from', 'Regular expression')}
                 {patternField('takeTitle', 'Description from', 'Regular expression')}
                 <HStack gap={3} h={8} flexShrink={0}>
+                    {/* A pattern is saved whole, so one sign answers for its three fields and its switch. */}
+                    <SavedSign name={savedKey} suppressed={Object.keys(errors).length > 0} />
                     <Controller
                         name="enabled"
                         control={control}

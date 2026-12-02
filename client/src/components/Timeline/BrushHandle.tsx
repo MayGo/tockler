@@ -20,18 +20,21 @@ export const BrushHandle = ({ smaller = false, x = 0, width = 0, hideBeforeX, hi
     }
 
     return (
-        <rect
-            x={centre - VISIBLE_WIDTH / 2}
-            y={smaller ? 1 : 2}
-            width={VISIBLE_WIDTH}
-            height={height}
-            rx={2}
-            ry={2}
-            // The panel's own surface with the accent as outline: white would be the brightest thing on a dark page.
-            fill="var(--chakra-colors-bg-panel)"
-            stroke="var(--chakra-colors-brand-focus-ring)"
-            strokeWidth={1.5}
-            style={{ cursor: 'ew-resize' }}
-        />
+        <g style={{ cursor: 'ew-resize' }}>
+            {/* The whole of the area that takes the drag shows the resize pointer, not only the 8px that is drawn. */}
+            <rect x={x} y={0} width={width} height={height + 4} fill="transparent" />
+            <rect
+                x={centre - VISIBLE_WIDTH / 2}
+                y={smaller ? 1 : 2}
+                width={VISIBLE_WIDTH}
+                height={height}
+                rx={2}
+                ry={2}
+                // The panel's own surface with the accent as outline: white would be the brightest thing on a dark page.
+                fill="var(--chakra-colors-bg-panel)"
+                stroke="var(--chakra-colors-brand-focus-ring)"
+                strokeWidth={1.5}
+            />
+        </g>
     );
 };

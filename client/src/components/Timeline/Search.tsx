@@ -14,6 +14,8 @@ import { DateRangeInput } from '../Datepicker';
 import { consumeQuietPause } from './liveViewNotice';
 import { getTodayTimerange } from './timeline.utils';
 
+const ROOM_FOR_PAUSE_NOTE = '@media (min-width: 992px) and (max-width: 1279px), (min-width: 1360px)';
+
 const getDayBefore = (d: DateTime) => d.minus({ days: 1 });
 const getDayAfter = (d: DateTime) => d.plus({ days: 1 });
 
@@ -166,7 +168,9 @@ export const Search = memo(() => {
                     textStyle="xs"
                     color="fg.muted"
                     whiteSpace="nowrap"
-                    display={{ base: 'none', lg: 'block' }}
+                    // Shown where the line has room for it: not in a narrow window, and not at the widths where
+                    // the range controls have just joined this line.
+                    css={{ display: 'none', [ROOM_FOR_PAUSE_NOTE]: { display: 'block' } }}
                     role="status"
                 >
                     View paused at {(pausedAt ?? DateTime.now()).toFormat('HH:mm')}

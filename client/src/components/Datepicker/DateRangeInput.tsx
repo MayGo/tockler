@@ -1,6 +1,6 @@
-import { Box, Button, Stack, StackSeparator, Text, useBreakpointValue } from '@chakra-ui/react';
+import { Box, Button, mergeRefs, Stack, StackSeparator, Text, useBreakpointValue } from '@chakra-ui/react';
 import { END_DATE, FocusedInput, getInputValue, OnDatesChangeProps, START_DATE } from '@datepicker-react/hooks';
-import { ElementType, Ref, useEffect, useId, useRef, useState } from 'react';
+import { ElementType, KeyboardEvent, Ref, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Input, InputProps } from './components';
 import { StylesProvider, StylesProviderProps, useStyleProps } from './context/StylesContext';
 import { Datepicker, DatepickerElement, DatepickerProps } from './Datepicker';
@@ -85,7 +85,17 @@ export const DateRangeInput = (props: DateRangeInputProps) => {
     const datepickerRef = useRef<DatepickerElement>(null);
     // The fields are comboboxes; while the calendar is open each names it as the element it controls.
     const calendarId = useId();
+    const titleId = useId();
     const datepickerWrapperRef = useRef<HTMLDivElement>(null);
+    const calendarRef = useRef<HTMLDivElement>(null);
+    const startInputRef = useRef<HTMLInputElement>(null);
+    const endInputRef = useRef<HTMLInputElement>(null);
+    const startInputRefs = useMemo(() => mergeRefs(startRef, startInputRef), [startRef]);
+    const endInputRefs = useMemo(() => mergeRefs(endRef, endInputRef), [endRef]);
+    // True only while the focus is being put back on a field, which must not open the calendar again.
+    const restoringFocusRef = useRef(false);
+    // Set when the calendar is opened from the keyboard: the focus goes to its days once they are drawn.
+    const focusGridOnOpenRef = useRef(false);
 
     const [startDate, setStartDate] = useState<InputDate>(startDateProp);
     const [endDate, setEndDate] = useState<InputDate>(endDateProp);
@@ -120,7 +130,35 @@ export const DateRangeInput = (props: DateRangeInputProps) => {
         };
     });
 
+    useEffect(() => {
+        if (isOpen && focusGridOnOpenRef.current) {
+            focusGridOnOpenRef.current = false;
+            datepickerRef.current?.focusGrid?.();
+        }
+    }, [isOpen]);
+
+    // The calendar goes away together with whatever has the focus inside it. The focus then goes back to the
+    // field the calendar belongs to, as it does when any dialog closes, and is not lost to the top of the page.
+    function keepFocusOnClose() {
+        if (!calendarRef.current?.contains(document.activeElement)) {
+            return;
+        }
+        const field = !single && focusedInput === END_DATE ? endInputRef.current : startInputRef.current;
+        restoringFocusRef.current = true;
+        field?.focus();
+        restoringFocusRef.current = false;
+    }
+
+    function openFor(input: FocusedInput) {
+        if (!restoringFocusRef.current) {
+            handleOnFocusChange(input);
+        }
+    }
+
     function handleOnFocusChange(_focusedInput: FocusedInput) {
+        if (_focusedInput === null) {
+            keepFocusOnClose();
+        }
         setFocusedInput(_focusedInput);
         onFocusChange(_focusedInput);
         if (_focusedInput === null) {
@@ -143,6 +181,7 @@ export const DateRangeInput = (props: DateRangeInputProps) => {
             if (!day) {
                 return;
             }
+            keepFocusOnClose();
             setStartDate(day);
             setEndDate(day);
             setFocusedInput(null);
@@ -156,6 +195,7 @@ export const DateRangeInput = (props: DateRangeInputProps) => {
         setFocusedInput(data.focusedInput);
 
         if (!data.focusedInput) {
+            keepFocusOnClose();
             setWantsRange(!isSameDay(data.startDate, data.endDate));
             onDatesChange(data);
         }
@@ -182,6 +222,32 @@ export const DateRangeInput = (props: DateRangeInputProps) => {
         onClose();
     }
 
+    function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+        if (event.key === 'Escape' && isOpen) {
+            // The key closes the calendar and nothing else the page may close on Escape.
+            event.stopPropagation();
+            handleOnClose();
+        }
+    }
+
+    // Arrow down, or Enter in a field that is not typed in, takes the keyboard into the calendar's days and
+    // opens the calendar first when it is closed. Tab reaches them too, after the buttons above them.
+    function handleFieldKeyDown(event: KeyboardEvent<HTMLInputElement>, input: FocusedInput) {
+        const opens = event.key === 'ArrowDown' || (event.key === 'Enter' && !allowEditableInputs);
+        if (!opens || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+            return;
+        }
+        event.preventDefault();
+        // The date library listens for arrow keys on the window and would mark a day of its own.
+        event.stopPropagation();
+        if (isOpen) {
+            datepickerRef.current?.focusGrid?.();
+        } else {
+            focusGridOnOpenRef.current = true;
+            handleOnFocusChange(input);
+        }
+    }
+
     function handleInputChange(date: InputDate) {
         // The input reports null for text it cannot parse; that selects nothing.
         if (date && datepickerRef.current?.onDateSelect) {
@@ -194,7 +260,7 @@ export const DateRangeInput = (props: DateRangeInputProps) => {
 
     return (
         <StylesProvider styles={customStyles} overwriteDefaultStyles={overwriteDefaultStyles}>
-            <Box position="relative" ref={datepickerWrapperRef}>
+            <Box position="relative" ref={datepickerWrapperRef} onKeyDown={handleKeyDown}>
                 <Stack
                     direction={isMobile ? 'column' : 'row'}
                     separator={showDivider ? <StackSeparator {...styleProps.dateRangeInputDivider} /> : undefined}
@@ -208,14 +274,15 @@ export const DateRangeInput = (props: DateRangeInputProps) => {
                             id={startId || 'startDate'}
                             name={startName || 'startDate'}
                             placeholder={phrases.singleDateAriaLabel}
-                            ref={startRef}
+                            ref={startInputRefs}
                             showCalendarIcon={startShowCalendarIcon}
                             aria-label={phrases.singleDateAriaLabel}
                             aria-controls={isOpen ? calendarId : undefined}
                             dateFormat={displayFormat}
                             isActive={focusedInput !== null}
                             onChange={handleInputChange}
-                            onClick={() => handleOnFocusChange(START_DATE)}
+                            onClick={() => openFor(START_DATE)}
+                            onKeyDown={(event) => handleFieldKeyDown(event, START_DATE)}
                             value={getInputValue(startDate, displayFormat, '')}
                             allowEditableInputs={allowEditableInputs}
                         />
@@ -226,14 +293,15 @@ export const DateRangeInput = (props: DateRangeInputProps) => {
                                 id={startId || 'startDate'}
                                 name={startName || 'startDate'}
                                 placeholder={startPlaceholder || phrases.startDatePlaceholder}
-                                ref={startRef}
+                                ref={startInputRefs}
                                 showCalendarIcon={startShowCalendarIcon}
                                 aria-label={phrases.startDateAriaLabel}
                                 aria-controls={isOpen ? calendarId : undefined}
                                 dateFormat={displayFormat}
                                 isActive={focusedInput === START_DATE}
                                 onChange={handleInputChange}
-                                onClick={() => handleOnFocusChange(START_DATE)}
+                                onClick={() => openFor(START_DATE)}
+                                onKeyDown={(event) => handleFieldKeyDown(event, START_DATE)}
                                 value={getInputValue(startDate, displayFormat, '')}
                                 allowEditableInputs={allowEditableInputs}
                             />
@@ -243,7 +311,7 @@ export const DateRangeInput = (props: DateRangeInputProps) => {
                             <Input
                                 id={endId || 'endDate'}
                                 name={endName || 'endDate'}
-                                ref={endRef}
+                                ref={endInputRefs}
                                 iconComponent={endIcon}
                                 placeholder={endPlaceholder || phrases.endDatePlaceholder}
                                 showCalendarIcon={endShowCalendarIcon}
@@ -253,7 +321,8 @@ export const DateRangeInput = (props: DateRangeInputProps) => {
                                 disableAccessibility={focusedInput === START_DATE}
                                 isActive={focusedInput === END_DATE}
                                 onChange={handleInputChange}
-                                onClick={() => handleOnFocusChange(!startDate ? START_DATE : END_DATE)}
+                                onClick={() => openFor(!startDate ? START_DATE : END_DATE)}
+                                onKeyDown={(event) => handleFieldKeyDown(event, !startDate ? START_DATE : END_DATE)}
                                 value={getInputValue(endDate, displayFormat, '')}
                                 allowEditableInputs={allowEditableInputs}
                             />
@@ -267,6 +336,7 @@ export const DateRangeInput = (props: DateRangeInputProps) => {
                     width="max-content"
                     zIndex={20}
                     id={calendarId}
+                    ref={calendarRef}
                 >
                     {focusedInput !== null && (
                         <Datepicker
@@ -296,11 +366,12 @@ export const DateRangeInput = (props: DateRangeInputProps) => {
                             showSelectedDates={showSelectedDates}
                             header={
                                 single ? (
-                                    <Text fontWeight="semibold" lineHeight="2rem">
+                                    <Text as="h2" id={titleId} fontWeight="semibold" lineHeight="2rem">
                                         {phrases.singleDateTitle}
                                     </Text>
                                 ) : undefined
                             }
+                            labelledBy={single ? titleId : undefined}
                             footer={
                                 single ? (
                                     <Button variant="outline" onClick={startRange}>

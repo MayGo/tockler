@@ -9,7 +9,8 @@ export function TrayLayout({ children }: TrayLayoutProps) {
     return (
         <Flex flexDirection="column" w="100%" h="100vh" overflow="hidden" bg="bg">
             <TrayMenu />
-            <Box as="main" flex="1" overflowY="auto">
+            {/* The page keeps its form and the dial in place and scrolls only its list of tasks. */}
+            <Box as="main" flex="1" minH={0} display="flex" flexDirection="column" overflow="hidden">
                 <VisuallyHidden asChild>
                     <h1>Tockler</h1>
                 </VisuallyHidden>

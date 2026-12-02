@@ -2,9 +2,12 @@ import { Box, Text } from '@chakra-ui/react';
 import { ReactNode, useCallback, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Bar } from 'victory';
+import { readableOn, themedColor } from '../../color.util';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { useAppIcon } from '../../services/appIcons';
 import { AppIcon } from '../AppIcon';
+import { ColorSwatch } from '../ColorSwatch';
+import { useColorMode } from '../ui/color-mode';
 
 export interface BarTooltipContent {
     title: string;
@@ -80,10 +83,8 @@ const BarTooltip = ({ anchor, content, viaKeyboard }: HoveredBar) => {
             textStyle="xs"
         >
             <Box display="flex" alignItems="center" gap={2}>
-                {content.color && (
-                    <Box w="8px" h="8px" borderRadius="2px" bg={content.color} flexShrink={0} aria-hidden />
-                )}
-                {content.app && <AppIcon app={content.app} />}
+                {content.color && <ColorSwatch color={content.color} size={8} />}
+                {content.app && <AppIcon app={content.app} color={content.color} />}
                 <Text fontWeight="semibold" textStyle="sm" lineClamp={1}>
                     {content.title}
                 </Text>
@@ -136,29 +137,6 @@ export const useHoveredBar = () => {
     const [hovered, setHovered] = useState<HoveredBar | null>(null);
     const onHoverChange = useCallback((next: HoveredBar | null) => setHovered(next), []);
     return { onHoverChange, content: hovered?.content ?? null };
-};
-
-const DARK_TEXT = '#16161D';
-const LIGHT_TEXT = '#FFFFFF';
-
-const luminance = (hex: string) => {
-    const channel = (index: number) => {
-        const value = parseInt(hex.slice(index, index + 2), 16) / 255;
-        return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-    };
-    return 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4);
-};
-
-/** Black or white, whichever has the higher contrast ratio against the bar's fill. */
-const readableOn = (fill: string | undefined) => {
-    const hex = /^#([0-9a-f]{6})$/i.exec(fill ?? '')?.[1];
-    if (!hex) {
-        return DARK_TEXT;
-    }
-    const fillLuminance = luminance(hex);
-    const contrastWithDark = (fillLuminance + 0.05) / (luminance(DARK_TEXT.slice(1)) + 0.05);
-    const contrastWithLight = 1.05 / (fillLuminance + 0.05);
-    return contrastWithDark >= contrastWithLight ? DARK_TEXT : LIGHT_TEXT;
 };
 
 const LABEL_FONT_SIZE = 12;
@@ -269,6 +247,7 @@ export const BarWithTooltip = ({
     y = 0,
     ...rest
 }: PropsI) => {
+    const isDark = useColorMode().colorMode === 'dark';
     const show = (element: Element, clientX?: number, viaKeyboard = false) => {
         const rect = element.getBoundingClientRect();
         const visibleLeft = Math.max(rect.left, 0);
@@ -454,7 +433,11 @@ export const BarWithTooltip = ({
                         }}
                         // A faded bar is close to the page's colour, so its name takes the page's quiet ink at
                         // full strength: the bar steps back, the words stay readable.
-                        fill={isDimmed?.(datum) ? 'var(--chakra-colors-fg-muted)' : readableOn(datum.color)}
+                        fill={
+                            isDimmed?.(datum)
+                                ? 'var(--chakra-colors-fg-muted)'
+                                : readableOn(themedColor(datum.color ?? '', isDark))
+                        }
                         pointerEvents="none"
                         aria-hidden
                     >

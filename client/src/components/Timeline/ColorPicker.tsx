@@ -1,6 +1,7 @@
 import { Box, Button, Popover } from '@chakra-ui/react';
 import { useColorMode } from '../ui/color-mode';
 import { useEffect } from 'react';
+import { LuChevronDown } from 'react-icons/lu';
 import { ColorPicker as ReactPicker, ColorService, useColor } from 'react-color-palette';
 import 'react-color-palette/dist/css/rcp.css';
 import { THEMES } from '../../store/theme.util';
@@ -9,9 +10,7 @@ interface IProps {
     color: any;
     onChange: any;
     readOnly?: boolean;
-    /** Only the swatch, without the hex value next to it. */
-    compact?: boolean;
-    /** What the colour is for. A bare swatch shows it on hover; screen readers hear it first. */
+    /** What the colour is for. Shown on hover; screen readers hear it first. */
     label?: string;
 }
 
@@ -27,28 +26,27 @@ const lightPickerTheme = {
     },
 };
 
+// The same button wherever a colour is chosen: the colour itself and a chevron. The hex value is a detail for
+// the few who want it, and it is in the picker that opens.
 const swatchButtonStyle = {
     display: 'inline-flex',
     alignItems: 'center',
-    gap: '2',
+    gap: '1',
     height: '8',
     padding: '3px',
-    paddingRight: '2.5',
+    paddingRight: '1.5',
     background: 'bg',
     border: '1px solid',
     borderColor: 'border.control',
     borderRadius: 'md',
     cursor: 'pointer',
     position: 'relative',
-    textStyle: 'sm',
-    // A value, not a placeholder: the colour of typed text.
-    color: 'fg',
-    fontVariantNumeric: 'tabular-nums',
-    _hover: { borderColor: { base: 'gray.400', _dark: 'gray.500' } },
+    color: 'fg.muted',
+    _hover: { borderColor: { base: 'gray.400', _dark: 'gray.500' }, color: 'fg' },
     _focusVisible: { outline: '2px solid', outlineColor: 'brand.focusRing', outlineOffset: '2px' },
 } as const;
 
-export const ColorPicker = ({ color = defaultColor, onChange, compact = false, label = 'Colour' }: IProps) => {
+export const ColorPicker = ({ color = defaultColor, onChange, label = 'Colour' }: IProps) => {
     const { colorMode } = useColorMode();
     const [pickerColor, setPickerColor] = useColor(color || defaultColor);
 
@@ -68,12 +66,21 @@ export const ColorPicker = ({ color = defaultColor, onChange, compact = false, l
                     <Button
                         unstyled
                         css={swatchButtonStyle}
-                        paddingRight={compact ? '3px' : undefined}
-                        title={compact ? label : undefined}
+                        title={label}
                         aria-label={`${label}: ${pickerColor.hex}. Choose another`}
                     >
-                        <Box width="24px" height="24px" borderRadius="sm" background={pickerColor.hex} />
-                        {!compact && pickerColor.hex.toUpperCase()}
+                        <Box
+                            width="24px"
+                            height="24px"
+                            borderRadius="sm"
+                            background={pickerColor.hex}
+                            // A pale colour on the light theme, or a deep one on the dark, still has an edge.
+                            boxShadow={{
+                                base: 'inset 0 0 0 1px rgba(0, 0, 0, 0.12)',
+                                _dark: 'inset 0 0 0 1px rgba(255, 255, 255, 0.35)',
+                            }}
+                        />
+                        <LuChevronDown size={14} aria-hidden />
                     </Button>
                 </Popover.Trigger>
                 <Popover.Positioner>

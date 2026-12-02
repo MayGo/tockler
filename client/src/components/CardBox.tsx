@@ -11,10 +11,22 @@ interface CardBoxProps extends Omit<BoxProps, 'title'> {
     divider?: boolean;
     /** Less padding above and below in a short window. */
     dense?: boolean;
+    /** The body takes the height the card has left, so a short message can sit in the middle of it. */
+    fillBody?: boolean;
 }
 
 /** A titled section of a page. */
-export const CardBox = ({ title, subtitle, children, extra, p = 4, divider, dense, ...rest }: CardBoxProps) => (
+export const CardBox = ({
+    title,
+    subtitle,
+    children,
+    extra,
+    p = 4,
+    divider,
+    dense,
+    fillBody,
+    ...rest
+}: CardBoxProps) => (
     <Box
         as={title ? 'section' : 'div'}
         aria-label={title}
@@ -23,6 +35,8 @@ export const CardBox = ({ title, subtitle, children, extra, p = 4, divider, dens
         borderRadius="lg"
         borderColor="border"
         bg="bg"
+        display={fillBody ? 'flex' : undefined}
+        flexDirection={fillBody ? 'column' : undefined}
         {...rest}
     >
         {title && (
@@ -52,6 +66,8 @@ export const CardBox = ({ title, subtitle, children, extra, p = 4, divider, dens
         )}
         <Box
             p={p}
+            flex={fillBody ? '1' : undefined}
+            minW={0}
             pt={title && !divider ? 3 : p}
             css={dense ? { [SHORT_WINDOW]: { paddingBlock: 'var(--chakra-spacing-3)' } } : undefined}
         >

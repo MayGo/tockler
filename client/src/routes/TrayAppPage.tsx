@@ -91,12 +91,30 @@ const TrayAppPageTemp = () => {
                 {showDial && <OnlineChart items={statusItems || EMPTY_ARRAY} />}
             </Box>
             <Separator borderColor="border" />
-            <TrayList
-                lastLogItems={logItems as AggregatedTrackItem[]}
-                runningLogItem={runningLogItem}
-                stopRunningLogItem={stopRunningLogItemEvent}
-                startNewLogItem={startNewLogItemEvent}
-            />
+            {/* Only the list scrolls: the form to start a task stays in reach however far down the list is. */}
+            <Box position="relative" flex="1" minH={0}>
+                <Box h="100%" overflowY="auto">
+                    <TrayList
+                        lastLogItems={logItems as AggregatedTrackItem[]}
+                        runningLogItem={runningLogItem}
+                        stopRunningLogItem={stopRunningLogItemEvent}
+                        startNewLogItem={startNewLogItemEvent}
+                    />
+                </Box>
+                {/* The list fades out at the window's edge, where a row cut in half read as a fault. */}
+                <Box
+                    position="absolute"
+                    left={0}
+                    right={0}
+                    bottom={0}
+                    h="16px"
+                    pointerEvents="none"
+                    bgGradient="to-b"
+                    gradientFrom="transparent"
+                    gradientTo="bg"
+                    aria-hidden
+                />
+            </Box>
         </>
     );
 };

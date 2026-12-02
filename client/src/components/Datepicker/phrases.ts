@@ -5,6 +5,8 @@ export interface DatepickerPhrases {
     datepickerEndDatePlaceholder: string;
     resetDates: string;
     close: string;
+    /** Names the calendar for screen readers where no heading is shown in it. */
+    dialogLabel: string;
 }
 
 export interface DateRangeInputPhrases extends DatepickerPhrases {
@@ -30,6 +32,7 @@ export const datepickerPhrases: DatepickerPhrases = {
     datepickerEndDateLabel: 'To',
     resetDates: 'Reset dates',
     close: 'Close',
+    dialogLabel: 'Choose a date',
 };
 
 export const dateRangeInputPhrases: DateRangeInputPhrases = {
@@ -44,6 +47,8 @@ export const dateRangeInputPhrases: DateRangeInputPhrases = {
     singleDateAriaLabel: 'Date',
     singleDateTitle: 'Go to a day',
     chooseRange: 'Choose several days',
+    // The calendar for a range has no heading. It is named as the button that leads to it.
+    dialogLabel: 'Choose several days',
 };
 
 export const dateSingleInputPhrases: DateSingleInputPhrases = {

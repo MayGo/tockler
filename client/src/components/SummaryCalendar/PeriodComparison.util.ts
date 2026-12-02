@@ -1,0 +1,85 @@
+import { DateTime } from 'luxon';
+import { CALENDAR_MODE } from '../../SummaryContext.util';
+import { formatDurationCompact } from '../../utils';
+
+const MINUTE_MS = 60 * 1000;
+
+export interface ComparisonRange {
+    from: DateTime;
+    to: DateTime;
+    /** What the figures call the range: "September", "1–24 Sep", "2024" or "2024 to 24 Oct". */
+    label: string;
+    /** True while the period on show has today in it, and so is set against the same part of the one before. */
+    isToDate: boolean;
+}
+
+interface ComparisonRangeInput {
+    selectedDate: DateTime;
+    mode: CALENDAR_MODE;
+    now: DateTime;
+}
+
+/**
+ * The stretch of the previous month or year that the one on show is compared with. A period with today in it
+ * is not over yet, so it is compared with the same part of the one before: 1 to 24 October with 1 to 24
+ * September. A period that has not begun has nothing to compare.
+ */
+export const getComparisonRange = ({ selectedDate, mode, now }: ComparisonRangeInput): ComparisonRange | null => {
+    const isMonth = mode === CALENDAR_MODE.MONTH;
+    const unit = isMonth ? 'month' : 'year';
+    if (selectedDate.startOf(unit) > now) {
+        return null;
+    }
+
+    const from = selectedDate.minus({ [unit]: 1 }).startOf(unit);
+    const wholeEnd = from.endOf(unit);
+    const isToDate = now <= selectedDate.endOf(unit);
+
+    // The same day in the period before. Where that month is shorter, its last day: 31 March is set against
+    // the whole of February.
+    const sameDay = isMonth
+        ? from.set({ day: Math.min(now.day, from.daysInMonth ?? now.day) })
+        : now.set({ year: from.year });
+    const to = isToDate ? sameDay.endOf('day') : wholeEnd;
+
+    if (to.hasSame(wholeEnd, 'day')) {
+        return { from, to, label: from.toFormat(isMonth ? 'MMMM' : 'yyyy'), isToDate };
+    }
+    if (isMonth) {
+        return { from, to, label: to.day === 1 ? to.toFormat('d MMM') : `1–${to.toFormat('d MMM')}`, isToDate };
+    }
+    return { from, to, label: `${from.toFormat('yyyy')} to ${to.toFormat('d MMM')}`, isToDate };
+};
+
+export interface ComparisonText {
+    /** How far the figure is from the one before: "+4h 10m", "−1h 5m" or "Same as". */
+    change: string;
+    /** What it is compared with: "vs September", or the bare name after "Same as". */
+    reference: string;
+}
+
+interface ComparisonInput {
+    /** Milliseconds in the period on show and in the one it is compared with. */
+    current: number;
+    previous: number;
+    label: string;
+}
+
+/**
+ * The line under a figure, in the two parts it may break between. Nothing when the period before has nothing
+ * recorded: a difference from nothing says nothing.
+ */
+export const formatComparison = ({ current, previous, label }: ComparisonInput): ComparisonText | null => {
+    if (!(previous > 0)) {
+        return null;
+    }
+    const difference = current - previous;
+    // Whole minutes: the figures drop their seconds too once there is an hour.
+    const minutes = Math.floor(Math.abs(difference) / MINUTE_MS);
+    if (minutes === 0) {
+        return { change: 'Same as', reference: label };
+    }
+    // The minus sign (U+2212), as wide as the plus, not the hyphen.
+    const sign = difference > 0 ? '+' : '−';
+    return { change: `${sign}${formatDurationCompact(minutes * MINUTE_MS)}`, reference: `vs ${label}` };
+};

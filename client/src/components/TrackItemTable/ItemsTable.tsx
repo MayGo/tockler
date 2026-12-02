@@ -1,5 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { clockDuration, diffAndFormatShort, formatDurationCompact, formatDurationInternal } from '../../utils';
+import {
+    clockDuration,
+    diffAndFormatShort,
+    formatDurationCompact,
+    formatDurationInternal,
+    formatDurationTotal,
+} from '../../utils';
 import { Box, Button, Flex, Table, Text } from '@chakra-ui/react';
 import {
     Column,
@@ -31,6 +37,7 @@ import { ITrackItem } from '../../@types/ITrackItem';
 import { TIME_FORMAT } from '../../constants';
 import { LuChevronsUpDown } from 'react-icons/lu';
 import { TriangleDownIcon, TriangleUpIcon } from '../ui/icons';
+import { ColorSwatch } from '../ColorSwatch';
 
 declare module '@tanstack/react-table' {
     interface ColumnMeta<TFeatures extends TableFeatures, TData extends RowData, TValue> {
@@ -209,15 +216,8 @@ export const ItemsTable = ({
                 },
                 cell: (info) => (
                     <Flex alignItems="center" gap={isCompact ? 1.5 : 2} minW={0}>
-                        <Box
-                            w="10px"
-                            h="10px"
-                            borderRadius="2px"
-                            flexShrink={0}
-                            bg={info.row.original.color || 'border.emphasized'}
-                            aria-hidden
-                        />
-                        {itemKind === 'app' && <AppIcon app={info.row.original.app} />}
+                        <ColorSwatch color={info.row.original.color} />
+                        {itemKind === 'app' && <AppIcon app={info.row.original.app} color={info.row.original.color} />}
                         <OverflowTextCell value={info.getValue() as string} />
                     </Flex>
                 ),
@@ -240,15 +240,8 @@ export const ItemsTable = ({
                     const [primary, secondary] = itemKind === 'app' ? [title, app] : [app, title];
                     return (
                         <Flex alignItems="center" gap={2.5} minW={0}>
-                            <Box
-                                w="10px"
-                                h="10px"
-                                borderRadius="2px"
-                                flexShrink={0}
-                                bg={color || 'border.emphasized'}
-                                aria-hidden
-                            />
-                            {itemKind === 'app' && <AppIcon app={app} />}
+                            <ColorSwatch color={color} />
+                            {itemKind === 'app' && <AppIcon app={app} color={color} />}
                             <Box minW={0} flex="1">
                                 <OverflowTextCell
                                     value={primary || (itemKind === 'app' ? app : '')}
@@ -335,7 +328,6 @@ export const ItemsTable = ({
                     );
                 },
                 enableColumnFilter: false,
-                enableSorting: !manualSortBy,
                 meta: { align: 'right' },
                 // Room for an item that runs past the range: the part inside it and its full length.
                 size: isCompact || !countedDuration ? 124 : 168,
@@ -497,9 +489,8 @@ export const ItemsTable = ({
     // Sum of all table data
     const filteredItems = table.getFilteredRowModel().rows.map((row) => row.original);
     const fullLength = (item: ITrackItem) => clockDuration(item.beginDate, item.endDate);
-    const sum = (items: ITrackItem[], duration: (item: ITrackItem) => number) =>
-        items.reduce((total, item) => total + duration(item), 0);
-    const subTotal = sum(filteredItems, countedDuration ?? fullLength);
+    const rowDurations = filteredItems.map(countedDuration ?? fullLength);
+    const subTotal = rowDurations.reduce((total, duration) => total + duration, 0);
 
     // Get the selected rows information for buttons/actions
     const selectedRows = table.getSelectedRowModel().rows;
@@ -632,20 +623,15 @@ export const ItemsTable = ({
                                                             {sorted === 'desc' && (
                                                                 <TriangleDownIcon boxSize={2.5} aria-hidden />
                                                             )}
-                                                            {/* Not in the narrow table's shared heading, where two of them crowd "Title · App". */}
-                                                            {!sorted && !isCompact && <SortHint />}
+                                                            {!sorted && <SortHint />}
                                                         </SortButton>
                                                     )}
-                                                    {sharesNameColumn && (
-                                                        <Text as="span" color="fg.subtle" mx={1} aria-hidden>
-                                                            ·
-                                                        </Text>
-                                                    )}
-                                                    {/* One heading, "Title · App", over the one stacked cell; either word sorts. */}
+                                                    {/* Two headings over the one stacked cell of a narrow table,
+                                                        each a sort button with its own mark, as in the wide table. */}
                                                     {sharesNameColumn && (
                                                         <SortButton
                                                             type="button"
-                                                            ml={0}
+                                                            ml={2}
                                                             onClick={nameColumn.getToggleSortingHandler()}
                                                             title={`Sort by ${names.name.toLowerCase()}`}
                                                         >
@@ -656,6 +642,7 @@ export const ItemsTable = ({
                                                             {nameSorted === 'desc' && (
                                                                 <TriangleDownIcon boxSize={2.5} aria-hidden />
                                                             )}
+                                                            {!nameSorted && <SortHint />}
                                                         </SortButton>
                                                     )}
                                                 </Table.ColumnHeader>
@@ -755,13 +742,14 @@ export const ItemsTable = ({
                             {isFiltered && `${listedCount} of ${pluralizeItems(data.length)} · `}
                             {totalLabels.listed}{' '}
                             <Text as="span" color="fg" fontWeight="medium">
-                                {formatDurationCompact(subTotal)}
+                                {formatDurationTotal(subTotal, rowDurations)}
                             </Text>
                             {!countedDuration && totalLabels.all && (
                                 <>
                                     {' · '}
                                     {totalLabels.all}{' '}
                                     <Text as="span" color="fg" fontWeight="medium">
+                                        {/* Every page of the results: the same figure as above the list, to the minute. */}
                                         {formatDurationCompact(sumTotal)}
                                     </Text>
                                 </>

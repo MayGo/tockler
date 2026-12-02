@@ -37,7 +37,7 @@ export const ChartCircles = ({
                 zIndex={1}
             />
             <Box
-                bg="bg.subtle"
+                bg={{ base: 'bg.subtle', _dark: 'bg.muted' }}
                 w={width}
                 h={width}
                 borderRadius="full"

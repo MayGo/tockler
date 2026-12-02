@@ -4,7 +4,8 @@ import { useForm } from 'react-hook-form';
 import { useDebouncedCallback } from 'use-debounce';
 import * as yup from 'yup';
 import { RootContext } from '../../RootContext';
-import { showSavedNotice } from './savedNotice';
+import { useReportSaved } from './SavedSign';
+import { changedFields } from './savedSign.util';
 import { NumberWithUnit, SettingRow, SettingsPanel, SettingsSection } from './SettingRow';
 
 const schema = yup
@@ -28,6 +29,7 @@ const schema = yup
 
 export const DataForm = () => {
     const { dataSettings, updateDataSettings } = useContext(RootContext);
+    const reportSaved = useReportSaved();
 
     const {
         watch,
@@ -53,8 +55,10 @@ export const DataForm = () => {
     const debouncedUpdate = useDebouncedCallback(
         (value) => {
             console.info('Save values: ', value);
-            showSavedNotice();
+            // The whole form is saved at once; the sign goes beside the fields whose saved value changes.
+            const changed = changedFields(dataSettings, value);
             updateDataSettings(value);
+            changed.forEach((field) => reportSaved(`data.${field}`));
         },
         1000,
         { leading: false, trailing: true },
@@ -84,6 +88,7 @@ export const DataForm = () => {
                     error={errors.backgroundJobInterval?.message}
                     savedValue={dataSettings.backgroundJobInterval}
                     savedUnit="seconds"
+                    savedKey="data.backgroundJobInterval"
                     onRestore={() =>
                         setValue('backgroundJobInterval', dataSettings.backgroundJobInterval, {
                             shouldValidate: true,
@@ -100,6 +105,7 @@ export const DataForm = () => {
                     error={errors.idleAfterSeconds?.message}
                     savedValue={dataSettings.idleAfterSeconds}
                     savedUnit="seconds"
+                    savedKey="data.idleAfterSeconds"
                     onRestore={() =>
                         setValue('idleAfterSeconds', dataSettings.idleAfterSeconds, {
                             shouldValidate: true,

@@ -1,3 +1,4 @@
+import { DateTime } from 'luxon';
 import { useEffect, useState } from 'react';
 import { ITrackItem } from '../@types/ITrackItem';
 import { getTodayTimerange } from '../components/Timeline/timeline.utils';
@@ -30,7 +31,9 @@ export const useTrayData = () => {
     }, []);
 
     async function fetchStatusItems() {
-        const timerange = getTodayTimerange();
+        // The dial covers up to the last 24 hours, which reach into yesterday.
+        const [, endOfToday] = getTodayTimerange();
+        const timerange = [DateTime.now().minus({ hours: 24 }), endOfToday];
         Logger.debug('TrayApp - Loading status items:', JSON.stringify(timerange));
 
         try {

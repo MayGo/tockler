@@ -7,12 +7,15 @@ import { TrackItemType } from '../../enum/TrackItemType';
 import { Logger } from '../../logger';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { formatDurationCompact, formatDurationInternal } from '../../utils';
+import { themedColor } from '../../color.util';
 import { AppIcon } from '../AppIcon';
 import { CardBox } from '../CardBox';
+import { useColorMode } from '../ui/color-mode';
 import { Tooltip } from '../ui/tooltip';
 import { matchesTitleKeyword } from '../Timeline/titleSearch.utils';
 import { useTitleSearchMatches } from '../Timeline/useTitleSearchMatches';
 import { getUsageBars, UNCATEGORIZED } from './AppUsageChart.utils';
+import { ColorSwatch } from '../ColorSwatch';
 
 type ViewMode = 'app' | 'category';
 
@@ -42,6 +45,7 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
     const appSettings = useStoreState((state) => state.appSettings);
     const fetchAppSettings = useStoreActions((actions) => actions.fetchAppSettings);
     const navigate = useNavigate();
+    const isDark = useColorMode().colorMode === 'dark';
     const [viewMode, setViewMode] = useState<ViewMode>('app');
 
     useEffect(() => {
@@ -123,7 +127,7 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
                     content={`${row.name} · ${formatDurationInternal(row.timeDiffInMs)} · ${formatShare(row.share)}`}
                     openDelay={100}
                 >
-                    <Box flexGrow={row.timeDiffInMs} flexBasis={0} minW="2px" bg={row.color} />
+                    <Box flexGrow={row.timeDiffInMs} flexBasis={0} minW="2px" bg={themedColor(row.color, isDark)} />
                 </Tooltip>
             ))}
         </Flex>
@@ -165,14 +169,7 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
                                               : { base: 'none', '2xl': 'flex' }
                                     }
                                 >
-                                    <Box
-                                        w="10px"
-                                        h="10px"
-                                        borderRadius="2px"
-                                        bg={row.color}
-                                        flexShrink={0}
-                                        aria-hidden
-                                    />
+                                    <ColorSwatch color={row.color} />
                                     {/* The name gives way before the number: "Visual Stu… 46%", never "46". */}
                                     <Text truncate minW={0} maxW="9rem">
                                         {row.name}
@@ -230,9 +227,13 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
                 </Flex>
             }
             h="100%"
+            fillBody={onlyUncategorized}
         >
             {onlyUncategorized ? (
-                categoryPrompt
+                // In the middle of the card, which is as tall as the Tasks card beside it.
+                <Flex h="100%" alignItems="center" justifyContent="center">
+                    {categoryPrompt}
+                </Flex>
             ) : rows.length === 0 ? (
                 <Text color="fg.muted">
                     {keyword
@@ -263,8 +264,8 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
                                 mb={1}
                                 breakInside="avoid"
                             >
-                                <Box w="10px" h="10px" borderRadius="2px" bg={row.color} flexShrink={0} aria-hidden />
-                                {viewMode === 'app' && <AppIcon app={row.name} />}
+                                <ColorSwatch color={row.color} />
+                                {viewMode === 'app' && <AppIcon app={row.name} color={row.color} />}
                                 <Text flex="1" minW={0} truncate title={row.name}>
                                     {row.name}
                                 </Text>

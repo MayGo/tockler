@@ -385,15 +385,15 @@ export const VisibleRange = memo(() => {
                     </Menu.Root>
                 )}
             </ButtonGroup>
-            {/* Zooming is the least used way to change the range: quieter than the presets beside it. */}
-            <HStack gap={0} css={{ '& svg': { width: '1rem', height: '1rem' } }}>
+            {/* Bordered like the day arrows in the same card, so a zoom that has reached its limit shows it. */}
+            <HStack gap={1.5} css={{ '& svg': { width: '1rem', height: '1rem' } }}>
                 <Tooltip content="Zoom out">
-                    <IconButton variant="ghost" aria-label="Zoom out" onClick={zoomOut} disabled={!canZoomOut}>
+                    <IconButton variant="outline" aria-label="Zoom out" onClick={zoomOut} disabled={!canZoomOut}>
                         <RxZoomOut />
                     </IconButton>
                 </Tooltip>
                 <Tooltip content="Zoom in">
-                    <IconButton variant="ghost" aria-label="Zoom in" onClick={zoomIn} disabled={!canZoomIn}>
+                    <IconButton variant="outline" aria-label="Zoom in" onClick={zoomIn} disabled={!canZoomIn}>
                         <RxZoomIn />
                     </IconButton>
                 </Tooltip>

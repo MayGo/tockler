@@ -11,6 +11,7 @@ import {
     VisuallyHidden,
 } from '@chakra-ui/react';
 import { forwardRef, ReactNode } from 'react';
+import { SavedSign } from './SavedSign';
 
 interface SettingsSectionProps {
     id: string;
@@ -60,6 +61,8 @@ interface SettingRowProps {
     savedUnit?: string;
     onRestore?: () => void;
     disabled?: boolean;
+    /** The name the control reports its saves under. With it the row shows "Saved" beside the control. */
+    savedKey?: string;
     /** The control: a switch, or a short input with its unit. */
     children: ReactNode;
 }
@@ -74,6 +77,7 @@ export const SettingRow = ({
     savedUnit,
     onRestore,
     disabled,
+    savedKey,
     children,
 }: SettingRowProps) => (
     <Field.Root
@@ -111,7 +115,10 @@ export const SettingRow = ({
                 </Field.ErrorText>
             )}
         </Box>
-        <Box flexShrink={0}>{children}</Box>
+        <Flex flexShrink={0} alignItems="center" gap={2}>
+            {savedKey && <SavedSign name={savedKey} suppressed={!!error} />}
+            {children}
+        </Flex>
     </Field.Root>
 );
 

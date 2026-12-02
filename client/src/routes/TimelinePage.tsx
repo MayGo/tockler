@@ -1,4 +1,5 @@
 import { Box, Button, Flex, Text, VStack } from '@chakra-ui/react';
+import { useMediaQuery } from '@uidotdev/usehooks';
 import { LuArrowLeft } from 'react-icons/lu';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useEffect } from 'react';
@@ -25,6 +26,10 @@ import { SHORT_WINDOW } from '../theme/theme.utils';
 
 const BG_SYNC_DELAY_MS = 5000;
 
+// From this width the date and range controls share one line. The filter and New task then sit beside the day's
+// title, and the status key goes under the chart it explains.
+const ONE_LINE_CONTROLS_QUERY = '(min-width: 1280px)';
+
 export function TimelinePage() {
     const fetchTimerange = useStoreActions((actions) => actions.fetchTimerange);
     const bgSyncInterval = useStoreActions((actions) => actions.bgSyncInterval);
@@ -42,6 +47,7 @@ export function TimelinePage() {
     }, [fetchTimerange]);
 
     const isEmptyDay = useIsEmptyDay();
+    const hasOneLineControls = useMediaQuery(ONE_LINE_CONTROLS_QUERY);
 
     const timerange = useStoreState((state) => state.timerange);
     const dayTitle = timerange[0].hasSame(timerange[1], 'day')
@@ -64,6 +70,14 @@ export function TimelinePage() {
         const state: RestoreSearchState = { restoreSearch: fromSearch };
         void navigate('/app/search', { state });
     };
+
+    // An empty day has no titles to filter, and its own message has the one button for logging a task.
+    const pageActions = (
+        <>
+            <TitleSearch />
+            <NewLogButton />
+        </>
+    );
 
     return (
         <VStack
@@ -93,59 +107,71 @@ export function TimelinePage() {
                 )}
                 {/* What the page is about comes first: the day, then its totals. */}
                 <Flex
-                    alignItems="baseline"
-                    columnGap={5}
-                    rowGap={1}
-                    flexWrap="wrap"
+                    alignItems="center"
+                    justifyContent="space-between"
+                    gap={4}
                     mb={3}
                     css={{ [SHORT_WINDOW]: { marginBottom: 'var(--chakra-spacing-2)' } }}
                 >
-                    <Text as="h2" textStyle="lg" fontWeight="semibold" whiteSpace="nowrap">
-                        {dayTitle}
-                        {/* The year is in the date fields below; a narrow window keeps the totals on this line. */}
-                        <Box as="span" display={{ base: 'none', lg: 'inline' }}>
-                            {' '}
-                            {timerange[1].toFormat('yyyy')}
-                        </Box>
-                    </Text>
-                    {!isEmptyDay && <MetricTiles />}
+                    <Flex alignItems="baseline" columnGap={5} rowGap={1} flexWrap="wrap" minW={0}>
+                        <Text as="h2" textStyle="lg" fontWeight="semibold" whiteSpace="nowrap">
+                            {dayTitle}
+                            {/* The year is in the date fields below; a narrow window keeps the totals on this line. */}
+                            <Box as="span" display={{ base: 'none', lg: 'inline' }}>
+                                {' '}
+                                {timerange[1].toFormat('yyyy')}
+                            </Box>
+                        </Text>
+                        {!isEmptyDay && <MetricTiles />}
+                    </Flex>
+                    {hasOneLineControls && !isEmptyDay && (
+                        <Flex gap={2} flex="0 1 23.5rem" justifyContent="flex-end">
+                            {pageActions}
+                        </Flex>
+                    )}
                 </Flex>
+                {/* The day on the left and the part of it in view on the right. With room for both on one line
+                    there is one row of controls above the charts; the range keeps its place at the right edge, so
+                    the note about a paused view never moves it. */}
                 <Flex gap={2} flexWrap="wrap" alignItems="center" justifyContent="space-between">
                     <Search />
-                    <Flex
-                        gap={2}
-                        flex="1 1 8.5rem"
-                        justifyContent="flex-end"
-                        // The opened filter of a narrow window gets the full width, with New task beside it.
-                        css={{ '&:has([data-filter-open])': { flexBasis: '100%' } }}
-                    >
-                        {/* An empty day has no titles to filter, and its own message has the one button for
-                            logging a task. */}
-                        {!isEmptyDay && <TitleSearch />}
-                        {!isEmptyDay && <NewLogButton />}
-                    </Flex>
+                    {hasOneLineControls
+                        ? !isEmptyDay && <VisibleRange />
+                        : !isEmptyDay && (
+                              <Flex
+                                  gap={2}
+                                  flex="1 1 8.5rem"
+                                  justifyContent="flex-end"
+                                  // The opened filter of a narrow window gets the full width, with New task beside it.
+                                  css={{ '&:has([data-filter-open])': { flexBasis: '100%' } }}
+                              >
+                                  {pageActions}
+                              </Flex>
+                          )}
                 </Flex>
-                {/* The range controls and the key for both charts, then the whole day, then the range in detail.
-                    The overview folds away when the whole day is in view; with the controls above it, the
-                    button that was pressed stays under the pointer. */}
+                {/* In a narrower window the range controls and the key for both charts get a line of their own.
+                    Then the whole day, then the range in detail. The overview folds away when the whole day is
+                    in view; with the controls above it, the button that was pressed stays under the pointer. */}
                 {!isEmptyDay && (
                     <>
-                        <Flex
-                            mt={2}
-                            columnGap={3}
-                            rowGap={2}
-                            flexWrap="wrap"
-                            alignItems="center"
-                            justifyContent="space-between"
-                        >
-                            <VisibleRange />
-                            <StatusKey />
-                        </Flex>
+                        {!hasOneLineControls && (
+                            <Flex
+                                mt={2}
+                                columnGap={3}
+                                rowGap={2}
+                                flexWrap="wrap"
+                                alignItems="center"
+                                justifyContent="space-between"
+                            >
+                                <VisibleRange />
+                                <StatusKey />
+                            </Flex>
+                        )}
                         <DayOverview />
                     </>
                 )}
                 <Box mt={2}>
-                    <Timeline />
+                    <Timeline keyBelow={hasOneLineControls} />
                 </Box>
                 <BarClusterPanel />
                 <ItemEditorPanel />

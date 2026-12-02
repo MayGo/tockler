@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockDuration, diffAndFormatShort } from './utils';
+import { clockDuration, diffAndFormatShort, formatDurationCompact, formatDurationTotal } from './utils';
 
 const at = (time: string, ms = 0) => new Date(`2025-10-24T${time}`).getTime() + ms;
 
@@ -16,5 +16,28 @@ describe('clockDuration', () => {
 
     it('is never negative', () => {
         expect(clockDuration(at('17:00:01'), at('17:00:00'))).toBe(0);
+    });
+});
+
+describe('formatDurationCompact', () => {
+    it('keeps the minutes of a whole number of hours, so a column lines up', () => {
+        expect(formatDurationCompact(10 * 3_600_000)).toBe('10h 0m');
+        expect(formatDurationCompact(10 * 3_600_000 + 6 * 60_000 + 59_000)).toBe('10h 6m');
+    });
+
+    it('shows seconds under an hour', () => {
+        expect(formatDurationCompact(45 * 60_000 + 40_000)).toBe('45m 40s');
+    });
+});
+
+describe('formatDurationTotal', () => {
+    const rows = [52 * 60_000 + 28_000, 37 * 60_000 + 18_000];
+
+    it('shows its seconds when a row shows them, so the rows add up to it', () => {
+        expect(formatDurationTotal(rows[0] + rows[1], rows)).toBe('1h 29m 46s');
+    });
+
+    it('drops them when every row is an hour or more', () => {
+        expect(formatDurationTotal(5 * 3_600_000 + 59_000, [2 * 3_600_000, 3 * 3_600_000 + 59_000])).toBe('5h 0m');
     });
 });

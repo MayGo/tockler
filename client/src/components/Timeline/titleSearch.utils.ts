@@ -2,6 +2,7 @@ import { DateTime } from 'luxon';
 import { containsAllWords } from '../TrackItemTable/TrackItemTable.utils';
 import { CallbackArgs, NumberOrCallback, StringOrCallback } from 'victory';
 import { ITrackItem } from '../../@types/ITrackItem';
+import { themedColor } from '../../color.util';
 import { displayColor } from '../../constants';
 
 export const normalizeKeyword = (keyword: string) => keyword.trim().toLowerCase();
@@ -101,7 +102,8 @@ export const titleHighlightBarStyle = (keyword: string, { isDark, stroke, stroke
     const isFaded = (args: CallbackArgs) => !!keyword && !isStatusItem(args) && !isMatch(args);
 
     return {
-        fill: ((args) => statusFill(args.datum)) satisfies StringOrCallback,
+        // On the dark theme a colour too deep to be made out against the chart is lifted until it can be.
+        fill: ((args) => themedColor(statusFill(args.datum), isDark)) satisfies StringOrCallback,
         fillOpacity: ((args) => (isFaded(args) ? 0.3 : 1)) satisfies NumberOrCallback,
         stroke: ((args) =>
             isMatch(args)

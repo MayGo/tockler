@@ -1,9 +1,12 @@
+import { sql } from 'drizzle-orm';
 import { trackItems } from './schema';
 
 // Apply sorting if provided
 export const orderByKey = {
     beginDate: trackItems.beginDate,
     endDate: trackItems.endDate,
+    // How long an item lasted: not a column, so the search list can still be put in order of it.
+    duration: sql`${trackItems.endDate} - ${trackItems.beginDate}`,
     app: trackItems.app,
     title: trackItems.title,
     taskName: trackItems.taskName,
