@@ -81,7 +81,7 @@ const useStatusKey = () => {
 };
 
 const MIXED_HELP =
-    'A striped block stands for short items of several apps. The top band is the app with the most time in it, and the bands under it are the next ones. Open a block to list its items, or zoom in.';
+    'A block with a strip along its foot stands for short items of several apps. Its colour is the app with the most time in it, and the strip shows how much the others took. Open a block to list its items, or zoom in.';
 
 /** What the Status lane's three looks mean and, while the App lane is grouped, what a block is. */
 export const StatusKey = () => {
@@ -113,7 +113,8 @@ export const StatusKey = () => {
                                 outlineOffset: '2px',
                             }}
                         >
-                            {/* Three bands in the page's own grey: no app has this colour. */}
+                            {/* A small block as the chart draws one, in the page's own grey: no app has this
+                                colour. */}
                             <Flex
                                 aria-hidden
                                 direction="column"
@@ -122,11 +123,14 @@ export const StatusKey = () => {
                                 borderRadius="2px"
                                 overflow="hidden"
                             >
-                                <Box h="5px" bg="fg.muted" />
-                                <Box h="3px" bg="fg.muted" opacity={0.6} />
-                                <Box h="2px" bg="fg.muted" opacity={0.3} />
+                                <Box h="7px" bg="fg.muted" />
+                                <Flex h="3px" mt="1px">
+                                    <Box flex="3" bg="fg.muted" />
+                                    <Box flex="2" bg="fg.muted" opacity={0.55} />
+                                    <Box flex="1" bg="fg.muted" opacity={0.3} />
+                                </Flex>
                             </Flex>
-                            Striped: several apps
+                            Several apps: main app above, others in the strip
                             <LuInfo aria-hidden />
                         </chakra.button>
                     </Tooltip>

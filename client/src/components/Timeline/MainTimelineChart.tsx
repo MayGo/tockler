@@ -137,7 +137,7 @@ const Unrecorded = ({ scale, spans }: { scale?: any; spans: [number, number][] }
     );
 };
 
-/** Tells the key beside the chart whether the App lane shows striped blocks of several apps. */
+/** Tells the key beside the chart whether the App lane shows blocks of several apps. */
 const MixedBlocksKeySource = ({ hasMixedBlocks }: { hasMixedBlocks: boolean }) => {
     useEffect(() => {
         setHasMixedBlocks(hasMixedBlocks);

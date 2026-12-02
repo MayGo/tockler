@@ -260,37 +260,35 @@ export const isMixedBlock = (item: Partial<AppBlock> | null | undefined): boolea
     return total <= 0 || (item.blockShares[0]?.ms ?? 0) / total < LEADING_SHARE;
 };
 
-/** One band of a block: an app's colour and its share of the block's time. */
+/** One part of the strip along a block's foot: an app's colour and its share of the block's time. */
 export interface BlockLayer {
     color?: string;
     share: number;
 }
 
-/** An app with less of a block's time than this gets no band: it would be a line a pixel or two high. */
-const MIN_LAYER_SHARE = 0.1;
-/** A block shows its main app and at most this many others. */
-const OTHER_LAYERS = 2;
+/** The strip names the main app and at most this many others; the rest are one grey part. */
+const OTHER_LAYERS = 3;
 
 /**
- * What a block of several apps is drawn from: its main app first, then the next ones by time. The main app's
- * band also stands for the apps too small to show, so the shares add up to one. A block of one app, or one whose
- * other apps are all too small, has a single layer and is drawn plain.
+ * What the strip along the foot of a block of several apps is drawn from: every app's share of the block's time,
+ * the main app first. Its part has the block's own colour, so the strip shows how much of the block the others
+ * took. Past the third other app the rest are one part without a colour. A block of one app has a single part
+ * and gets no strip.
  */
 export const getBlockLayers = (item: Partial<AppBlock> | null | undefined): BlockLayer[] => {
     if (!isAppBlock(item)) {
         return [];
     }
-    const [main, ...rest] = item.blockShares;
     const total = item.blockShares.reduce((sum, share) => sum + share.ms, 0);
-    if (!main || total <= 0) {
+    if (total <= 0) {
         return [];
     }
-    const others = rest
-        .map((share) => ({ color: share.color, share: share.ms / total }))
-        .filter((layer) => layer.share >= MIN_LAYER_SHARE)
-        .slice(0, OTHER_LAYERS);
-    const shown = others.reduce((sum, layer) => sum + layer.share, 0);
-    return [{ color: main.color, share: 1 - shown }, ...others];
+    const named = item.blockShares.slice(0, OTHER_LAYERS + 1).map((share) => ({
+        color: share.color,
+        share: share.ms / total,
+    }));
+    const rest = 1 - named.reduce((sum, layer) => sum + layer.share, 0);
+    return rest > 0.001 ? [...named, { share: rest }] : named;
 };
 
 // Block lengths to choose from, in minutes.

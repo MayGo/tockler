@@ -551,7 +551,7 @@ describe('getBlockLayers', () => {
         blockShares: shares.map(([app, ms]) => ({ app, color: `#${app}`, ms })),
     });
 
-    it('gives the main app first, then the next two with their shares of the time', () => {
+    it('gives every app its share of the time, the main app first', () => {
         expect(
             getBlockLayers(
                 block([
@@ -567,18 +567,19 @@ describe('getBlockLayers', () => {
         ]);
     });
 
-    it('leaves out an app with under a tenth of the time, and a fourth app, and gives their time to the main band', () => {
+    it('names the main app and three others, and gives the rest one part without a colour', () => {
         const layers = getBlockLayers(
             block([
                 ['aa', 40],
                 ['bb', 25],
                 ['cc', 20],
                 ['dd', 10],
-                ['ee', 5],
+                ['ee', 3],
+                ['ff', 2],
             ]),
         );
-        expect(layers.map((layer) => layer.color)).toEqual(['#aa', '#bb', '#cc']);
-        expect(layers[0]?.share).toBeCloseTo(0.55);
+        expect(layers.map((layer) => layer.color)).toEqual(['#aa', '#bb', '#cc', '#dd', undefined]);
+        expect(layers[4]?.share).toBeCloseTo(0.05);
     });
 
     it('has one layer for a block of one app, and none for an item', () => {

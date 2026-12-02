@@ -144,8 +144,9 @@ const LABEL_FONT_SIZE = 12;
 // A task's name is cut short only while six letters of it and the ellipsis still fit: "Bi…" names nothing, and
 // neither did one letter or two without the ellipsis. A shorter bar has its colour, its tooltip and the Tasks list.
 const TASK_NAME_SHOWN = 7;
-// A band thinner than this is a line, not a colour.
-const MIN_BAND_PX = 3;
+// The strip along the foot of a block of several apps.
+const STRIP_HEIGHT = 4;
+// The strip's part for the apps it does not name.
 const NEUTRAL_BAND = '#8a8f98';
 const ICON_SIZE = 14;
 
@@ -171,11 +172,11 @@ interface PropsI {
     /** Read by screen readers when the bar has keyboard focus. Bars without it are not focusable. */
     getAriaLabel?: (datum: any) => string;
     /**
-     * The bands of a bar that stands for several apps: the main app first, with its share of the bar's height,
-     * then the others under it. The bar itself is drawn in the main app's colour; this draws the others.
+     * The parts of the strip along the foot of a bar that stands for several apps: each app's share of the bar's
+     * time, the main app first. One part or none means no strip.
      */
     getLayers?: (datum: any) => { color?: string; share: number }[];
-    /** The height of the bars, for placing the bands. */
+    /** The height of the bars, for placing the strip. */
     laneHeight?: number;
     /** A bar that shows its app's icon and never the name: a block of several apps, which one name would misdescribe. */
     isIconOnly?: (datum: any) => boolean;
@@ -323,8 +324,8 @@ export const BarWithTooltip = ({
     const lastCandidate = candidates[candidates.length - 1];
     const span = getLabelSpan?.(datum);
 
-    // The other apps of a block, as bands across its foot. Stacked by height, not along the bar: along the bar
-    // is time, and slices side by side would read as one app after the other.
+    // What a block of several apps is made of, as a thin strip along its foot. The block keeps its main app's
+    // colour above the strip, so the lane still reads as one app after another.
     let bands: ReactNode = null;
     const layers = draws === 'bar' ? [] : (getLayers?.(datum) ?? []);
     if (layers.length > 1 && rest.scale?.y && laneHeight > 0) {
@@ -332,30 +333,22 @@ export const BarWithTooltip = ({
         const barLeft = Math.max(rest.scale.y(datum.beginDate), plotLeft);
         const barRight = Math.min(rest.scale.y(datum.endDate), plotRight);
         const barWidth = Math.max(barRight - barLeft, 0);
-        const foot = y + laneHeight / 2;
-        // From the foot upward, the smallest lowest; each at least thick enough to show its colour.
-        const heights = layers.slice(1).map((layer) => Math.max(MIN_BAND_PX, Math.round(layer.share * laneHeight)));
-        const tops = heights.map((_, index) => foot - heights.slice(index).reduce((sum, height) => sum + height, 0));
+        const top = y + laneHeight / 2 - STRIP_HEIGHT;
+        // Where each part starts: the shares before it, added up.
+        const starts = layers.map((_, index) => layers.slice(0, index).reduce((sum, layer) => sum + layer.share, 0));
         bands = (
-            <g pointerEvents="none" aria-hidden opacity={isDimmed?.(datum) ? 0.3 : 1}>
-                {layers.slice(1).map((layer, index) => (
-                    <g key={index} data-block-band>
-                        <rect
-                            x={barLeft}
-                            y={tops[index]}
-                            width={barWidth}
-                            height={heights[index]}
-                            fill={themedColor(layer.color ?? NEUTRAL_BAND, isDark)}
-                        />
-                        {/* A hairline in the chart's surface colour sets each band off from the one above. */}
-                        <rect
-                            x={barLeft}
-                            y={tops[index]}
-                            width={barWidth}
-                            height={1}
-                            fill="var(--chakra-colors-bg-subtle)"
-                        />
-                    </g>
+            <g pointerEvents="none" aria-hidden opacity={isDimmed?.(datum) ? 0.3 : 1} data-block-strip>
+                {/* A hairline in the chart's surface colour sets the strip off from the block above it. */}
+                <rect x={barLeft} y={top - 1} width={barWidth} height={1} fill="var(--chakra-colors-bg-subtle)" />
+                {layers.map((layer, index) => (
+                    <rect
+                        key={index}
+                        x={barLeft + barWidth * (starts[index] ?? 0)}
+                        y={top}
+                        width={Math.max(barWidth * layer.share, 0)}
+                        height={STRIP_HEIGHT}
+                        fill={themedColor(layer.color ?? NEUTRAL_BAND, isDark)}
+                    />
                 ))}
             </g>
         );

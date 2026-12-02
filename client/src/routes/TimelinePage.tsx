@@ -30,9 +30,10 @@ const BG_SYNC_DELAY_MS = 5000;
 // title. The default window, 1080 wide, is past it.
 const ONE_LINE_CONTROLS_QUERY = '(min-width: 1080px)';
 
-// From a laptop's width the list of items and the figures about it stand side by side: the list starts right
-// under the chart, and the figures stay in view beside it. Long titles are cut there; their tooltips have the rest.
-const SIDE_BY_SIDE_QUERY = '(min-width: 1280px)';
+// In a wide window the list of items and the figures about it stand side by side: the list starts right under
+// the chart, and the figures stay in view beside it. Under 1400px the column takes the room the titles need:
+// at 1280px it left them about 260px and cut most of them, so the figures stay above the list there.
+const SIDE_BY_SIDE_QUERY = '(min-width: 1400px)';
 const RAIL_WIDTH = '20rem';
 
 export function TimelinePage() {
