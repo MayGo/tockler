@@ -13,6 +13,8 @@ interface DayProps {
     /** Read by screen readers before and after what the cell shows. */
     srPrefix?: string;
     srSuffix?: string;
+    /** Read after the day number, so the date is heard day first. */
+    srMonth?: string;
     isToday?: boolean;
     /** After today: nothing can have been recorded yet. */
     isFuture?: boolean;
@@ -34,6 +36,7 @@ export function DayBox({
     children,
     srPrefix,
     srSuffix,
+    srMonth,
     isToday = false,
     isFuture = false,
 }: DayProps) {
@@ -100,6 +103,9 @@ export function DayBox({
                               justifyContent: 'center',
                               minW: 6,
                               h: 6,
+                              // Two pixels taller than a line of text above and below: taken back, so the
+                              // figures under it start where they do in the cells beside it.
+                              my: '-2px',
                               px: 1.5,
                               // In a narrow window the cell's padding is small; the badge stays inside it.
                               mx: { base: -0.5, lg: -1.5 },
@@ -111,6 +117,7 @@ export function DayBox({
                 >
                     {day}
                 </Text>
+                {srMonth && <VisuallyHidden> {srMonth}</VisuallyHidden>}
             </Box>
             {children}
             {srSuffix && <VisuallyHidden> {srSuffix}</VisuallyHidden>}

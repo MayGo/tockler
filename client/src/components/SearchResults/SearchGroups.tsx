@@ -9,6 +9,7 @@ import { groupItems, ItemGroup, ItemGroupKey, ItemGroupsResult } from '../../ser
 import { formatDurationCompact } from '../../utils';
 import { AppIcon } from '../AppIcon';
 import { OverflowTextCell } from '../TrackItemTable/OverflowText';
+import { TriangleDownIcon } from '../ui/icons';
 import { Tooltip } from '../ui/tooltip';
 import { SHORT_WINDOW } from '../../theme/theme.utils';
 
@@ -105,8 +106,9 @@ export const SearchGroups = ({
                             <Table.ColumnHeader w="10rem" display={WIDE_ONLY}>
                                 Last
                             </Table.ColumnHeader>
-                            <Table.ColumnHeader w="7rem" textAlign="right">
-                                Total time
+                            {/* The groups come longest first; the mark says so, as in the list of items. */}
+                            <Table.ColumnHeader w="7rem" textAlign="right" aria-sort="descending">
+                                Total time <TriangleDownIcon boxSize={2.5} aria-hidden />
                             </Table.ColumnHeader>
                             <Table.ColumnHeader w={{ base: '5rem', lg: '10rem', xl: '14rem' }}>
                                 Share

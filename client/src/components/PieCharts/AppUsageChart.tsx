@@ -140,7 +140,9 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
                     <Text color="fg.muted">Nothing in the visible range.</Text>
                 ) : (
                     <>
-                        <Box flex="1 1 8rem" minW={{ base: '2.5rem', lg: '6rem' }}>
+                        {/* The bar gives up its width before the name beside it is cut: with a shrink factor this
+                            much larger than the name's, the name loses under a pixel while the bar has width left. */}
+                        <Box flex="1 1000 8rem" minW={{ base: '2.5rem', lg: '6rem' }}>
                             {usageBar}
                         </Box>
                         <Flex as="ul" listStyleType="none" columnGap={3} flexShrink={1} minW={0}>
@@ -171,7 +173,7 @@ export const AppUsageChart = memo(({ compact = false, headerExtra }: AppUsageCha
                                         aria-hidden
                                     />
                                     {/* The name gives way before the number: "Visual Stu… 46%", never "46". */}
-                                    <Text truncate minW={0} maxW={{ base: '7rem', lg: '9rem' }}>
+                                    <Text truncate minW={0} maxW="9rem">
                                         {row.name}
                                     </Text>
                                     <Text color="fg.muted" flexShrink={0}>

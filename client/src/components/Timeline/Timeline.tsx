@@ -1,5 +1,6 @@
 import { Box, Button, chakra, Flex, Text } from '@chakra-ui/react';
 import { DateTime } from 'luxon';
+import { useMediaQuery } from '@uidotdev/usehooks';
 import { memo, useEffect, useRef, useState } from 'react';
 import { LuArrowLeft, LuArrowRight, LuChevronRight, LuInfo, LuZoomIn } from 'react-icons/lu';
 import { ITrackItem } from '../../@types/ITrackItem';
@@ -50,6 +51,9 @@ const statusSwatch = (app: string, color: string) =>
 
 const NO_ITEMS: ITrackItem[] = [];
 
+// 800x600 is the smallest window people use; a little above it still counts.
+const SHORTEST_WINDOW_QUERY = '(max-height: 640px)';
+
 /** True when nothing at all was recorded or logged in the loaded day. */
 export const useIsEmptyDay = () => {
     const isLoading = useStoreState((state) => state.isLoading);
@@ -80,9 +84,9 @@ export const StatusKey = () => {
     const statusKey = useStatusKey();
     const grouped = useGroupedSample();
     return (
-        <Flex as="ul" listStyleType="none" gap={3} aria-label="Chart key" flexShrink={0} ml="auto">
+        <Flex as="ul" listStyleType="none" gap={2} aria-label="Chart key" flexShrink={0} ml="auto">
             {statusKey.map(({ app, label, color }) => (
-                <Flex as="li" key={app} alignItems="center" gap={1.5} textStyle="xs" color="fg.muted">
+                <Flex as="li" key={app} alignItems="center" gap="5px" textStyle="xs" color="fg.muted">
                     <Box w="12px" h="8px" borderRadius="2px" aria-hidden css={statusSwatch(app, color)} />
                     {label}
                 </Flex>
@@ -271,14 +275,20 @@ export const DayOverview = () => {
     const timerange = useStoreState((state) => state.timerange);
     const visibleTimerange = useStoreState((state) => state.visibleTimerange);
     // With everything in view the chart below shows the same bars at the same scale: the overview folds to a track.
-    const showsAll = coversWholeRange(timerange, visibleTimerange);
+    // A window of the smallest height people use gets the track as well, and its rows to the table.
+    const isShortestWindow = useMediaQuery(SHORTEST_WINDOW_QUERY);
+    const coversAll = coversWholeRange(timerange, visibleTimerange);
+    const showsAll = coversAll || isShortestWindow;
+    // The chart under a range that covers everything has the same hours on its own axis. The track of a short
+    // window stands for the whole day above a chart of part of it, so it keeps its hours.
+    const isLabelled = !coversAll;
     return (
         <ChartWell
             py="6px"
             overflow="hidden"
             transition="height 150ms ease"
             _motionReduce={{ transition: 'none' }}
-            style={{ height: showsAll ? '30px' : '62px' }}
+            style={{ height: !showsAll ? '62px' : isLabelled ? '50px' : '30px' }}
         >
             <Text
                 position="absolute"
@@ -292,7 +302,7 @@ export const DayOverview = () => {
                 {timerange[0].hasSame(timerange[1], 'day') ? 'Day' : 'Days'}
             </Text>
             {isLoading && <Loader />}
-            <SmallTimelineChart slim={showsAll} />
+            <SmallTimelineChart slim={showsAll} labelled={isLabelled} />
         </ChartWell>
     );
 };

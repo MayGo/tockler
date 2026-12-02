@@ -24,12 +24,10 @@ const Dot = ({ color }: { color: string }) => (
     <Box w="8px" h="8px" borderRadius="2px" bg={color} flexShrink={0} aria-hidden />
 );
 
-// Narrow cells drop the colour square to make room: the word is what identifies the figure.
+// The same square as in the day cells, at every width.
 const Row = ({ color, label, value }: { color: string; label: string; value: string }) => (
     <Flex alignItems="center" gap={1.5} minW={0}>
-        <Box display={{ base: 'none', lg: 'block' }}>
-            <Dot color={color} />
-        </Box>
+        <Dot color={color} />
         <Text as="span" color="fg.muted">
             {label}
         </Text>

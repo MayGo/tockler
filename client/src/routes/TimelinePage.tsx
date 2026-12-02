@@ -132,7 +132,7 @@ export function TimelinePage() {
                     <>
                         <Flex
                             mt={2}
-                            columnGap={4}
+                            columnGap={3}
                             rowGap={2}
                             flexWrap="wrap"
                             alignItems="center"

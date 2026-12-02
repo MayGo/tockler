@@ -6,7 +6,12 @@ import { DatepickerFormatProps, DatepickerProvider } from './context/DatepickerC
 import { StylesProvider, StylesProviderProps, useStyleProps } from './context/StylesContext';
 import { DatepickerPhrases, datepickerPhrases } from './phrases';
 import { DatepickerComponentStyles } from './types';
-import { dayLabelFormatFn, defaultDisplayFormat, monthLabelFormatFn, weekdayLabelFormatFn } from './utils/formatters';
+import {
+    dayLabelFormatFn,
+    defaultDisplayFormat,
+    monthYearLabelFormatFn,
+    weekdayLabelFormatFn,
+} from './utils/formatters';
 import { ArrowForwardIcon } from '../ui/icons';
 import { COLORS } from '../../constants';
 
@@ -183,7 +188,7 @@ export const Datepicker = forwardRef((props: DatepickerProps, ref: Ref<Datepicke
                 isEndDate={dp.isEndDate}
                 isFirstOrLastSelectedDate={dp.isFirstOrLastSelectedDate}
                 isStartDate={dp.isStartDate}
-                monthLabelFormat={monthLabelFormat || monthLabelFormatFn}
+                monthLabelFormat={monthLabelFormat || monthYearLabelFormatFn}
                 numberOfMonths={dp.numberOfMonths}
                 onDateFocus={dp.onDateFocus}
                 onDateHover={dp.onDateHover}

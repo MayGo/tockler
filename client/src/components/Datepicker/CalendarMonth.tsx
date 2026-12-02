@@ -69,8 +69,14 @@ export const CalendarMonth = ({ year, month, dateCellRender, onDateClicked, week
                                         date={day.date}
                                         key={`${day.dayLabel}-${index}`}
                                         day={day.dayLabel}
-                                        srPrefix={DateTime.fromJSDate(day.date).toFormat('cccc, MMMM')}
-                                        srSuffix="Open in timeline."
+                                        // "Wednesday, 1 October", as the visible dates are written.
+                                        srPrefix={DateTime.fromJSDate(day.date).toFormat('cccc,')}
+                                        srMonth={DateTime.fromJSDate(day.date).toFormat('MMMM')}
+                                        srSuffix={
+                                            DateTime.fromJSDate(day.date) > DateTime.now()
+                                                ? 'A day still to come.'
+                                                : 'Open in timeline.'
+                                        }
                                         isToday={DateTime.fromJSDate(day.date).hasSame(DateTime.now(), 'day')}
                                         isFuture={DateTime.fromJSDate(day.date) > DateTime.now()}
                                         onDateClicked={onDateClicked}
@@ -82,7 +88,12 @@ export const CalendarMonth = ({ year, month, dateCellRender, onDateClicked, week
                                 ),
                             )}
                             {weekCellRender && (
-                                <Box css={calendarStyles.weekTotal}>
+                                <Box
+                                    css={calendarStyles.weekTotal}
+                                    // In a narrow window the totals are a band across the grid: placed over their
+                                    // own week, where they read as its heading and not as the next week's.
+                                    gridRow={{ base: weekIndex * 2 + 1, lg: 'auto' }}
+                                >
                                     {weekCellRender(
                                         week.flatMap((day) =>
                                             day !== null && typeof day === 'object'

@@ -382,7 +382,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                 color: d.color,
                 app: d.app,
                 title: d.blockShares.length > 1 ? `Mostly ${d.app}` : d.app,
-                subtitle: `${d.blockItems.length} ${d.blockItems.length === 1 ? 'item' : 'items'}, ${clock(d.beginDate)} – ${clock(d.endDate)}`,
+                subtitle: `${d.blockItems.length} ${d.blockItems.length === 1 ? 'item' : 'items'}, ${clock(d.beginDate)}–${clock(d.endDate)}`,
                 lines: [
                     d.blockShares
                         .slice(0, BLOCK_SHARES_SHOWN)
@@ -405,7 +405,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
             subtitle: isStatus ? undefined : d.title,
             lines: [
                 ...(d.url ? [d.url] : []),
-                `${beginTime} – ${endTime} · ${formatDurationInternal(diff.milliseconds)}`,
+                `${beginTime}–${endTime} · ${formatDurationInternal(diff.milliseconds)}`,
                 ...(ago.milliseconds > 0 ? [`Ended ${shortTime(ago.milliseconds, { largest: 2 })} ago`] : []),
             ],
         };
