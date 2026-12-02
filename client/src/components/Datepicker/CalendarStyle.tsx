@@ -22,8 +22,10 @@ export const calendarStyles = {
         borderBottomWidth: '1px',
         borderColor: 'border',
     },
+    // The lines between cells are the grid showing through. On the dark page the hairline colour is too close to
+    // the cells to follow a week across, so the stronger border stands in.
     grid: {
-        bg: 'border',
+        bg: { base: 'border', _dark: 'border.emphasized' },
     },
     emptyDay: {
         bg: 'bg.canvas',

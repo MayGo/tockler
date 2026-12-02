@@ -98,7 +98,7 @@ export const SearchGroups = ({
                 <Table.Root size="md" minW={byTitle ? '46rem' : '34rem'}>
                     <Table.Header>
                         <Table.Row>
-                            {/* Capped, so a name is never a long way from its numbers; the share bar takes the room. */}
+                            {/* Capped, so a name is never a long way from its numbers. */}
                             <Table.ColumnHeader w={byTitle ? '14rem' : { base: undefined, xl: '22rem' }}>
                                 {names.name}
                             </Table.ColumnHeader>
@@ -196,8 +196,11 @@ export const SearchGroups = ({
                                     </Table.Cell>
                                     <Table.Cell>
                                         <Flex alignItems="center" gap={2}>
+                                            {/* Capped: a bar the width of the window puts its figure a long way
+                                                from the time it is a share of. */}
                                             <Box
                                                 flex="1"
+                                                maxW="15rem"
                                                 h="6px"
                                                 borderRadius="full"
                                                 bg="bg.muted"

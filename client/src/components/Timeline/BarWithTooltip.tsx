@@ -167,11 +167,9 @@ const LABEL_PADDING = 6;
 const CHARACTER_WIDTH = 6.9;
 const APP_NAME_SHOWN = 8;
 const MIX_STRIP_HEIGHT = 5;
-// A task's name is cut short only while six letters of it and the ellipsis still fit: "Bi…" names nothing. A
-// shorter bar has its colour, its tooltip and the Tasks list.
+// A task's name is cut short only while six letters of it and the ellipsis still fit: "Bi…" names nothing, and
+// neither did one letter or two without the ellipsis. A shorter bar has its colour, its tooltip and the Tasks list.
 const TASK_NAME_SHOWN = 7;
-// A task bar too short for six letters of its name shows the first two, from this width.
-const TASK_ABBREVIATION_MIN_WIDTH = 22;
 // An app block too short for its name shows the app's icon, where the icon's tile fits with air on both sides.
 const ICON_MIN_WIDTH = 26;
 const ICON_TILE = 18;
@@ -394,22 +392,6 @@ export const BarWithTooltip = ({
         const centre = (left + right) / 2;
         if (!whole && !fitsCutShort && isDimmed?.(datum)) {
             label = null;
-        } else if (!whole && !fitsCutShort && isTask && width >= TASK_ABBREVIATION_MIN_WIDTH) {
-            // Two letters tell "Billing API" from "Tockler", which one did not; no ellipsis, it is a mark.
-            label = (
-                <text
-                    x={centre}
-                    y={y}
-                    dy="0.35em"
-                    textAnchor="middle"
-                    style={{ fontSize: LABEL_FONT_SIZE, fontWeight: 500 }}
-                    fill={readableOn(datum.color)}
-                    pointerEvents="none"
-                    aria-hidden
-                >
-                    {lastCandidate.trim().slice(0, 2)}
-                </text>
-            );
         } else if (!whole && !fitsCutShort && appIcon && width >= ICON_MIN_WIDTH) {
             // A grouped bar has a strip along its foot; the icon sits in the part above it.
             const iconCentreY = mix && mix.length > 1 ? y - MIX_STRIP_HEIGHT / 2 : y;
@@ -470,8 +452,9 @@ export const BarWithTooltip = ({
                                       strokeLinejoin: 'round',
                                   }),
                         }}
-                        fill={isDimmed?.(datum) ? 'var(--chakra-colors-fg)' : readableOn(datum.color)}
-                        fillOpacity={isDimmed?.(datum) ? 0.55 : 1}
+                        // A faded bar is close to the page's colour, so its name takes the page's quiet ink at
+                        // full strength: the bar steps back, the words stay readable.
+                        fill={isDimmed?.(datum) ? 'var(--chakra-colors-fg-muted)' : readableOn(datum.color)}
                         pointerEvents="none"
                         aria-hidden
                     >

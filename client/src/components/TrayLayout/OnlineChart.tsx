@@ -209,7 +209,8 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
                             <VictoryContainer
                                 responsive={false}
                                 title={`Online time on a ${mode === CLOCK_MODE.HOURS_12 ? 12 : 24} hour dial, ${hourLabel(startDate)} to ${hourLabel(endDate)}, laid out like a clock face`}
-                                desc={onlinePeriods || 'No online time in this period.'}
+                                // The periods are listed once, in the text before the dial.
+                                desc="The online periods are listed before this dial."
                             />
                         }
                         style={style}

@@ -147,7 +147,7 @@ export const VisibleRange = memo(() => {
                         {
                             id: 'RECENT',
                             label: `Last ${RECENT_HOURS} hours`,
-                            hint: `The ${RECENT_HOURS} hours up to now. With Follow now on, the range moves with the clock.`,
+                            hint: `The ${RECENT_HOURS} hours up to now, moving with the clock while Follow now is on`,
                             onClick: showRecent,
                         },
                     ]
@@ -158,7 +158,7 @@ export const VisibleRange = memo(() => {
                         rangePreset(
                             'ACTIVE',
                             'Active hours',
-                            `${clockSpan(recorded)}: the hours with anything recorded`,
+                            `${clockSpan(recorded)}, the hours with anything recorded`,
                             recorded,
                             false,
                         ),
@@ -335,17 +335,21 @@ export const VisibleRange = memo(() => {
                 css={{ [WIDE_ENOUGH_FOR_BUTTONS]: { display: 'inline-flex' }, ...JOINED }}
             >
                 {mainPresets.map(({ id, label, hint, onClick }) => (
-                    <Tooltip key={id} content={hint} positioning={{ placement: 'top' }}>
-                        <Button
-                            onClick={onClick}
-                            variant={activePreset === id ? 'subtle' : 'outline'}
-                            aria-pressed={activePreset === id}
-                            // The chosen option sits above its neighbours so its border is not covered.
-                            zIndex={activePreset === id ? 1 : undefined}
-                        >
-                            {label}
-                        </Button>
-                    </Tooltip>
+                    // The hint is the browser's own: a card above the button covered the date controls, and one
+                    // below it covered the overview. This one waits and opens at the pointer.
+                    <Button
+                        key={id}
+                        onClick={onClick}
+                        title={hint}
+                        variant={activePreset === id ? 'subtle' : 'outline'}
+                        aria-pressed={activePreset === id}
+                        // The chosen option sits above its neighbours so its border is not covered.
+                        zIndex={activePreset === id ? 1 : undefined}
+                        // Without a card to say which button the pointer is on, the fill says it.
+                        _hover={activePreset === id ? undefined : { bg: 'bg.muted' }}
+                    >
+                        {label}
+                    </Button>
                 ))}
                 {/* The other presets open from the last segment, so every preset is in the one control. When
                     one of them is in effect the segment carries its name and is drawn pressed. */}

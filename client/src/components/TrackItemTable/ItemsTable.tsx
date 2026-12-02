@@ -81,6 +81,8 @@ const COLUMN_NAMES = {
 
 // Below this table width the begin and end times share one column, which leaves room for the title.
 const COMPACT_BELOW = { oneDay: 780, manyDays: 900 };
+// The width of "22 Oct, 17:04:53" at the table's text size, with the cell's padding.
+const MANY_DAYS_BEGIN_WIDTH = 140;
 
 // Title and URL share the width the other columns leave over. Past these widths in pixels every column grows in
 // step, so a wide table keeps its proportions and the row's action stays at the right edge.
@@ -273,9 +275,11 @@ export const ItemsTable = ({
                 accessorKey: 'beginDate',
                 cell: dateToValue,
                 enableColumnFilter: false,
-                size: isOneDay ? 90 : 160,
-                minSize: isOneDay ? 90 : 160,
-                maxSize: isOneDay ? 90 : 160,
+                // Over several days the cell carries the date too ("22 Oct, 17:04:53"): as wide as that, no wider,
+                // so the title keeps the rest.
+                size: isOneDay ? 90 : MANY_DAYS_BEGIN_WIDTH,
+                minSize: isOneDay ? 90 : MANY_DAYS_BEGIN_WIDTH,
+                maxSize: isOneDay ? 90 : MANY_DAYS_BEGIN_WIDTH,
             },
             {
                 header: 'End',
@@ -285,9 +289,9 @@ export const ItemsTable = ({
                         ? format(context.row.original.endDate, TIME_FORMAT)
                         : dateToValue(context),
                 enableColumnFilter: false,
-                size: isOneDay ? 90 : 100,
-                minSize: isOneDay ? 90 : 100,
-                maxSize: isOneDay ? 90 : 160,
+                size: 90,
+                minSize: 90,
+                maxSize: isOneDay ? 90 : MANY_DAYS_BEGIN_WIDTH,
             },
             {
                 id: 'duration',

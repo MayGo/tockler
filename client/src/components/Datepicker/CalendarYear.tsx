@@ -23,7 +23,7 @@ export const CalendarYear = ({ year, dateCellRender, onDateClicked, isEmptyMonth
         <Box w="100%">
             <Box css={calendarStyles.separator} />
             <Box css={calendarStyles.grid}>
-                <SimpleGrid rowGap="1px" columnGap="1px" columns={{ base: 3, lg: 4 }}>
+                <SimpleGrid rowGap="1px" columnGap="1px" columns={{ base: 3, lg: 4, xl: 6 }}>
                     {months.map((month: DateTime) => (
                         <MonthBox
                             date={month.toJSDate()}

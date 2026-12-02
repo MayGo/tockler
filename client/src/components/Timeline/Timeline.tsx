@@ -8,7 +8,7 @@ import { COLORS, displayColor, TIME_FORMAT } from '../../constants';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { findNeighbourDays, NeighbourDays } from '../../services/recordedDays';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
-import { formatDurationInternal } from '../../utils';
+import { clockDuration, formatDurationInternal } from '../../utils';
 import { AppIcon } from '../AppIcon';
 import { Tooltip } from '../ui/tooltip';
 import { Loader } from './Loader';
@@ -43,7 +43,9 @@ const statusSwatch = (app: string, color: string) =>
     app === 'IDLE'
         ? {
               background: `repeating-linear-gradient(135deg, ${color} 0 2px, transparent 2px 4px)`,
-              outline: `1px solid ${color}`,
+              // Amber on white is too faint to make out a 12px mark: the light theme darkens its edge.
+              outline: `1px solid color-mix(in srgb, ${color} 60%, black)`,
+              _dark: { outline: `1px solid ${color}` },
           }
         : app === 'OFFLINE'
           ? { background: 'transparent', boxShadow: `inset 0 0 0 1.5px ${color}` }
@@ -507,7 +509,7 @@ export const BarClusterPanel = () => {
                                 whiteSpace="nowrap"
                                 fontVariantNumeric="tabular-nums"
                             >
-                                {formatDurationInternal(item.endDate - item.beginDate)}
+                                {formatDurationInternal(clockDuration(item.beginDate, item.endDate))}
                             </Text>
                             {/* Each row opens its item, and looks like it does. */}
                             <Box color="fg.muted" flexShrink={0} display="inline-flex" aria-hidden>

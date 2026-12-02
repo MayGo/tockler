@@ -173,9 +173,10 @@ export const Search = memo(() => {
             )}
             {/* The view also pauses by itself; this is the way back, next to the note that says so. */}
             {showLiveViewButton && !liveView && (
+                // A bordered button, like "Today" beside it: as bare words it read as part of the note.
                 <Button
-                    variant="ghost"
-                    size="xs"
+                    variant="outline"
+                    size="sm"
                     display={{ base: 'none', lg: 'inline-flex' }}
                     onClick={toggleLiveView}
                 >

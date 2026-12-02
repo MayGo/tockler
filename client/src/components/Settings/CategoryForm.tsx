@@ -1,5 +1,6 @@
 import { Box, Button, Field, HStack, Input, Table, Text, VisuallyHidden } from '@chakra-ui/react';
 import { useEffect, useRef, useState } from 'react';
+import { LuPencil } from 'react-icons/lu';
 import { ICategory } from '../../@types/ICategory';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { ConfirmDeleteButton } from '../ConfirmDeleteButton';
@@ -153,7 +154,7 @@ export const CategoryForm = () => {
                                             )}
                                         </Table.Cell>
                                         <Table.Cell pe={4}>
-                                            <HStack justifyContent="flex-end" gap={1}>
+                                            <HStack justifyContent="flex-end" gap={2}>
                                                 {isEditing ? (
                                                     <>
                                                         <Button
@@ -166,18 +167,19 @@ export const CategoryForm = () => {
                                                     </>
                                                 ) : (
                                                     <>
-                                                        {/* Quiet in a list: the red is kept for the confirmation. */}
+                                                        {/* The same two buttons as in the Timeline's edit panel:
+                                                            bordered, an icon each, Delete in red. */}
                                                         <Button
-                                                            variant="ghost"
+                                                            variant="outline"
+                                                            size="sm"
                                                             aria-label={`Edit ${cat.name}`}
                                                             onClick={() => setEditingCategory(cat)}
                                                         >
+                                                            <LuPencil />
                                                             Edit
                                                         </Button>
                                                         <ConfirmDeleteButton
-                                                            variant="ghost"
-                                                            color="fg"
-                                                            _hover={{ color: 'red.fg', bg: 'red.subtle' }}
+                                                            size="sm"
                                                             aria-label={`Delete ${cat.name}`}
                                                             title={`Delete “${cat.name}”?`}
                                                             description="Apps in this category go back to having no category. Recorded time is not affected."

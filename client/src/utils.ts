@@ -1,11 +1,17 @@
 import { DateTime } from 'luxon';
-import { convertDate } from './constants';
 import { TrackItemType } from './enum/TrackItemType';
 
-export const diffAndFormatShort = (beginDate: number, endDate: number) => {
-    const diff = convertDate(endDate).diff(convertDate(beginDate));
-    return formatDurationInternal(diff.toMillis());
-};
+const wholeSecond = (ms: number) => Math.floor(ms / 1000) * 1000;
+
+/**
+ * The length of an item as its two times show it. Times are shown to the second, so the length is taken between
+ * those whole seconds: 17:13:38 to 17:16:00 reads 2m 22s, whatever the milliseconds were.
+ */
+export const clockDuration = (beginDate: number, endDate: number) =>
+    Math.max(wholeSecond(endDate) - wholeSecond(beginDate), 0);
+
+export const diffAndFormatShort = (beginDate: number, endDate: number) =>
+    formatDurationInternal(clockDuration(beginDate, endDate));
 
 const splitDuration = (dur: number) => {
     const totalSeconds = Math.floor(Math.abs(dur) / 1000);

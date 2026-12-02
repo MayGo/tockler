@@ -20,7 +20,7 @@ import { ITrackItem } from '../../@types/ITrackItem';
 import { useChartThemeState } from '../../routes/ChartThemeProvider';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
 import { rangeToDomain } from '../../timeline.util';
-import { formatDurationCompact, formatDurationInternal, ITEM_TYPES } from '../../utils';
+import { clockDuration, formatDurationCompact, formatDurationInternal, ITEM_TYPES } from '../../utils';
 import { BrushHandle } from './BrushHandle';
 import { GroupedSample, setGroupedSample } from './groupedKey';
 import { BAR_WIDTH, CHART_PADDING, CHART_SCALE } from './timeline.constants';
@@ -392,7 +392,6 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                 ],
             };
         }
-        const diff = convertDate(d.endDate).diff(convertDate(d.beginDate));
         const ago = convertDate(new Date()).diff(convertDate(d.endDate));
         const isStatus = d.taskName === TrackItemType.StatusTrackItem;
         const beginTime = convertDate(d.beginDate).toFormat(TIME_FORMAT);
@@ -405,7 +404,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
             subtitle: isStatus ? undefined : d.title,
             lines: [
                 ...(d.url ? [d.url] : []),
-                `${beginTime}–${endTime} · ${formatDurationInternal(diff.milliseconds)}`,
+                `${beginTime}–${endTime} · ${formatDurationInternal(clockDuration(d.beginDate, d.endDate))}`,
                 ...(ago.milliseconds > 0 ? [`Ended ${shortTime(ago.milliseconds, { largest: 2 })} ago`] : []),
             ],
         };
@@ -439,7 +438,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
         const name = d.taskName === TrackItemType.StatusTrackItem ? String(d.app).toLowerCase() : d.app;
         const beginTime = convertDate(d.beginDate).toFormat(TIME_FORMAT);
         const endTime = convertDate(d.endDate).toFormat(TIME_FORMAT);
-        const duration = formatDurationInternal(d.endDate - d.beginDate);
+        const duration = formatDurationInternal(clockDuration(d.beginDate, d.endDate));
         const title =
             d.taskName !== TrackItemType.StatusTrackItem && d.title && d.title !== d.app ? `, ${d.title}` : '';
         return `${lane}: ${name}${title}, ${beginTime} to ${endTime}, ${duration}`;

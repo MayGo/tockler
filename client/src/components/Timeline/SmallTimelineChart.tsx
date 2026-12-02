@@ -34,7 +34,7 @@ import { useTitleSearchMatches } from './useTitleSearchMatches';
 // None: the overview's plot starts and ends where the chart above it does.
 const BRUSH_DOMAIN_PADDING = 0;
 const domainPaddingBrush: DomainPaddingPropType = { y: BRUSH_DOMAIN_PADDING, x: 5 };
-const SLIM_DOMAIN_PADDING: DomainPaddingPropType = { y: BRUSH_DOMAIN_PADDING, x: 4 };
+const SLIM_DOMAIN_PADDING: DomainPaddingPropType = { y: BRUSH_DOMAIN_PADDING, x: [4, 3] };
 
 // Invisible until focused: the pointer keeps using the brush underneath.
 const RangeHandle = chakra('div', {
@@ -51,14 +51,19 @@ const RangeHandle = chakra('div', {
     },
 });
 
-const brushChartBarStyle = (isDark: boolean, keyword: string, slim: boolean): VictoryStyleInterface => ({
+const brushChartBarStyle = (isDark: boolean, keyword: string): VictoryStyleInterface => ({
     data: {
-        width: slim ? 4 : 7,
         ...titleHighlightBarStyle(keyword, { isDark, stroke: isDark ? 'black' : 'white', strokeWidth: 0.5 }),
     },
 });
 
 const xDomain: DomainTuple = [1, 3];
+// The track has two lanes, status and the tasks above it.
+const SLIM_X_DOMAIN: DomainTuple = [2, 3];
+const FULL_BAR_WIDTH = 7;
+// In the track the tasks are a thin line over the status lane: where they were logged, not what they were.
+const slimBarWidth = ({ datum }: { datum?: Pick<ITrackItem, 'taskName'> }) =>
+    datum?.taskName === TrackItemType.LogTrackItem ? 3 : 5;
 
 /** Width Victory treats as a handle when deciding between resize, move and a new selection. */
 const BRUSH_HANDLE_HIT_WIDTH = 16;
@@ -73,7 +78,7 @@ const SLIM_HEIGHT = 18;
 const FULL_HEIGHT = 50;
 
 interface SmallTimelineChartProps {
-    /** The track form: the status lane and the brush over the hour labels, without the task lane. */
+    /** The track form: the status lane with a thin line of tasks over it, and the brush over the hour labels. */
     slim?: boolean;
 }
 
@@ -143,16 +148,16 @@ export const SmallTimelineChart = memo(({ slim = false }: SmallTimelineChartProp
     // App items are normally left out of the overview; while searching, the matching ones are added
     // so the whole day shows where they occurred.
     const matchedAppItems = matchedItems.filter((item) => item.taskName === TrackItemType.AppTrackItem);
-    // The track keeps the status lane alone: enough to see where the day's records are.
+    // The track keeps status and tasks: enough to see where the day's records and the logged work are.
     const brushData = slim
-        ? statusTrackItems
+        ? [...statusTrackItems, ...logTrackItems]
         : matchesLast([...statusTrackItems, ...logTrackItems, ...matchedAppItems], keyword);
 
     const isSingleDay = timerange[1].diff(timerange[0]).as('hours') <= 24;
 
     const domain: ForAxes<DomainTuple> = {
         y: rangeToDomain(timerange),
-        x: xDomain,
+        x: slim ? SLIM_X_DOMAIN : xDomain,
     };
 
     // Keyboard handles for the two ends of the visible range, laid over the brush's own handles (which only the
@@ -265,7 +270,8 @@ export const SmallTimelineChart = memo(({ slim = false }: SmallTimelineChartProp
 
                 <VictoryBar
                     animate={false}
-                    style={brushChartBarStyle(chartTheme.isDark, keyword, slim)}
+                    style={brushChartBarStyle(chartTheme.isDark, keyword)}
+                    barWidth={slim ? slimBarWidth : FULL_BAR_WIDTH}
                     x={getTrackItemOrderFn}
                     y={(d) => d.beginDate}
                     y0={(d) => d.endDate}

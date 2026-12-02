@@ -16,7 +16,7 @@ import { TrackItemType } from '../../enum/TrackItemType';
 import { changeColorForApp } from '../../services/appSettings.api';
 import { deleteByIds, saveTrackItem, updateTrackItemColor } from '../../services/trackItem.api';
 import { useStoreActions, useStoreState } from '../../store/easyPeasy';
-import { formatDurationInternal, ITEM_TYPES } from '../../utils';
+import { clockDuration, formatDurationInternal, ITEM_TYPES } from '../../utils';
 import { NativeSelect } from '../ui/native-select';
 import { useSetVisibleRange } from './useSetVisibleRange';
 
@@ -50,6 +50,7 @@ export const TimelineItemEdit = memo(() => {
     const setSelectedTimelineItem = useStoreActions((actions) => actions.setSelectedTimelineItem);
     const fetchTimerange = useStoreActions((actions) => actions.fetchTimerange);
     const logItems = useStoreState((state) => state.timeItems[TrackItemType.LogTrackItem]) ?? NO_ITEMS;
+    const statusItems = useStoreState((state) => state.timeItems[TrackItemType.StatusTrackItem]) ?? NO_ITEMS;
     const visibleTimerange = useStoreState((state) => state.visibleTimerange);
     const setVisibleRange = useSetVisibleRange();
     const showError = (title: string, error: unknown) =>
@@ -257,7 +258,7 @@ export const TimelineItemEdit = memo(() => {
     const typeLabel = (trackItem.taskName && ITEM_TYPES[trackItem.taskName]) || 'Task';
 
     const heading = isCreating ? 'New task' : readOnly ? `${typeLabel} item` : 'Edit task';
-    const durationText = `Duration ${formatDurationInternal(Math.max(trackItem.endDate - trackItem.beginDate, 0))}`;
+    const durationText = `Duration ${formatDurationInternal(clockDuration(trackItem.beginDate, trackItem.endDate))}`;
     const endsInFuture = trackItem.endDate > Date.now() + 60_000;
     // A bar cut off by the range has no handle on that side: say so, and offer the range that shows all of it.
     const startsBeforeView = trackItem.beginDate < visibleTimerange[0].toMillis();
@@ -283,6 +284,13 @@ export const TimelineItemEdit = memo(() => {
             { pinsPosition: true },
         );
     };
+    // A task may be logged for a time when Tockler was not running; the chart shows that in another lane, so the
+    // panel says it beside the times it concerns.
+    const nothingRecorded =
+        !readOnly &&
+        !isInvalidRange &&
+        !endsInFuture &&
+        !statusItems.some((item) => item.beginDate < trackItem.endDate && item.endDate > trackItem.beginDate);
     const overlapping = readOnly
         ? undefined
         : logItems.find(
@@ -413,18 +421,11 @@ export const TimelineItemEdit = memo(() => {
                                   : '. Drag the bar’s edges in the chart to adjust the times.'}
                             {/* After the sentences, not inside one. */}
                             {!isCreating && edgeOutOfView && (
-                                <Button
-                                    variant="outline"
-                                    size="xs"
-                                    h={6}
-                                    px={2}
-                                    ml={2}
-                                    color="fg"
-                                    onClick={showWholeTask}
-                                >
+                                <Button variant="outline" size="sm" ml={2} color="fg" onClick={showWholeTask}>
                                     Show the whole task
                                 </Button>
                             )}
+                            {nothingRecorded && ' No activity was recorded during these times.'}
                             {overlapping &&
                                 ` Overlaps “${overlapping.app}” (${formatTime(overlapping.beginDate, TIME_FORMAT_SHORT)}–${formatTime(overlapping.endDate, TIME_FORMAT_SHORT)}); both are kept if you save.`}
                         </Text>
