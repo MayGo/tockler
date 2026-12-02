@@ -29,10 +29,6 @@ export function findFirstChunkLogItems(): Promise<ITrackItem[]> {
     return ElectronEventEmitter.emit('findFirstChunkLogItems');
 }
 
-export function findFirstTrackItem(): Promise<ITrackItem> {
-    return ElectronEventEmitter.emit('findFirstTrackItem');
-}
-
 export interface SearchResultI {
     data: Array<ITrackItem>;
     total: number;

@@ -39,7 +39,7 @@ async function insertDefaultData(db: ReturnType<typeof drizzle>) {
 }
 
 // Initialize the database connection
-export async function connectAndSync(sqlite: Database, db: ReturnType<typeof drizzle>) {
+async function connectAndSync(sqlite: Database, db: ReturnType<typeof drizzle>) {
     // Run migrations (if needed)
     try {
         const migrationsFolder = migrationsPath;
@@ -75,11 +75,11 @@ export async function connectAndSync(sqlite: Database, db: ReturnType<typeof dri
     }
 }
 
-export const initDb = async () => {
+const initDb = async () => {
     await connectAndSync(sqlite, db);
 };
 
-export const closeDb = async () => {
+const closeDb = async () => {
     await sqlite.close();
 };
 

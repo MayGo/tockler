@@ -19,19 +19,8 @@ export const filterItems = (timeItems: ITrackItem[], visibleTimerange: DateTime[
     });
 };
 
-export const aggregateappItems = (items) => {
-    _.reduce(
-        items,
-        (result) => {
-            const currVal = result; // result[value.id](result[value.id] || (result[value.id] = [])).push(key);
-            return currVal;
-        },
-        {},
-    );
-};
-
 /** The day of `from` at the time of day of `to`, to the millisecond: a range carried to another day keeps its length. */
-export const copyTime = (from: DateTime, to: DateTime): DateTime =>
+const copyTime = (from: DateTime, to: DateTime): DateTime =>
     DateTime.fromJSDate(from.toJSDate()).set({
         hour: to.hour,
         minute: to.minute,
@@ -96,19 +85,7 @@ export const getCenteredTimerange = (
 
     return [beginDate, endDate];
 };
-
-export const getUniqueAppNames = (appItems) =>
-    _(appItems)
-        .map('app')
-        .uniq()
-        .orderBy([(app) => app.toLowerCase()])
-        .map((app) => ({
-            text: app,
-            value: app,
-        }))
-        .value();
-
-export const getTrackItemOrder = (type: string) => {
+const getTrackItemOrder = (type: string) => {
     if (type === TrackItemType.AppTrackItem) {
         return 1;
     }

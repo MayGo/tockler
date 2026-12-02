@@ -10,11 +10,6 @@ interface TimeItemsPayload {
 }
 
 // Simplified payload for tray view (without appItems)
-export interface SimplifiedTimeItemsPayload {
-    logItems: ITrackItem[];
-    statusItems: ITrackItem[];
-}
-
 export const checkIfOneDay = (visibleTimerange: DateTime[]) => visibleTimerange[0].hasSame(visibleTimerange[1], 'day');
 
 /**
@@ -53,22 +48,3 @@ export const addToTimelineItems = (state: ITimelineState, payload: TimeItemsPayl
 };
 
 // Simplified version for tray view (without appItems)
-export const addToTimelineItemsSimplified = (
-    state: ITimelineState,
-    payload: SimplifiedTimeItemsPayload,
-): ITimelineState => {
-    const logIds = payload.logItems.map((item) => item.id);
-    const statusIds = payload.statusItems.map((item) => item.id);
-
-    return {
-        ...state,
-        [TrackItemType.LogTrackItem]: [
-            ...(state[TrackItemType.LogTrackItem] || []).filter((item) => !logIds.includes(item.id)),
-            ...payload.logItems,
-        ],
-        [TrackItemType.StatusTrackItem]: [
-            ...(state[TrackItemType.StatusTrackItem] || []).filter((item) => !statusIds.includes(item.id)),
-            ...payload.statusItems,
-        ],
-    };
-};

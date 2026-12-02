@@ -47,10 +47,6 @@ class MockWorker {
 }
 
 // Reset the mock state
-export function resetMockState() {
-    mockState.listeners.clear();
-}
-
 // Create the mock factory
 export function createWorkerMock() {
     return {

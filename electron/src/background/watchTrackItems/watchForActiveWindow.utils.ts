@@ -35,7 +35,7 @@ export interface NormalizedActiveWindow {
 const DEFAULT_TITLE = 'NO_TITLE';
 const DEFAULT_APP = 'NATIVE';
 
-export function normalizeActiveWindow(activeWindow: Result) {
+function normalizeActiveWindow(activeWindow: Result) {
     let item: NormalizedActiveWindow = {
         app: DEFAULT_APP,
         title: DEFAULT_TITLE,

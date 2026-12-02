@@ -22,7 +22,7 @@ const formatDay = (date: number) => {
 
 const formatTime = (date: number) => convertDate(date).toFormat(TIME_FORMAT_SHORT);
 
-export function TrayListItemPlain({
+function TrayListItemPlain({
     item,
     startNewLogItemFromOld,
     stopRunningLogItem,

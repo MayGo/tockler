@@ -233,43 +233,8 @@ async function findFirstChunkLogItemsDb() {
     return items;
 }
 
-async function findFirstTrackItem() {
-    return await db
-        .select()
-        .from(trackItems)
-        .where(eq(trackItems.taskName, TrackItemType.AppTrackItem))
-        .orderBy(trackItems.beginDate)
-        .limit(1);
-}
-
-async function findLastOnlineItem() {
-    const appName = State.Online;
-
-    const results = await db
-        .select()
-        .from(trackItems)
-        .where(and(eq(trackItems.app, appName), eq(trackItems.taskName, TrackItemType.StatusTrackItem)))
-        .orderBy(desc(trackItems.endDate))
-        .limit(1);
-
-    return results[0];
-}
-
 async function updateTrackItemColor(appName: string, color: string) {
     await db.update(trackItems).set({ color }).where(eq(trackItems.app, appName));
-}
-
-async function findById(id: number) {
-    const row = await db.select().from(trackItems).where(eq(trackItems.id, id));
-    return row[0] as TrackItem | undefined;
-}
-
-async function deleteById(id: number) {
-    logger.debug('Deleting track item:', id);
-
-    await db.delete(trackItems).where(eq(trackItems.id, id));
-
-    return id;
 }
 
 async function deleteByIds(ids: number[]) {
@@ -311,11 +276,7 @@ export const trackItemService = {
     findItemGroups,
     findAllDayItemsDb,
     findFirstChunkLogItemsDb,
-    findFirstTrackItem,
-    findLastOnlineItem,
     updateTrackItemColor,
-    findById,
-    deleteById,
     deleteByIds,
     findAllFromLastHoursDb,
 };

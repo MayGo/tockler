@@ -2,7 +2,6 @@ appId: 'ee.trimatech.tockler'
 productName: 'Tockler'
 asar: false
 asarUnpack:
-    - scripts
     - shared
 
 npmRebuild: false

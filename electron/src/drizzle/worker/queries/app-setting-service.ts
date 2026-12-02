@@ -11,7 +11,7 @@ const cache: Record<string, AppSetting | null> = {};
 // How many random colours to choose the most distinct one from, when the default set is used up.
 const RANDOM_CANDIDATES = 24;
 
-export async function createAppSetting(appSettingAttributes: NewAppSetting): Promise<AppSetting> {
+async function createAppSetting(appSettingAttributes: NewAppSetting): Promise<AppSetting> {
     const [appSetting] = (await db.insert(appSettings).values(appSettingAttributes).returning()) || [null];
 
     const { name } = appSettingAttributes;
@@ -23,7 +23,7 @@ export async function createAppSetting(appSettingAttributes: NewAppSetting): Pro
     return appSetting!;
 }
 
-export async function retrieveAppSettings(name: string): Promise<AppSetting | null> {
+async function retrieveAppSettings(name: string): Promise<AppSetting | null> {
     if (cache[name]) {
         return cache[name];
     }
@@ -77,7 +77,7 @@ export async function getAppColor(appName: string): Promise<string> {
     }
 }
 
-export async function changeColorForApp(appName: string, color: string) {
+async function changeColorForApp(appName: string, color: string) {
     logger.debug('Changing color with params:', appName, color);
 
     const appSetting = await retrieveAppSettings(appName);
@@ -103,7 +103,7 @@ export async function changeColorForApp(appName: string, color: string) {
     }
 }
 
-export async function setCategoryForApp(appName: string, categoryId: number | null) {
+async function setCategoryForApp(appName: string, categoryId: number | null) {
     logger.debug('Setting category for app:', appName, categoryId);
 
     const appSetting = await retrieveAppSettings(appName);
@@ -130,7 +130,7 @@ export async function setCategoryForApp(appName: string, categoryId: number | nu
 }
 
 /** Sets one category (or none) for several apps. Returns how many apps were changed. */
-export async function setCategoryForApps(appNames: string[], categoryId: number | null) {
+async function setCategoryForApps(appNames: string[], categoryId: number | null) {
     const names = [...new Set(appNames)];
     for (const name of names) {
         await setCategoryForApp(name, categoryId);
@@ -138,7 +138,7 @@ export async function setCategoryForApps(appNames: string[], categoryId: number 
     return names.length;
 }
 
-export async function retrieveAllAppSettingsWithCategory(): Promise<(AppSetting & { category: Category | null })[]> {
+async function retrieveAllAppSettingsWithCategory(): Promise<(AppSetting & { category: Category | null })[]> {
     const results = await db.query.appSettings.findMany({
         with: {
             category: true,

@@ -6,7 +6,6 @@ export enum CALENDAR_MODE {
 }
 
 export const DAY_MONTH_FORMAT = 'MM-dd';
-export const MONTH_FORMAT = 'MM';
 
 /** Names the month or year a date is in, to tell which period loaded figures belong to. */
 export const periodKey = (date: DateTime, mode: CALENDAR_MODE) =>

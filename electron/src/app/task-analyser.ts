@@ -7,7 +7,7 @@ import { logManager } from '../utils/log-manager';
 import { showNotification } from './notification';
 import { TrackItemRaw } from './task-analyser.utils';
 const logger = logManager.getLogger('TrackItemService');
-export class TaskAnalyser {
+class TaskAnalyser {
     newItem: TrackItemRaw | null = null;
     isEnabled: boolean = false;
 

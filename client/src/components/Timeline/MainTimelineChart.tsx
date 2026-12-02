@@ -153,7 +153,7 @@ const laneWidth = ({ datum }: { datum?: { taskName?: string } }) =>
     datum?.taskName === TrackItemType.StatusTrackItem ? STATUS_BAR_WIDTH : BAR_WIDTH;
 
 // A selected bar keeps its own edge: the mark for it is drawn round the bar, the same for every lane.
-export const barStyle = (isDark: boolean, keyword: string): VictoryStyleInterface => ({
+const barStyle = (isDark: boolean, keyword: string): VictoryStyleInterface => ({
     data: {
         width: laneWidth,
         ...titleHighlightBarStyle(keyword, { isDark, stroke: isDark ? '#1B1B24' : 'white', strokeWidth: 0.5 }),

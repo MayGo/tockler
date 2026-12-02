@@ -5,7 +5,7 @@ import { AiOutlineArrowsAlt, AiOutlinePoweroff } from 'react-icons/ai';
 import { ElectronEventEmitter } from '../../services/ElectronEventEmitter';
 import { Header } from '../Header/Header';
 
-export const TrayMenuPlain = () => {
+const TrayMenuPlain = () => {
     const [isQuitOpen, setIsQuitOpen] = useState(false);
     const cancelRef = useRef<HTMLButtonElement>(null!);
 

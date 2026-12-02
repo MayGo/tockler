@@ -62,7 +62,7 @@ export const ITEM_TYPES = {
 };
 
 // Constants for localStorage keys
-export const STORAGE_KEYS = {
+const STORAGE_KEYS = {
     VISIBLE_RANGE: 'tockler_visible_range',
 };
 
