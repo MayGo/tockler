@@ -71,9 +71,8 @@ mas:
     entitlements: './build/entitlements.mas.plist'
     entitlementsInherit: './build/entitlements.mas.plist'
     type: distribution
+    # Not in the repository. Download a current one from the Apple developer site before a Mac App Store build.
     provisioningProfile: embedded.provisionprofile
-    #type: development
-    #provisioningProfile: development.provisionprofile
 
 win:
     artifactName: ${name}-${version}-portable-${os}-${arch}.${ext}
