@@ -1,4 +1,5 @@
-import { app, autoUpdater, BrowserWindow, dialog, Menu, nativeImage, Tray, WebPreferences } from 'electron';
+import { app, BrowserWindow, dialog, Menu, nativeImage, Tray, WebPreferences } from 'electron';
+import { autoUpdater } from 'electron-updater';
 import { throttle } from 'lodash';
 import { menubar } from 'menubar';
 import * as path from 'path';
@@ -56,6 +57,7 @@ export const commonWebPreferences: WebPreferences = {
     sandbox: true,
     webSecurity: true,
     nodeIntegration: false,
+    devTools: !app.isPackaged,
     v8CacheOptions: 'code',
     additionalArguments: isSentryEnabled ? [SENTRY_ENABLED_ARGUMENT] : [],
 };

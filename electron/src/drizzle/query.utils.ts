@@ -19,3 +19,8 @@ export type OrderByKey = keyof typeof orderByKey;
 export const ITEM_GROUP_KEYS = ['app', 'title'] as const;
 
 export type ItemGroupKey = (typeof ITEM_GROUP_KEYS)[number];
+
+/** What a report adds time up by, per day. */
+export const REPORT_KINDS = ['app', 'category', 'task', 'status'] as const;
+
+export type ReportKind = (typeof REPORT_KINDS)[number];

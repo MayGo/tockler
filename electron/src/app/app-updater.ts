@@ -1,8 +1,9 @@
 import { app } from 'electron';
 import { autoUpdater, UpdateCheckResult, UpdateInfo } from 'electron-updater';
 import { existsSync } from 'fs';
-import { join } from 'path';
+import { dirname, join } from 'path';
 import { config } from '../utils/config';
+import { managedPolicy } from '../utils/managed-policy';
 import { showNotification } from './notification';
 
 import { getCurrentState } from '../background/watchStates/watchAndPropagateState';
@@ -58,7 +59,10 @@ function isAutoUpdatableBuild() {
 
     // For Windows, only NSIS installer builds are auto-updatable
     if (platform === 'win32') {
-        return !process.env.PORTABLE_EXECUTABLE_DIR;
+        // The MSI has no such uninstaller. An administrator updates it, and the updater would put a second
+        // copy beside it.
+        const isSetupInstall = existsSync(join(dirname(process.execPath), `Uninstall ${app.getName()}.exe`));
+        return !process.env.PORTABLE_EXECUTABLE_DIR && isSetupInstall;
     }
 
     return false;
@@ -150,8 +154,7 @@ export default class AppUpdater {
     }
 
     static checkForNewVersions() {
-        let isAutoUpdateEnabled = config.persisted.get('isAutoUpdateEnabled');
-        isAutoUpdateEnabled = typeof isAutoUpdateEnabled !== 'undefined' ? isAutoUpdateEnabled : true;
+        const isAutoUpdateEnabled = managedPolicy.autoUpdate ?? config.persisted.get('isAutoUpdateEnabled') ?? true;
 
         const canAutoUpdate = isAutoUpdatableBuild();
 
@@ -172,6 +175,11 @@ export default class AppUpdater {
 
     static async checkForUpdatesManual() {
         logger.debug('Checking for updates manually');
+
+        if (managedPolicy.autoUpdate === false) {
+            showNotification({ body: 'Your organisation installs updates of Tockler.', silent: true });
+            return;
+        }
 
         const canAutoUpdate = isAutoUpdatableBuild();
 

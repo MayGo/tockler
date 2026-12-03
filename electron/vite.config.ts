@@ -43,7 +43,6 @@ export default defineConfig(({ mode }) => {
                 {
                     // Preload scripts
                     entry: 'src/preloadStuff.ts',
-                    vite: { define },
                 },
                 {
                     // Worker thread

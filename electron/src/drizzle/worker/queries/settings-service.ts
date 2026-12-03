@@ -144,6 +144,13 @@ async function fetchAnalyserSettingsJsonString() {
     return JSON.stringify(jsonData);
 }
 
+/** As saved, or null. The main process checks every value (see recording-settings.shared.ts). */
+async function fetchRecordingSettings(): Promise<unknown> {
+    const item = await findByName('RECORDING_SETTINGS');
+    // Settings that cannot be read must not turn into "record everything", so a parse error is passed on.
+    return item?.jsonData ? JSON.parse(item.jsonData) : null;
+}
+
 async function getAnalyserEnabled() {
     let item = await findByName(ANALYSER_ENABLED);
     if (!item || !item.jsonData) {
@@ -212,6 +219,7 @@ export const settingsService = {
     fetchDataSettingsJsonString,
     fetchAnalyserSettings,
     fetchAnalyserSettingsJsonString,
+    fetchRecordingSettings,
     getAnalyserEnabled,
     setAnalyserEnabled,
     getRunningLogItemAsJson,

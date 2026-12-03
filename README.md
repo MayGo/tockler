@@ -199,7 +199,11 @@ Everything Tockler records stays on your computer, in `tracker.db` in the app's 
 -   **Windows**: wrapped with DPAPI, which ties it to your Windows account. Other accounts cannot use it. A program running as you can still unwrap it, so here the lock only stops tools that open the file directly.
 -   **Linux**: in GNOME Keyring or KWallet, which other programs in your desktop session can also query. Without a keyring the lock cannot be turned on.
 
-The key does not travel with the file. A copy of a locked `tracker.db` cannot be read on another computer or account, so export what you want to keep, or unlock, before you reinstall the system or move computers. The lock does not hide your activity from software that watches the screen itself, or from an administrator who can install such software.
+The key does not travel with the file. A copy of a locked `tracker.db` cannot be read on another computer or account without the recovery key, so save that key in **Settings > Tracking** and keep it away from the computer. When the database does not open, Tockler asks for it. The lock does not hide your activity from software that watches the screen itself, or from an administrator who can install such software.
+
+**Settings > Privacy** sets what is recorded and how long it is kept. The [privacy policy](PrivacyPolicy.md) lists everything that leaves your computer.
+
+For use in a company, see [Deploying Tockler in an organisation](docs/DEPLOYMENT.md). To report a vulnerability, see the [security policy](SECURITY.md).
 
 ## Feedback
 

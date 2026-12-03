@@ -1,7 +1,9 @@
 import { stringify } from 'csv-stringify/sync';
 import { dialog } from 'electron';
 import { writeFileSync } from 'fs';
+import { writeFile } from 'fs/promises';
 import moment from 'moment';
+import type { ReportKind } from '../drizzle/query.utils';
 
 const toDateTimeStr = (timestamp: string) => moment(parseInt(timestamp)).format('YYYY-MM-DD HH:mm:ss');
 
@@ -69,4 +71,52 @@ export async function exportFile(
         });
 
     return results;
+}
+
+interface ReportRow {
+    day: string;
+    name: string;
+    description: string;
+    duration: number;
+}
+
+const REPORT_COLUMNS: Record<ReportKind, string> = {
+    app: 'App',
+    category: 'Category',
+    task: 'Task',
+    status: 'Status',
+};
+
+const toDurationStr = (ms: number) => {
+    const minutes = Math.round(ms / 60_000);
+    return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
+};
+
+/** One line per day and name. The time is given as decimal hours for adding up, and as h:mm for reading. */
+export function reportToCsv(kind: ReportKind, rows: ReportRow[]) {
+    return toCsv(
+        rows.map(({ day, name, description, duration }) => ({
+            Date: day,
+            [REPORT_COLUMNS[kind]]: name,
+            ...(kind === 'task' ? { Description: description } : {}),
+            Hours: (duration / 3_600_000).toFixed(2),
+            Duration: toDurationStr(duration),
+        })),
+    );
+}
+
+/** Asks where to save the report. Resolves with whether a file was written. */
+export async function exportReport(report: { from: number; to: number; kind: ReportKind; rows: ReportRow[] }) {
+    const { from, to, kind, rows } = report;
+    const day = (time: number) => moment(time).format('YYYY-MM-DD');
+    const { canceled, filePath } = await dialog.showSaveDialog({
+        title: 'Save report as',
+        defaultPath: `Tockler_report_${kind}_${day(from)}-${day(to)}.csv`,
+        filters: [{ name: 'CSV', extensions: ['csv'] }],
+    });
+    if (canceled || !filePath) {
+        return false;
+    }
+    await writeFile(filePath, reportToCsv(kind, rows), { mode: 0o600 });
+    return true;
 }

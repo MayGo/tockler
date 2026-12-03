@@ -1,11 +1,16 @@
 import { Box, Button, Dialog, HStack, Portal } from '@chakra-ui/react';
 
 import { memo, useRef, useState } from 'react';
-import { AiOutlineArrowsAlt, AiOutlinePoweroff } from 'react-icons/ai';
+import { AiOutlineArrowsAlt, AiOutlinePause, AiOutlinePoweroff } from 'react-icons/ai';
 import { ElectronEventEmitter } from '../../services/ElectronEventEmitter';
 import { Header } from '../Header/Header';
 
-const TrayMenuPlain = () => {
+interface TrayMenuProps {
+    isPaused: boolean;
+    onPause: () => void;
+}
+
+const TrayMenuPlain = ({ isPaused, onPause }: TrayMenuProps) => {
     const [isQuitOpen, setIsQuitOpen] = useState(false);
     const cancelRef = useRef<HTMLButtonElement>(null!);
 
@@ -21,6 +26,12 @@ const TrayMenuPlain = () => {
         <Header>
             <Box flex="1"></Box>
             <HStack gap={1}>
+                {!isPaused && (
+                    <Button onClick={onPause} variant="ghost" size="xs" h={7} aria-label="Pause recording">
+                        <AiOutlinePause />
+                        Pause
+                    </Button>
+                )}
                 <Button onClick={toggleMainWindow} variant="outline" size="xs" h={7}>
                     <AiOutlineArrowsAlt />
                     Open Tockler

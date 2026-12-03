@@ -12,6 +12,7 @@ const IS_LOGGING_ENABLED = 'isLoggingEnabled';
 const OPEN_AT_LOGIN = 'openAtLogin';
 const IS_AUTO_UPDATE_ENABLED = 'isAutoUpdateEnabled';
 const NATIVE_THEME_CONFIG_CHANGED = 'nativeThemeChanged';
+const IS_CRASH_REPORTING_ENABLED = 'isCrashReportingEnabled';
 const USE_PURPLE_TRAY_ICON = 'usePurpleTrayIcon';
 const USE_PURPLE_TRAY_ICON_CHANGED = 'usePurpleTrayIconChanged';
 const MAC_AUTO_HIDE_MENU_BAR_ENABLED = 'macAutoHideMenuBarEnabled';
@@ -41,7 +42,8 @@ export function saveOpenAtLogin(openAtLogin) {
 // -----
 
 export function getIsAutoUpdateEnabled() {
-    return configGet(IS_AUTO_UPDATE_ENABLED) as boolean;
+    // On until it is turned off, as the updater reads it.
+    return configGet(IS_AUTO_UPDATE_ENABLED) !== false;
 }
 
 export function saveIsAutoUpdateEnabled(isAutoUpdateEnabled) {
@@ -108,9 +110,69 @@ export function getRunningLogItem() {
     return ElectronEventEmitter.emit('getRunningLogItemAsJson') as Promise<ITrackItem>;
 }
 
-/** A random id made by the app for anonymous usage statistics. */
-export function getAnalyticsClientId() {
-    return ElectronEventEmitter.emitOrThrow<string>('getAnalyticsClientId');
+// -----
+
+export function getIsCrashReportingEnabled() {
+    return configGet(IS_CRASH_REPORTING_ENABLED) !== false;
+}
+
+export function saveIsCrashReportingEnabled(enabled: boolean) {
+    configSet(IS_CRASH_REPORTING_ENABLED, enabled);
+}
+
+/** How much of a browser address is kept. */
+export type UrlDetail = 'full' | 'page' | 'site' | 'none';
+
+export interface RecordingSettings {
+    recordTitles: boolean;
+    urlDetail: UrlDetail;
+    excludedApps: string[];
+    excludedText: string[];
+    /** Zero keeps everything. */
+    retentionDays: number;
+}
+
+/** What the administrator of the computer set. A missing key is left to the user. */
+export interface ManagedPolicy extends Partial<RecordingSettings> {
+    autoUpdate?: boolean;
+    crashReports?: boolean;
+    feedbackForm?: boolean;
+    requireDatabaseLock?: boolean;
+}
+
+export function getManagedPolicy() {
+    return ElectronEventEmitter.emitOrThrow<ManagedPolicy>('getManagedPolicy');
+}
+
+export function getRecordingSettings() {
+    return ElectronEventEmitter.emitOrThrow<RecordingSettings>('getRecordingSettings');
+}
+
+/** Saves the given settings, leaves the others, and deletes what a shorter retention no longer keeps. */
+export function saveRecordingSettings(change: Partial<RecordingSettings>) {
+    return ElectronEventEmitter.emitOrThrow<RecordingSettings>('saveRecordingSettings', change);
+}
+
+export function countItemsOlderThan(days: number) {
+    return ElectronEventEmitter.emitOrThrow<number>('countItemsOlderThan', { days });
+}
+
+export function getRecordingPaused() {
+    return ElectronEventEmitter.emitOrThrow<boolean>('getRecordingPaused');
+}
+
+export function setRecordingPaused(paused: boolean) {
+    return ElectronEventEmitter.emitOrThrow<boolean>('setRecordingPaused', { paused });
+}
+
+/** The answer comes as a system notification. */
+export function checkForUpdates() {
+    return ElectronEventEmitter.emitOrThrow<void>('checkForUpdates');
+}
+
+/** Asks where to save the key of the locked database. Resolves with whether a file was written. */
+export function saveRecoveryKey() {
+    return ElectronEventEmitter.emitOrThrow<boolean>('saveRecoveryKey');
 }
 
 export interface DatabaseLockStatus {

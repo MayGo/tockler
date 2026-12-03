@@ -1,7 +1,9 @@
-import { Text } from '@chakra-ui/react';
+import { Button, Text } from '@chakra-ui/react';
 import { ChangeEvent } from 'react';
 
+import { MANAGED_NOTE, useManagedPolicy } from '../../hooks/useManagedPolicy';
 import {
+    checkForUpdates,
     getIsAutoUpdateEnabled,
     getIsLoggingEnabled,
     getMacAutoHideMenuBarEnabled,
@@ -18,7 +20,7 @@ import {
 import '../../types/electron-bridge';
 import { useLogPath } from './logPath';
 import { useReportSaved } from './SavedSign';
-import { SettingRow, SettingsPanel, SettingsSection } from './SettingRow';
+import { SettingActionRow, SettingRow, SettingsPanel, SettingsSection } from './SettingRow';
 import { Switch } from '../ui/switch';
 
 export const AppForm = () => {
@@ -29,6 +31,7 @@ export const AppForm = () => {
     const usePurpleTrayIcon = getUsePurpleTrayIcon();
     const macAutoHideMenuBarEnabled = getMacAutoHideMenuBarEnabled();
     const reportSaved = useReportSaved();
+    const isUpdateManaged = useManagedPolicy().autoUpdate !== undefined;
     const onChangeNativeThemeChange = (event: ChangeEvent<HTMLInputElement>) => {
         saveNativeThemeChange(event.target.checked);
         reportSaved('general.nativeTheme');
@@ -76,11 +79,24 @@ export const AppForm = () => {
                 </SettingRow>
                 <SettingRow
                     label="Update automatically"
-                    description="Download and install new versions in the background."
+                    description={`Download and install new versions in the background.${isUpdateManaged ? ` ${MANAGED_NOTE}` : ''}`}
                     savedKey="general.autoUpdate"
+                    disabled={isUpdateManaged}
                 >
-                    <Switch defaultChecked={isAutoUpdateEnabled} onChange={onChangeAutoUpdate} />
+                    <Switch
+                        defaultChecked={isAutoUpdateEnabled}
+                        disabled={isUpdateManaged}
+                        onChange={onChangeAutoUpdate}
+                    />
                 </SettingRow>
+                <SettingActionRow>
+                    <Text flex="1" color="fg.muted">
+                        The answer comes as a notification.
+                    </Text>
+                    <Button variant="outline" onClick={() => void checkForUpdates()}>
+                        Check for updates
+                    </Button>
+                </SettingActionRow>
                 <SettingRow
                     label="Purple menu bar icon"
                     description="Use the coloured icon instead of the plain one."

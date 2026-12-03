@@ -7,12 +7,10 @@ import { RootProvider } from './RootContext';
 import { ChartThemeProvider } from './routes/ChartThemeProvider';
 import { MainAppPage, NotificationAppPage, TrayApp } from './routes/windowPages';
 import { ElectronEventEmitter } from './services/ElectronEventEmitter';
-import { useGoogleAnalytics } from './useGoogleAnalytics';
 
 Settings.defaultLocale = 'en-GB';
 
 export function MainRouter() {
-    useGoogleAnalytics();
     const { setColorMode } = useColorMode();
 
     const changeActiveTheme = useCallback(

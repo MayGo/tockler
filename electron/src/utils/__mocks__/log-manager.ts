@@ -10,3 +10,5 @@ export const logManager = {
 };
 
 export const isSentryEnabled = false;
+
+export const setCrashReportsEnabled = vi.fn();

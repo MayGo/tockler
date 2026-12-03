@@ -1,5 +1,7 @@
+import { getRecordingRules } from '../../app/recording-settings';
 import { appEmitter } from '../../utils/appEmitter';
 import { logManager } from '../../utils/log-manager';
+import { applyRecordingRules } from './recordingRules';
 import {
     ACTIVE_WINDOW_CHECK_INTERVAL,
     areEqualActiveWindow,
@@ -14,7 +16,21 @@ let interval: NodeJS.Timeout | null = null;
 let lastActiveWindow: NormalizedActiveWindow | null = null;
 
 async function checkActiveWindow() {
-    const activeWindow = await normalizedActiveWindow();
+    const frontWindow = await normalizedActiveWindow();
+    // Stopped while the window was being looked up, by a pause for one.
+    if (!interval) {
+        return;
+    }
+
+    // Applied here, so no listener ever sees what must not be recorded.
+    const activeWindow = applyRecordingRules(frontWindow, getRecordingRules());
+    if (!activeWindow) {
+        if (lastActiveWindow) {
+            appEmitter.emit('active-window-unrecorded');
+        }
+        lastActiveWindow = null;
+        return;
+    }
 
     const windowChanged = lastActiveWindow && !areEqualActiveWindow(lastActiveWindow, activeWindow);
 

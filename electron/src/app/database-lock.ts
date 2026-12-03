@@ -1,5 +1,6 @@
 import { dbClient } from '../drizzle/dbClient';
 import { logManager } from '../utils/log-manager';
+import { managedPolicy } from '../utils/managed-policy';
 import {
     clearStoredLock,
     createWrappedKey,
@@ -84,12 +85,27 @@ let pendingChange: Promise<unknown> = Promise.resolve();
 
 /** Locks or unlocks the database. Changes run one after another. */
 export function setDatabaseLock(enabled: boolean): Promise<DatabaseLockStatus> {
+    if (!enabled && managedPolicy.requireDatabaseLock) {
+        return Promise.reject(new Error('Your organisation requires the database to be locked'));
+    }
     const change = pendingChange
         .catch(() => undefined)
         .then(() => (enabled ? lock() : unlock()))
         .then(getDatabaseLock);
     pendingChange = change;
     return change;
+}
+
+/** Locks the database when the administrator asks for it. A computer without a key store is only reported. */
+export async function applyRequiredLock() {
+    if (!managedPolicy.requireDatabaseLock) {
+        return;
+    }
+    try {
+        await setDatabaseLock(true);
+    } catch (error) {
+        logger.error('The policy asks for a locked database, and locking it failed:', error);
+    }
 }
 
 /** Completes a lock or unlock that the app did not get to finish. Run once the database is open. */

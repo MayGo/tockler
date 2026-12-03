@@ -1,5 +1,6 @@
 import { app, session } from 'electron';
 import { logManager } from '../utils/log-manager';
+import { managedPolicy } from '../utils/managed-policy';
 
 const logger = logManager.getLogger('NavigationGuard');
 
@@ -65,4 +66,20 @@ export function denyWebPermissions() {
 
     defaultSession.setPermissionCheckHandler((_contents, permission) => ALLOWED_PERMISSIONS.has(permission));
     defaultSession.setDevicePermissionHandler(() => false);
+}
+
+/** Keeps the page from reaching out on its own. Call once the app is ready. */
+export function applyNetworkPolicy() {
+    // Chromium downloads its dictionaries from Google. macOS brings its own spell checker.
+    if (process.platform !== 'darwin') {
+        session.defaultSession.setSpellCheckerEnabled(false);
+    }
+
+    // The contact form is hidden when the administrator turns it off. This makes sure nothing is sent either way.
+    if (managedPolicy.feedbackForm === false) {
+        session.defaultSession.webRequest.onBeforeRequest(
+            { urls: ['https://api.emailjs.com/*'] },
+            (_details, callback) => callback({ cancel: true }),
+        );
+    }
 }

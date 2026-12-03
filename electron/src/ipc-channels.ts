@@ -17,11 +17,18 @@ export const INVOKE_CHANNELS = [
     'fetchDataSettingsJsonString',
     'saveThemeAndNotify',
     'notifyUser',
-    'getAnalyticsClientId',
+    'getManagedPolicy',
+    'getRecordingSettings',
+    'saveRecordingSettings',
+    'countItemsOlderThan',
+    'getRecordingPaused',
+    'setRecordingPaused',
+    'checkForUpdates',
     'getTaskAnalyserEnabled',
     'setTaskAnalyserEnabled',
     'getDatabaseLock',
     'setDatabaseLock',
+    'saveRecoveryKey',
     // Apps
     'changeColorForApp',
     'setCategoryForApp',
@@ -42,6 +49,7 @@ export const INVOKE_CHANNELS = [
     'searchFromItems',
     'groupItems',
     'exportFromItems',
+    'exportReport',
     'findFirstChunkLogItems',
 ] as const;
 
@@ -66,6 +74,7 @@ export const RECEIVE_CHANNELS = [
     'WORK_SETTINGS_UPDATED',
     'side:preferences',
     'log-items-changed',
+    'recording-paused-changed',
     'main-window-focus',
     'main-window-focus-maximized',
 ] as const;
@@ -84,6 +93,7 @@ export const READABLE_CONFIG_KEYS = [
     'isLoggingEnabled',
     'openAtLogin',
     'isAutoUpdateEnabled',
+    'isCrashReportingEnabled',
     'usePurpleTrayIcon',
     'macAutoHideMenuBarEnabled',
 ] as const;
@@ -96,6 +106,7 @@ export const WRITABLE_CONFIG_KEYS = [
     'isLoggingEnabled',
     'openAtLogin',
     'isAutoUpdateEnabled',
+    'isCrashReportingEnabled',
     'usePurpleTrayIcon',
     'macAutoHideMenuBarEnabled',
 ] as const satisfies readonly ReadableConfigKey[];

@@ -1,3 +1,4 @@
+import { loadRecordingSettings } from '../app/recording-settings';
 import { dbClient } from '../drizzle/dbClient';
 import { logManager } from '../utils/log-manager';
 import { watchForBreakNotification, watchForBreakNotificationCleanup } from './watchBreak/watchForBreakNotification';
@@ -15,6 +16,7 @@ let logger = logManager.getLogger('BackgroundJob');
 
 export async function initBackgroundJob() {
     logger.debug('Init background service.');
+    await loadRecordingSettings();
     const dataSettings = await dbClient.fetchDataSettings();
     logger.debug('With settings:', dataSettings);
 
@@ -47,6 +49,11 @@ export async function cleanupBackgroundJob() {
 
 let pendingRestart: Promise<void> = Promise.resolve();
 
+let paused = false;
+
+/** Paused until it is resumed or Tockler starts again. */
+export const isRecordingPaused = () => paused;
+
 /**
  * Applies changed settings. Starting the job again without stopping it first would stack a second set of
  * watchers and record every track item twice. Calls run one after another.
@@ -56,7 +63,19 @@ export function restartBackgroundJob() {
         .catch(() => undefined)
         .then(async () => {
             await cleanupBackgroundJob();
-            await initBackgroundJob();
+            // Changing a setting must not end a pause.
+            if (!paused) {
+                await initBackgroundJob();
+            }
         });
     return pendingRestart;
+}
+
+/** Stops or starts everything that records. A running task is saved, and goes on when recording resumes. */
+export async function setRecordingPaused(nextPaused: boolean) {
+    if (paused !== nextPaused) {
+        paused = nextPaused;
+        await restartBackgroundJob();
+    }
+    return paused;
 }

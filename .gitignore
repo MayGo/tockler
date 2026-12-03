@@ -7,3 +7,10 @@ packaged
 electron/packaged
 !.github/FUNDING.yml
 client/.env.development
+
+
+# Signing keys and provisioning profiles never belong in the repository
+*.p12
+*.pfx
+*.pvk
+*.provisionprofile

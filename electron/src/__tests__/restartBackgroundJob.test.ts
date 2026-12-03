@@ -11,6 +11,7 @@ const APP_EVENTS = [
     'system-is-resuming',
     'state-changed',
     'active-window-changed',
+    'active-window-unrecorded',
     'smallNotificationsEnabled-changed',
 ] as const;
 
@@ -38,6 +39,7 @@ describe('restartBackgroundJob', () => {
             dbClient: {
                 fetchDataSettings: async () => ({ idleAfterSeconds: 60, backgroundJobInterval: 3 }),
                 fetchWorkSettings: async () => ({ smallNotificationsEnabled: false }),
+                fetchRecordingSettings: async () => null,
                 getRunningLogItemAsJson: async () => null,
                 insertTrackItemInternal: async () => undefined,
                 getAppColor: async () => '#000000',
@@ -82,6 +84,26 @@ describe('restartBackgroundJob', () => {
         appEmitter.emit('active-window-changed', { app: 'Code', title: 'index.ts' });
 
         expect(taskAnalyserListener).toHaveBeenCalledTimes(1);
+    });
+
+    it('records nothing while paused, also when a setting is saved, and starts again after it', async () => {
+        const { appEmitter } = await import('../utils/appEmitter');
+        const { initBackgroundJob, isRecordingPaused, restartBackgroundJob, setRecordingPaused } =
+            await import('../background/initBackgroundJob');
+        await initBackgroundJob();
+
+        await setRecordingPaused(true);
+        await restartBackgroundJob();
+
+        expect(isRecordingPaused()).toBe(true);
+        expect(APP_EVENTS.filter((event) => appEmitter.listenerCount(event) > 0)).toEqual([]);
+        expect(startActiveWindowWatcher).toHaveBeenCalledTimes(1);
+        expect(stopActiveWindowWatcher).toHaveBeenCalled();
+
+        await setRecordingPaused(false);
+
+        expect(appEmitter.listenerCount('active-window-changed')).toBe(1);
+        expect(startActiveWindowWatcher).toHaveBeenCalledTimes(2);
     });
 
     it('runs overlapping restarts one after another', async () => {

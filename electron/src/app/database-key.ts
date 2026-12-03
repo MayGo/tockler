@@ -74,11 +74,35 @@ export async function createWrappedKey() {
     return { key, wrappedKey };
 }
 
+/** A key from a recovery file, tried on the next connection instead of the stored one. */
+let recoveryKey: string | null = null;
+
+export function tryRecoveryKey(key: string | null) {
+    recoveryKey = key;
+}
+
+/** Stores the recovery key that opened the database. The stored one stays until then: it may still be good. */
+export async function keepRecoveryKey() {
+    const key = recoveryKey;
+    if (!key) {
+        return;
+    }
+    recoveryKey = null;
+    const problem = await keyStoreProblem();
+    if (problem) {
+        throw new Error(problem);
+    }
+    saveStoredLock({ wrappedKey: await wrapKey(key), enabled: true });
+}
+
 /**
  * The key of a locked database, or null when it is not locked.
  * On macOS this reads the keychain, which answers without a prompt only for Tockler itself.
  */
 export async function loadDatabaseKey(): Promise<string | null> {
+    if (recoveryKey) {
+        return recoveryKey;
+    }
     const lock = readStoredLock();
     if (!lock) {
         return null;

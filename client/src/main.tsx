@@ -12,10 +12,8 @@ import { MainRouter } from './MainRouter';
 import { preloadWindowPage } from './routes/windowPages';
 import { initSentry } from './sentry';
 import { getThemeFromStorage } from './services/settings.api';
-import { setAppParams } from './useGoogleAnalytics.utils';
 
 initSentry();
-setAppParams();
 
 const root = createRoot(document.getElementById('root') as HTMLElement);
 
