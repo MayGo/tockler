@@ -119,9 +119,11 @@ const DialSeam = ({
     startColor: string;
 }) => {
     const id = useId();
-    const contactShadow = useColorModeValue('rgba(20, 18, 40, 0.45)', 'rgba(0, 0, 0, 0.8)');
-    const castShadow = useColorModeValue('rgba(20, 18, 40, 0.4)', 'rgba(0, 0, 0, 0.9)');
-    const pageColor = 'var(--chakra-colors-bg)';
+    const contactShadow = useColorModeValue('rgba(20, 18, 40, 0.2)', 'rgba(0, 0, 0, 0.4)');
+    const castShadow = useColorModeValue('rgba(20, 18, 40, 0.2)', 'rgba(0, 0, 0, 0.5)');
+    const outline = 'var(--chakra-colors-border-control)';
+    // The outlines fade into the ring itself. Faded to the page's colour they looked like a highlight.
+    const edgeColor = startColor === 'transparent' ? trackColor : startColor;
     const centre = width / 2;
     const ringWidth = (width - innerWidth) / 2;
     // The outlines are 1px wide: the outer one is inside the ring's edge, the inner one is outside it.
@@ -156,8 +158,20 @@ const DialSeam = ({
                     y1={0}
                     y2={0}
                 >
-                    <stop offset={0} stopColor={pageColor} />
-                    <stop offset={1} stopColor={pageColor} stopOpacity={0} />
+                    <stop offset={0} stopColor={edgeColor} />
+                    <stop offset={1} stopColor={edgeColor} stopOpacity={0} />
+                </linearGradient>
+                {/* As strong as the ring's outlines where it leaves them, and faint at the end of the tip. */}
+                <linearGradient
+                    id={`${id}-tip`}
+                    gradientUnits="userSpaceOnUse"
+                    x1={tip.cx}
+                    x2={tip.cx + tipRadius}
+                    y1={0}
+                    y2={0}
+                >
+                    <stop offset={0} stopColor={outline} />
+                    <stop offset={1} stopColor={outline} stopOpacity={0.4} />
                 </linearGradient>
                 <mask id={`${id}-under`} maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={width}>
                     <path d={arc(tipOrbit, Math.PI / 3)} fill="none" stroke="white" strokeWidth={ringWidth + 1} />
@@ -167,15 +181,15 @@ const DialSeam = ({
             <g mask={`url(#${id}-under)`} fill="none">
                 <path d={arc(tipOrbit, 0)} stroke={trackColor} strokeWidth={ringWidth - 1} />
                 <path d={arc(tipOrbit, 0)} stroke={startColor} strokeWidth={ringWidth - 1} strokeOpacity={0.9} />
-                <circle {...tip} cx={tip.cx + 3} fill={castShadow} filter={`url(#${id}-cast)`} />
-                <circle {...tip} cx={tip.cx + 1} fill={contactShadow} filter={`url(#${id}-contact)`} />
                 <path d={arc(outerLine, Math.PI / 3)} stroke={`url(#${id}-edge)`} />
                 <path d={arc(outerLine - ringWidth, Math.PI / 3)} stroke={`url(#${id}-edge)`} />
+                <circle {...tip} cx={tip.cx + 3} fill={castShadow} filter={`url(#${id}-cast)`} />
+                <circle {...tip} cx={tip.cx + 1} fill={contactShadow} filter={`url(#${id}-contact)`} />
             </g>
             <path
                 d={`M ${at(outerLine, tipAngle)} A ${tipRadius} ${tipRadius} 0 0 1 ${at(outerLine - ringWidth, tipAngle)}`}
                 fill="none"
-                stroke="var(--chakra-colors-border-control)"
+                stroke={`url(#${id}-tip)`}
             />
         </g>
     );
