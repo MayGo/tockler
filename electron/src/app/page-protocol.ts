@@ -3,9 +3,6 @@ import * as path from 'path';
 import { pathToFileURL } from 'url';
 import { PAGE_HOST, PAGE_SCHEME } from './page-url';
 
-/** The bundle and the page it serves sit in the same folder (dist-electron). */
-export const PAGE_FOLDER = __dirname;
-
 /** Everything the page is made of. The main process's own files in the same folder are not served. */
 const PAGE_FILES = /^\/(?:index\.html|blank\.html|tockler_icon\.svg|assets\/\w[\w.-]*)$/;
 
@@ -36,6 +33,7 @@ export function servePage() {
         if (!file) {
             return new Response('Not found', { status: 404 });
         }
-        return net.fetch(pathToFileURL(path.join(PAGE_FOLDER, file)).toString());
+        // The bundle and the page it serves sit in the same folder (dist-electron).
+        return net.fetch(pathToFileURL(path.join(__dirname, file)).toString());
     });
 }

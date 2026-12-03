@@ -23,8 +23,10 @@ electronFuses:
     enableEmbeddedAsarIntegrityValidation: true
     # Never load the app from an "app" folder placed beside app.asar.
     onlyLoadAppFromAsar: true
-    # The page is served under app:// (see src/app/page-protocol.ts), so file:// needs no special rights.
-    grantFileProtocolExtraPrivileges: false
+    # The page is served under app://, so file:// needs no special rights any more. Left on because
+    # src/app/move-page-storage.ts reads the storage of the old file:// page. Set it to false, and delete that
+    # file, once most people have started a version that has it.
+    grantFileProtocolExtraPrivileges: true
     # Flipping fuses breaks the ad-hoc signature of unsigned arm64 builds. Signed builds are signed afterwards.
     resetAdHocDarwinSignature: true
 
