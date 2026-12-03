@@ -1,21 +1,24 @@
-import { randomUUID } from 'crypto';
 import { app, ipcMain } from 'electron';
 import log from 'electron-log/main';
 import { getAppIcons, watchAppIcons } from './app/app-icons';
 import AppManager from './app/app-manager';
+import AppUpdater from './app/app-updater';
 import { getDatabaseLock, setDatabaseLock } from './app/database-lock';
-import { exportFile } from './app/exportFile';
+import { exportFile, exportReport } from './app/exportFile';
 import { showNotificationWindow } from './app/notification-window';
+import { loadRecordingSettings, saveRecordingSettings } from './app/recording-settings';
+import { saveRecoveryKey } from './app/recovery-key';
+import { countItemsOlderThan, deleteExpiredItems } from './app/retention';
 import { taskAnalyser } from './app/task-analyser';
 import WindowManager, { sendToMainWindow, sendToTrayWindow } from './app/window-manager';
 import { getLastItemsAll, getOngoingItemWithDuration } from './background/background.utils';
-import { restartBackgroundJob } from './background/initBackgroundJob';
+import { isRecordingPaused, restartBackgroundJob, setRecordingPaused } from './background/initBackgroundJob';
 import { dbClient } from './drizzle/dbClient';
-import { ItemGroupKey, OrderByKey } from './drizzle/query.utils';
+import { ItemGroupKey, OrderByKey, REPORT_KINDS, ReportKind } from './drizzle/query.utils';
 import { NewCategory, TrackItem } from './drizzle/schema';
 import { InvokeChannel } from './ipc-channels';
 import { appEmitter } from './utils/appEmitter';
-import { config } from './utils/config';
+import { managedPolicy } from './utils/managed-policy';
 import { setupMainHandler } from './utils/setupMainHandler';
 
 /** The settings the page saves by name. Other rows of the Settings table belong to the main process. */
@@ -29,15 +32,13 @@ const assertPageSetting = (name: unknown) => {
 
 const THEMES = new Set(['light', 'dark']);
 
-/** A random id for anonymous usage statistics, made on first use. It says nothing about the computer. */
-const getAnalyticsClientId = () => {
-    const saved = config.persisted.get('analyticsClientId');
-    if (typeof saved === 'string' && saved) {
-        return saved;
+const notifyPausedChanged = () => {
+    if (WindowManager.menubar?.window) {
+        sendToTrayWindow('recording-paused-changed');
     }
-    const created = randomUUID();
-    config.persisted.set('analyticsClientId', created);
-    return created;
+    if (WindowManager.mainWindow) {
+        sendToMainWindow('recording-paused-changed');
+    }
 };
 
 const settingsActions = {
@@ -86,8 +87,37 @@ const settingsActions = {
     notifyUser: async (payload: { durationMs: number }) => {
         void showNotificationWindow(payload.durationMs);
     },
-    getAnalyticsClientId: async () => {
-        return getAnalyticsClientId();
+    getManagedPolicy: async () => {
+        return managedPolicy;
+    },
+    getRecordingSettings: async () => {
+        return loadRecordingSettings();
+    },
+    saveRecordingSettings: async (payload: unknown) => {
+        const saved = await saveRecordingSettings(payload);
+        await deleteExpiredItems();
+        return saved;
+    },
+    countItemsOlderThan: async (payload: { days: number }) => {
+        if (!Number.isInteger(payload?.days) || payload.days < 1) {
+            throw new Error('Expected a number of days');
+        }
+        return countItemsOlderThan(payload.days);
+    },
+    getRecordingPaused: async () => {
+        return isRecordingPaused();
+    },
+    setRecordingPaused: async (payload: { paused: boolean }) => {
+        if (typeof payload?.paused !== 'boolean') {
+            throw new Error('Expected paused to be true or false');
+        }
+        const paused = await setRecordingPaused(payload.paused);
+        WindowManager.tray?.setToolTip(paused ? 'Tockler: recording is paused' : 'Tockler');
+        notifyPausedChanged();
+        return paused;
+    },
+    checkForUpdates: async () => {
+        await AppUpdater.checkForUpdatesManual();
     },
     getDatabaseLock: async () => {
         return getDatabaseLock();
@@ -97,6 +127,9 @@ const settingsActions = {
             throw new Error('Expected locked to be true or false');
         }
         return setDatabaseLock(payload.locked);
+    },
+    saveRecoveryKey: async () => {
+        return saveRecoveryKey();
     },
     getTaskAnalyserEnabled: async () => {
         return taskAnalyser.isEnabled;
@@ -194,6 +227,13 @@ const trackItemActions = {
 
         const results = await dbClient.findItemsForExport(from, to, taskName, searchStr);
         return exportFile(from, to, taskName, results, format);
+    },
+    exportReport: async (payload: { from: number; to: number; kind: ReportKind }) => {
+        const { from, to, kind } = payload;
+        if (!REPORT_KINDS.includes(kind) || !Number.isFinite(from) || !Number.isFinite(to)) {
+            throw new Error('Unknown report');
+        }
+        return exportReport({ from, to, kind, rows: await dbClient.findReportRows(from, to, kind) });
     },
     findFirstChunkLogItems: async () => {
         const items = await dbClient.findFirstChunkLogItemsDb();

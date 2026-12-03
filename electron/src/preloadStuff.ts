@@ -15,9 +15,9 @@ import {
 } from './ipc-channels';
 import { SENTRY_ENABLED_ARGUMENT } from './utils/sentry.shared';
 
-// The main process decides whether Sentry runs. When it does, the page starts its own SDK and needs
-// the DSN to address the crash report dialog. A DSN is a public client key, not a secret.
-const sentryDsn = process.argv.includes(SENTRY_ENABLED_ARGUMENT) ? process.env.SENTRY_DSN || null : null;
+// The main process decides whether Sentry runs. When it does, the page starts its own SDK, which hands its
+// events to the main process and sends nothing itself.
+const crashReports = process.argv.includes(SENTRY_ENABLED_ARGUMENT);
 
 type Listener = (_event: unknown, ...args: unknown[]) => void;
 
@@ -45,7 +45,7 @@ contextBridge.exposeInMainWorld('electronBridge', {
     },
     platform: process.platform,
     isMas: process.mas === true,
-    sentryDsn,
+    crashReports,
     appVersion: () => ipcRenderer.invoke('get-app-version'),
 
     openUrlInExternalWindow: (url: string) => {

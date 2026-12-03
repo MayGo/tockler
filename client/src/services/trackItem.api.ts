@@ -170,3 +170,14 @@ export function groupItems({ from, to, taskName, searchStr, groupBy, limit }: Gr
         limit,
     });
 }
+
+export type ReportKind = 'app' | 'category' | 'task' | 'status';
+
+/** Asks where to save a CSV file with the time per day. Resolves with whether one was written. */
+export function exportReport({ from, to, kind }: { from: DateTime; to: DateTime; kind: ReportKind }) {
+    return ElectronEventEmitter.emitOrThrow<boolean>('exportReport', {
+        from: from.valueOf(),
+        to: to.valueOf(),
+        kind,
+    });
+}

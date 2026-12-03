@@ -11,9 +11,12 @@ import {
     OPEN_EXTERNAL_CHANNEL,
 } from '../ipc-channels';
 import { config } from '../utils/config';
-import { logManager } from '../utils/log-manager';
+import { logManager, setCrashReportsEnabled } from '../utils/log-manager';
+import { managedSettingValue } from '../utils/managed-settings';
 import { isTrustedSender, onTrustedIpc } from '../utils/trusted-ipc';
-import { finishInterruptedLockChange } from './database-lock';
+import { keepRecoveryKey, tryRecoveryKey } from './database-key';
+import { applyRequiredLock, finishInterruptedLockChange } from './database-lock';
+import { chooseRecoveryKey } from './recovery-key';
 import WindowManager, { sendToMainWindow, sendToTrayWindow } from './window-manager';
 
 let logger = logManager.getLogger('AppManager');
@@ -48,20 +51,24 @@ export default class AppManager {
         for (;;) {
             try {
                 await dbClient.initDb();
+                // The database is open either way. Without a stored key the next start asks for the file again.
+                await keepRecoveryKey().catch((error) => logger.error('Could not store the recovery key:', error));
                 await finishInterruptedLockChange();
+                await applyRequiredLock();
                 return;
             } catch (error) {
                 // Anything else, a failed migration for one, is not about the lock and is not retried here.
                 if (!isDatabaseUnreadable(error)) {
                     throw error;
                 }
+                tryRecoveryKey(null);
                 logger.error('Could not open the locked database:', error instanceof Error ? error.message : error);
 
                 const { response } = await dialog.showMessageBox({
                     type: 'error',
-                    buttons: ['Try Again', 'Quit'],
+                    buttons: ['Try Again', 'Use Recovery Key…', 'Quit'],
                     defaultId: 0,
-                    cancelId: 1,
+                    cancelId: 2,
                     title: 'Tockler',
                     message: 'Tockler could not unlock its database',
                     detail:
@@ -69,7 +76,9 @@ export default class AppManager {
                         'Reading the key failed or was refused, so nothing is being recorded.\n\n' +
                         (error instanceof Error ? error.message : String(error)),
                 });
-                if (response !== 0) {
+                if (response === 1) {
+                    tryRecoveryKey(await chooseRecoveryKey());
+                } else if (response !== 0) {
                     app.exit(1);
                     // Nothing after this may run against a database that is not open.
                     return new Promise<void>(() => undefined);
@@ -83,13 +92,18 @@ export default class AppManager {
     static initBridgeEvents() {
         ipcMain.on(CONFIG_GET_CHANNEL, (event, key: unknown) => {
             event.returnValue =
-                isTrustedSender(event) && isReadableConfigKey(key) ? config.persisted.get(key) : undefined;
+                isTrustedSender(event) && isReadableConfigKey(key)
+                    ? (managedSettingValue(key) ?? config.persisted.get(key))
+                    : undefined;
         });
 
         onTrustedIpc(CONFIG_SET_CHANNEL, (_event, key, value) => {
             // Every setting the page may change is an on/off switch.
-            if (isWritableConfigKey(key) && typeof value === 'boolean') {
+            if (isWritableConfigKey(key) && typeof value === 'boolean' && managedSettingValue(key) === undefined) {
                 config.persisted.set(key, value);
+                if (key === 'isCrashReportingEnabled') {
+                    setCrashReportsEnabled(value);
+                }
             }
         });
 

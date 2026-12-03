@@ -9,6 +9,7 @@ import { AppForm } from './AppForm';
 import { AppVersion } from './AppVersion';
 import { CategoryForm } from './CategoryForm';
 import { DataForm } from './DataForm';
+import { PrivacyForm } from './PrivacyForm';
 import { SavedProvider } from './SavedSign';
 import { WorkForm } from './WorkForm';
 
@@ -16,6 +17,7 @@ const SECTIONS = [
     { id: 'general', title: 'General' },
     { id: 'workday', title: 'Workday and breaks' },
     { id: 'tracking', title: 'Tracking' },
+    { id: 'privacy', title: 'Privacy' },
     { id: 'categories', title: 'Categories' },
     { id: 'analyser', title: 'Task suggestions' },
 ];
@@ -179,6 +181,7 @@ export const SettingsForm = () => {
                     <AppForm />
                     <WorkForm />
                     <DataForm />
+                    <PrivacyForm />
                     <Box>
                         <CategoryForm />
                         <AppCategoryForm />

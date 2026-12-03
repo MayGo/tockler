@@ -45,9 +45,10 @@ export async function getOngoingAppTrackItem() {
 const saveOngoingTrackItem = async () => {
     logger.debug('Save ongoing track item');
     if (currentAppItem) {
-        currentAppItem.endDate = Date.now();
-        await dbClient.insertTrackItemInternal(currentAppItem);
+        const finished = currentAppItem;
         currentAppItem = null;
+        finished.endDate = Date.now();
+        await dbClient.insertTrackItemInternal(finished);
     } else {
         logger.debug('No ongoing track item to save');
     }
@@ -57,16 +58,22 @@ const onActiveWindowChanged = (activeWindow: NormalizedActiveWindow) => {
     void setAppTrackItem(activeWindow);
 };
 
+const onActiveWindowUnrecorded = () => {
+    void saveOngoingTrackItem();
+};
+
 // This is only exported for testing purposes
 export function addActiveWindowWatch() {
     logger.info('Add active-window-listener');
     appEmitter.on('active-window-changed', onActiveWindowChanged);
+    appEmitter.on('active-window-unrecorded', onActiveWindowUnrecorded);
 }
 
 async function removeActiveWindowWatch() {
     logger.info('Remove active-window-listener');
     // Only this watcher's listener: the task analyser listens to the same event and must keep working.
     appEmitter.off('active-window-changed', onActiveWindowChanged);
+    appEmitter.off('active-window-unrecorded', onActiveWindowUnrecorded);
     await saveOngoingTrackItem();
 }
 

@@ -11,6 +11,8 @@ type AppEvents = {
     'system-is-resuming': () => void;
     'state-changed': (state: State) => void;
     'active-window-changed': (activeWindow: NormalizedActiveWindow) => void;
+    /** The window now in front must not be recorded. */
+    'active-window-unrecorded': () => void;
     'smallNotificationsEnabled-changed': (smallNotificationsEnabled: boolean) => void;
     /** A log item was started or stopped and saved; windows listing log items should reload. */
     'log-items-changed': () => void;

@@ -2,18 +2,15 @@ import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 
-const SENTRY = 'https://sentry.io https://*.sentry.io';
-
 const CONTENT_SECURITY_POLICY = [
     "default-src 'self'",
-    // Sentry's crash report dialog is the only script that is not bundled.
-    `script-src 'self' ${SENTRY}`,
+    "script-src 'self'",
     // Chakra UI (Emotion) and the charts add styles at runtime.
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
-    // Analytics, the feedback form and crash reports. `sentry-ipc:` is how reports reach the main process.
-    `connect-src 'self' sentry-ipc: https://www.google-analytics.com https://api.emailjs.com ${SENTRY}`,
+    // The contact form is all that leaves the page. `sentry-ipc:` hands crash reports to the main process.
+    "connect-src 'self' sentry-ipc: https://api.emailjs.com",
     "object-src 'none'",
     "frame-src 'none'",
     "base-uri 'self'",

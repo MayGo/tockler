@@ -5,8 +5,8 @@ interface ElectronBridge {
     configGet: (key: string) => unknown;
     configSet: (key: string, value: unknown) => void;
     isMas: boolean;
-    /** Set when the main process reports errors to Sentry, so the page should too. */
-    sentryDsn?: string | null;
+    /** True when the main process reports errors to Sentry, so the page should hand it its own. */
+    crashReports?: boolean;
     appVersion: () => Promise<string>;
     invokeIpc: <T = unknown>(actionName: string, payload?: unknown) => Promise<T>;
     sendIpc: (key: string, ...args: unknown[]) => void;

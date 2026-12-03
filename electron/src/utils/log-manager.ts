@@ -2,6 +2,7 @@ import * as Sentry from '@sentry/electron/main';
 import { app } from 'electron';
 import log from 'electron-log/main';
 import { config } from './config';
+import { managedPolicy } from './managed-policy';
 
 const version = app.getVersion();
 
@@ -10,13 +11,16 @@ const isProd = !config.isDev;
 
 // The release build bakes the DSN in (see vite.config.ts). Builds without one never report.
 const sentryDsn = process.env.SENTRY_DSN;
-export const isSentryEnabled = isProd && Boolean(sentryDsn);
+const crashReportsAllowed = managedPolicy.crashReports ?? config.persisted.get('isCrashReportingEnabled') ?? true;
+export const isSentryEnabled = isProd && Boolean(sentryDsn) && crashReportsAllowed;
 
 if (isSentryEnabled) {
     Sentry.init({
         dsn: sentryDsn,
         environment: 'production',
         release: version,
+        // A minidump is a copy of the process's memory: window titles, URLs, even the database key.
+        integrations: (defaults) => defaults.filter(({ name }) => name !== 'SentryMinidump'),
         // Console output can carry window titles and URLs. A crash report must not.
         beforeBreadcrumb: (breadcrumb) => (breadcrumb.category === 'console' ? null : breadcrumb),
         beforeSend(event) {
@@ -26,6 +30,14 @@ if (isSentryEnabled) {
             return event;
         },
     });
+}
+
+/** Turning reports off works at once. Turning them on needs a restart when they were off at start. */
+export function setCrashReportsEnabled(enabled: boolean) {
+    const client = Sentry.getClient();
+    if (client) {
+        client.getOptions().enabled = enabled;
+    }
 }
 
 // Initialize electron-log for both main and renderer processes

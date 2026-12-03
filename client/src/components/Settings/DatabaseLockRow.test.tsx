@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { DatabaseLockStatus, getDatabaseLock, setDatabaseLock } from '../../services/settings.api';
+import { DatabaseLockStatus, getDatabaseLock, getManagedPolicy, setDatabaseLock } from '../../services/settings.api';
 import { Provider } from '../ui/provider';
 import { DatabaseLockRow } from './DatabaseLockRow';
 import { lockErrorText } from './DatabaseLockRow.util';
@@ -9,6 +9,8 @@ import { SavedProvider } from './SavedSign';
 vi.mock('../../services/settings.api', () => ({
     getDatabaseLock: vi.fn(),
     setDatabaseLock: vi.fn(),
+    saveRecoveryKey: vi.fn(),
+    getManagedPolicy: vi.fn(async () => ({})),
 }));
 
 const status = (overrides: Partial<DatabaseLockStatus> = {}): DatabaseLockStatus => ({
@@ -33,6 +35,29 @@ describe('DatabaseLockRow', () => {
     beforeEach(() => {
         vi.mocked(getDatabaseLock).mockReset();
         vi.mocked(setDatabaseLock).mockReset();
+        vi.mocked(getManagedPolicy).mockResolvedValue({});
+    });
+
+    it('offers the recovery key only while the database is locked', async () => {
+        vi.mocked(getDatabaseLock).mockResolvedValue(status());
+        const { unmount } = renderRow();
+        await waitFor(() => expect(lockSwitch()).toBeEnabled());
+        expect(screen.queryByRole('button', { name: /Save/ })).not.toBeInTheDocument();
+        unmount();
+
+        vi.mocked(getDatabaseLock).mockResolvedValue(status({ locked: true }));
+        renderRow();
+        expect(await screen.findByRole('button', { name: /Save/ })).toBeEnabled();
+    });
+
+    it('cannot be switched off where the organisation requires the lock', async () => {
+        vi.mocked(getDatabaseLock).mockResolvedValue(status({ locked: true }));
+        vi.mocked(getManagedPolicy).mockResolvedValue({ requireDatabaseLock: true });
+        renderRow();
+
+        expect(await screen.findByText(/Set by your organisation/)).toBeInTheDocument();
+        await waitFor(() => expect(lockSwitch()).toBeChecked());
+        expect(lockSwitch()).toBeDisabled();
     });
 
     it('shows the lock as it is and says who keeps the key', async () => {

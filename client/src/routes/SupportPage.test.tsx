@@ -7,6 +7,7 @@ import { SupportPage } from './SupportPage';
 
 vi.mock('../services/email.service', () => ({ sendEmail: vi.fn() }));
 vi.mock('../services/settings.api', () => ({
+    getManagedPolicy: async () => ({}),
     getLogFilePath: vi.fn().mockResolvedValue('/Users/someone/Library/Logs/tockler/main.log'),
 }));
 

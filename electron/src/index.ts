@@ -5,12 +5,13 @@ import { app } from 'electron';
 import contextMenu from 'electron-context-menu';
 import AppManager from './app/app-manager';
 import AppUpdater from './app/app-updater';
-import { denyWebPermissions, guardNavigation } from './app/navigation-guard';
+import { applyNetworkPolicy, denyWebPermissions, guardNavigation } from './app/navigation-guard';
 import { movePageStorage } from './app/move-page-storage';
 import { registerPageScheme, servePage } from './app/page-protocol';
 import { pageUrl } from './app/page-url';
 import WindowManager from './app/window-manager';
 import { cleanupBackgroundJob, initBackgroundJob } from './background/initBackgroundJob';
+import { startRetention } from './app/retention';
 import { config, restrictDataFolder } from './utils/config';
 import { logManager } from './utils/log-manager';
 import { onTrustedIpc } from './utils/trusted-ipc';
@@ -33,6 +34,7 @@ if (gotTheLock) {
     });
 
     restrictDataFolder();
+    config.persisted.delete('analyticsClientId');
     guardNavigation(pageUrl);
     registerPageScheme();
 
@@ -70,6 +72,7 @@ if (gotTheLock) {
     app.on('ready', async () => {
         try {
             denyWebPermissions();
+            applyNetworkPolicy();
             servePage();
             await movePageStorage();
             WindowManager.initMainWindowEvents();
@@ -81,6 +84,7 @@ if (gotTheLock) {
             await AppManager.init();
 
             await initBackgroundJob();
+            startRetention();
         } catch (error) {
             logger.error(
                 `App errored in ready event: ${error instanceof Error ? error.toString() : String(error)}`,

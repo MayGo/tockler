@@ -1,9 +1,9 @@
-import { and, AnyColumn, asc, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
+import { and, AnyColumn, asc, desc, eq, gte, inArray, lt, lte, sql } from 'drizzle-orm';
 import { DateTime } from 'luxon';
 import { State } from '../../../enums/state';
 import { TrackItemType } from '../../../enums/track-item-type';
-import { ITEM_GROUP_KEYS, ItemGroupKey, OrderByKey, orderByKey } from '../../query.utils';
-import { NewTrackItem, TrackItem, trackItems } from '../../schema';
+import { ITEM_GROUP_KEYS, ItemGroupKey, OrderByKey, orderByKey, ReportKind } from '../../query.utils';
+import { appSettings, categories, NewTrackItem, TrackItem, trackItems } from '../../schema';
 import { db } from '../db';
 
 const DEFAULT_PAGE_SIZE = 20;
@@ -171,16 +171,14 @@ async function findItemGroups(
         .orderBy(desc(duration))
         .limit(rowLimit);
 
-    const counted = await db
-        .select({ count: sql<number>`COUNT(*)` })
-        .from(
-            db
-                .select({ app: trackItems.app })
-                .from(trackItems)
-                .where(and(...conditions))
-                .groupBy(...groupColumns)
-                .as('item_groups'),
-        );
+    const counted = await db.select({ count: sql<number>`COUNT(*)` }).from(
+        db
+            .select({ app: trackItems.app })
+            .from(trackItems)
+            .where(and(...conditions))
+            .groupBy(...groupColumns)
+            .as('item_groups'),
+    );
 
     return {
         groups: rows.map((row) => ({
@@ -246,6 +244,52 @@ async function deleteByIds(ids: number[]) {
     return ids;
 }
 
+async function countItemsEndedBefore(time: number) {
+    const rows = await db
+        .select({ count: sql<number>`COUNT(*)` })
+        .from(trackItems)
+        .where(lt(trackItems.endDate, time));
+    return Number(rows[0]?.count) || 0;
+}
+
+async function deleteItemsEndedBefore(time: number) {
+    const count = await countItemsEndedBefore(time);
+    if (count > 0) {
+        await db.delete(trackItems).where(lt(trackItems.endDate, time));
+    }
+    return count;
+}
+
+/** Time per local day, added up by app, category, task or status. Items are split at midnight when recorded. */
+async function findReportRows(from: number, to: number, kind: ReportKind) {
+    const taskName = {
+        app: TrackItemType.AppTrackItem,
+        category: TrackItemType.AppTrackItem,
+        task: TrackItemType.LogTrackItem,
+        status: TrackItemType.StatusTrackItem,
+    }[kind];
+    const name = {
+        app: sql<string>`${trackItems.app}`,
+        category: sql<string>`COALESCE(${categories.name}, 'No category')`,
+        task: sql<string>`${trackItems.app}`,
+        status: sql<string>`${trackItems.app}`,
+    }[kind];
+    const day = sql<string>`date(${trackItems.beginDate} / 1000, 'unixepoch', 'localtime')`;
+    const description = kind === 'task' ? sql<string>`COALESCE(${trackItems.title}, '')` : sql<string>`''`;
+    const duration = sql<number>`SUM(${trackItems.endDate} - ${trackItems.beginDate})`;
+
+    const rows = await db
+        .select({ day, name, description, duration })
+        .from(trackItems)
+        .leftJoin(appSettings, eq(appSettings.name, trackItems.app))
+        .leftJoin(categories, eq(categories.id, appSettings.categoryId))
+        .where(and(eq(trackItems.taskName, taskName), gte(trackItems.beginDate, from), lte(trackItems.beginDate, to)))
+        .groupBy(day, name, description)
+        .orderBy(asc(day), desc(duration));
+
+    return rows.map((row) => ({ ...row, duration: Number(row.duration) }));
+}
+
 async function findAllFromLastHoursDb(hours: number) {
     const now = DateTime.now();
 
@@ -275,6 +319,9 @@ export const trackItemService = {
     updateTrackItemColor,
     deleteByIds,
     findAllFromLastHoursDb,
+    countItemsEndedBefore,
+    deleteItemsEndedBefore,
+    findReportRows,
 };
 
 export type TrackItemService = typeof trackItemService;

@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { SummaryContext } from '../../SummaryContext';
 import { CALENDAR_MODE, DAY_MONTH_FORMAT } from '../../SummaryContext.util';
 import { ComparisonText, formatComparison } from './PeriodComparison.util';
+import { ReportMenu } from './ReportMenu';
 import { getPeriodFigures, PeriodFigures, periodKeyLabel, sumSummary } from './SummaryCalendar.util';
 import { COLORS, convertDate, TIME_FORMAT_SHORT } from '../../constants';
 import { Logger } from '../../logger';
@@ -366,6 +367,7 @@ export const SummaryCalendar = () => {
                 setSelectedMode={setSelectedMode}
                 focusedDate={timerange[0].toJSDate()}
                 weekCellRender={weekCellRender}
+                toolbarExtra={<ReportMenu selectedDate={selectedDate} mode={selectedMode} />}
                 belowToolbar={
                     <>
                         <Grid

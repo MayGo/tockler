@@ -48,6 +48,7 @@ interface StoreType {
     openAtLogin: boolean;
     isLoggingEnabled: boolean;
     isAutoUpdateEnabled: boolean;
+    isCrashReportingEnabled: boolean;
     macAutoHideMenuBarEnabled: boolean;
     windowsize: {
         width: number;
@@ -60,7 +61,7 @@ interface StoreType {
     isNativeThemeEnabled: boolean;
     /** Set once local storage was copied from the file:// page. See app/move-page-storage.ts. */
     pageStorageMoved: boolean;
-    /** A random id for anonymous usage statistics. Not derived from the machine or the account. */
+    /** Left behind by versions that had usage statistics. Deleted at start. */
     analyticsClientId: string;
     /** Set while the database is locked or being locked. See app/database-lock.ts. */
     databaseLock: {

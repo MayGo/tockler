@@ -20,6 +20,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import { CardBox } from '../components/CardBox';
 import { useAppVersion } from '../components/Settings/AppVersion';
 import { useLogPath } from '../components/Settings/logPath';
+import { useManagedPolicy } from '../hooks/useManagedPolicy';
 import { sendEmail } from '../services/email.service';
 import '../types/electron-bridge';
 
@@ -140,6 +141,7 @@ export function SupportPage() {
     const [sendError, setSendError] = useState('');
     const messageRef = useRef<HTMLTextAreaElement>(null);
     const browserHintId = useId();
+    const isFormOff = useManagedPolicy().feedbackForm === false;
 
     const changeContent = (e) => {
         const { value } = e.target;
@@ -200,7 +202,8 @@ export function SupportPage() {
         >
             <CardBox title="Contact" fillBody>
                 {/* Where the card is taller than the form, the message box takes the height that is left. */}
-                <chakra.form onSubmit={sendForm} noValidate h="100%">
+                {isFormOff && <Text>Your organisation has turned off the contact form.</Text>}
+                <chakra.form onSubmit={sendForm} noValidate h="100%" hidden={isFormOff}>
                     <VStack gap={4} alignItems="stretch" h="100%">
                         <Text color="fg.muted">
                             Report a problem, ask for a feature, or say what works and what does not. Messages go

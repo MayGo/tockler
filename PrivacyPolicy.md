@@ -1,19 +1,31 @@
 # Privacy Policy
 
-Tockler **never** collects your personal information. You do not need to sign up an account. All the contents you or Tockler creates are saved locally on your machine.
+Tockler needs no account. What it records stays in a database on your computer, and Tockler has no server to send it to.
 
-### Analytics
+### What Tockler records
 
-We use [Google Analytics](https://policies.google.com/privacy) for crash reports. Analytics data consists of browser metadata, visited pages, device and operating system information. We do not collect the IP address or a unique identifier of the user.
+- The name of the app in front and the title of its window
+- On macOS, the address of the page open in a supported browser
+- When the computer is online, idle or asleep
+- The tasks you enter
 
-### Analytics
+**Settings > Privacy** can leave out titles, shorten or leave out addresses, skip apps and windows, and delete records after a period you choose. **Pause** in the menu bar popup stops recording.
 
-We use [Sentry](https://sentry.io/privacy/) for crash reports. This helps us improve the app and fix bugs. Tockler
-will collect sanitized technical data, including device and operating system information, which will help us understand why Tockler has crashed. We do not collect the IP address or a unique identifier of the user.
+### What leaves your computer
 
-### Consent
+| What                            | When                                        | Where to                                                 | How to turn it off                        |
+| ------------------------------- | ------------------------------------------- | -------------------------------------------------------- | ----------------------------------------- |
+| Check for and download updates  | Every 8 hours while you are at the computer | GitHub                                                   | Settings > General > Update automatically |
+| Crash reports                   | When Tockler logs an error or a warning     | [Sentry](https://sentry.io/privacy/)                     | Settings > Privacy > Send crash reports   |
+| Your message and e-mail address | When you send the contact form              | [EmailJS](https://www.emailjs.com/legal/privacy-policy/) | Do not send the form                      |
 
-By using Tockler, you agree to our privacy policy.
+A crash report holds the error, the version of Tockler, and details of the device and operating system. Tockler removes the computer's name and the user from it, and leaves out console output and memory dumps. The text of an error can still name a file or a setting. As with any connection, these services see your IP address.
+
+Tockler has no usage statistics.
+
+### On a computer managed by an organisation
+
+An administrator can set what is recorded, how long it is kept and what is sent. Settings marks what was set this way. Tockler does not send records to the organisation. Whoever administers the computer may have other ways to read its files.
 
 ### Contact
 

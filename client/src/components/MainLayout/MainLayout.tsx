@@ -1,6 +1,8 @@
 import { Box, chakra, VisuallyHidden } from '@chakra-ui/react';
 import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { useRecordingPaused } from '../../hooks/useRecordingPaused';
+import { RecordingPausedNotice } from '../RecordingPausedNotice';
 import { HeaderMenu, NAV_ITEMS } from './HeaderMenu';
 
 const DEFAULT_TITLE = 'Timeline';
@@ -45,6 +47,7 @@ const PAGES_WITH_OWN_TITLE: string[] = ['/app/settings'];
 export function MainLayout() {
     const title = usePageTitle();
     const { pathname } = useLocation();
+    const { isPaused, setPaused } = useRecordingPaused();
     const hasOwnTitle = PAGES_WITH_OWN_TITLE.some((path) => pathname.startsWith(path));
 
     useEffect(() => {
@@ -57,6 +60,7 @@ export function MainLayout() {
                 Skip to content
             </SkipLink>
             <HeaderMenu />
+            {isPaused && <RecordingPausedNotice onResume={() => void setPaused(false)} />}
             <Box as="main" id="main-content" tabIndex={-1} outline="0" maxW="1760px" mx="auto">
                 {/* The navigation shows where you are; this names the page for screen readers. */}
                 {!hasOwnTitle && (

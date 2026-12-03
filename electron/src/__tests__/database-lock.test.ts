@@ -255,4 +255,25 @@ describe('database lock', () => {
             expect(storedLock()).toEqual(before);
         });
     });
+
+    it('opens with a recovery key, and replaces the stored key only once that worked', async () => {
+        const { setDatabaseLock } = await loadLock();
+        await setDatabaseLock(true);
+        const key = database.key!;
+        const before = storedLock();
+        const { keepRecoveryKey, loadDatabaseKey, tryRecoveryKey } = await import('../app/database-key');
+
+        tryRecoveryKey('0'.repeat(64));
+        expect(await loadDatabaseKey()).toBe('0'.repeat(64));
+        // That one did not open the database: the stored key is still there.
+        tryRecoveryKey(null);
+        expect(storedLock()).toEqual(before);
+        expect(await loadDatabaseKey()).toBe(key);
+
+        stored.clear();
+        tryRecoveryKey(key);
+        await keepRecoveryKey();
+        expect(await loadDatabaseKey()).toBe(key);
+        expect(storedLock()?.enabled).toBe(true);
+    });
 });

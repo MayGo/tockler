@@ -93,6 +93,9 @@ sqlite.pragma('foreign_keys = ON'); // Ensure data integrity
 sqlite.pragma('temp_store = MEMORY'); // Store temporary tables and indices in memory
 sqlite.pragma('mmap_size = 1000000000'); // 1GB memory-mapped I/O. Ignored for an encrypted database.
 
+// Deleted records are overwritten with zeros, so they cannot be read back out of the file.
+sqlite.pragma('secure_delete = ON');
+
 // Additional performance optimizations
 sqlite.pragma('page_size = 8192'); // Larger page size for better read performance (default is 4096)
 sqlite.pragma('auto_vacuum = INCREMENTAL'); // Use incremental vacuum for better space management

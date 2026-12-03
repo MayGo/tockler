@@ -14,6 +14,8 @@ vi.mock('../../services/settings.api', () => ({
     // The Tracking section also holds the database lock. It stays on "loading" in these tests.
     getDatabaseLock: vi.fn(() => new Promise(() => {})),
     setDatabaseLock: vi.fn(),
+    saveRecoveryKey: vi.fn(),
+    getManagedPolicy: async () => ({}),
 }));
 
 const dataSettings: DataSettingsI = {
