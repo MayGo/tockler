@@ -1,2 +1,5 @@
 # Set the default behavior, core.autocrlf set.
 * text=auto
+
+# Keep pnpm patches at LF on Windows too, so they match the LF files they change.
+*.patch text eol=lf

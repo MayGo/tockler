@@ -23,7 +23,23 @@
             ]
         },
         "overrides": {
-            "rollup@^4": "^4.59.0"
+            "rollup@^4": "^4.59.0",
+            "tar@^7": "^8.1.0",
+            "minimatch@^9": "^11.0.10",
+            "minimatch@^10": "^11.0.10",
+            "@esbuild-kit/core-utils>esbuild": "^0.25.12"
+        },
+        "packageExtensions": {
+            "better-sqlite3-multiple-ciphers": {
+                "dependencies": {
+                    "node-gyp": "^13.1.0"
+                }
+            }
+        },
+        "patchedDependencies": {
+            "@mapbox/node-pre-gyp@2.0.3": "patches/@mapbox__node-pre-gyp@2.0.3.patch",
+            "node-gyp@12.4.0": "patches/node-gyp.patch",
+            "node-gyp@13.1.0": "patches/node-gyp.patch"
         }
     },
     "scripts": {
