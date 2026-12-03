@@ -4,8 +4,6 @@ import { AppSetting, appSettings, Category, NewAppSetting } from '../../schema';
 import { db } from '../db';
 import { hasInterfaceHue, nextSetColor, pickDistinctColor } from './distinct-color';
 
-const logger = console;
-
 const cache: Record<string, AppSetting | null> = {};
 
 // How many random colours to choose the most distinct one from, when the default set is used up.
@@ -19,7 +17,6 @@ async function createAppSetting(appSettingAttributes: NewAppSetting): Promise<Ap
         cache[name] = appSetting || null;
     }
 
-    logger.debug(`Created appSetting with title ${appSettingAttributes.name}.`);
     return appSetting!;
 }
 
@@ -32,7 +29,6 @@ async function retrieveAppSettings(name: string): Promise<AppSetting | null> {
 
     const item = results.length > 0 ? results[0] : null;
     cache[name] = item || null;
-    logger.debug('Retrieved appSetting:', name);
 
     return item || null;
 }
@@ -67,16 +63,13 @@ export async function getAppColor(appName: string): Promise<string> {
         return appSetting.color;
     } else {
         const color = await newAppColor();
-        const item = await createAppSetting({ name: appName, color: color });
-        logger.debug('Created color item to DB:', item);
+        await createAppSetting({ name: appName, color: color });
 
         return color;
     }
 }
 
 async function changeColorForApp(appName: string, color: string) {
-    logger.debug('Changing color with params:', appName, color);
-
     const appSetting = await retrieveAppSettings(appName);
 
     if (appSetting) {
@@ -91,18 +84,14 @@ async function changeColorForApp(appName: string, color: string) {
             cache[appName] = updated;
         }
 
-        logger.debug('Saved color item to DB:', updated);
         return updated;
     } else {
         const item = await createAppSetting({ name: appName, color: color });
-        logger.debug('Created color item to DB:', item);
         return item;
     }
 }
 
 async function setCategoryForApp(appName: string, categoryId: number | null) {
-    logger.debug('Setting category for app:', appName, categoryId);
-
     const appSetting = await retrieveAppSettings(appName);
 
     if (appSetting) {
@@ -117,11 +106,9 @@ async function setCategoryForApp(appName: string, categoryId: number | null) {
             cache[appName] = updated;
         }
 
-        logger.debug('Saved category to DB:', updated);
         return updated;
     } else {
         const item = await createAppSetting({ name: appName, categoryId: categoryId });
-        logger.debug('Created category item in DB:', item);
         return item;
     }
 }
