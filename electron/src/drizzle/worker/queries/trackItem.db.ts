@@ -26,8 +26,6 @@ async function saveSplitItems(splitItems: NewTrackItem[], originalItem: NewTrack
 }
 
 export async function insertTrackItemInternal(item: NewTrackItem) {
-    console.warn('Inserting new track item:', item);
-
     const color = await getAppColor(item.app ?? '');
     item.color = color;
 

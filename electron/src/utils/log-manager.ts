@@ -17,6 +17,14 @@ if (isSentryEnabled) {
         dsn: sentryDsn,
         environment: 'production',
         release: version,
+        // Console output can carry window titles and URLs. A crash report must not.
+        beforeBreadcrumb: (breadcrumb) => (breadcrumb.category === 'console' ? null : breadcrumb),
+        beforeSend(event) {
+            // The computer's name and the signed-in account say who the user is.
+            delete event.server_name;
+            delete event.user;
+            return event;
+        },
     });
 }
 
@@ -44,13 +52,14 @@ const cachedErrors: Record<string, boolean> = {};
 // Create a wrapped Sentry transport
 const sentryTransportConsole = (msgObj: any) => {
     const { level, data } = msgObj.message || msgObj;
-    const [message, ...rest] = data || [];
+    const [message] = data || [];
 
     if (message && !cachedErrors[String(message)]) {
         cachedErrors[String(message)] = true;
 
         Sentry.withScope((scope) => {
-            scope.setExtra('data', rest);
+            // Only the message goes to Sentry. The other arguments of a log call are often app data
+            // (a window title, a URL, a setting), so they stay on this machine.
             scope.setExtra('date', msgObj.date?.toLocaleTimeString() || new Date().toLocaleTimeString());
             scope.setLevel(level);
             if (isError(message)) {

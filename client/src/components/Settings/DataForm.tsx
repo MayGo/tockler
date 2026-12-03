@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { useDebouncedCallback } from 'use-debounce';
 import * as yup from 'yup';
 import { RootContext } from '../../RootContext';
+import { DatabaseLockRow } from './DatabaseLockRow';
 import { useReportSaved } from './SavedSign';
 import { changedFields } from './savedSign.util';
 import { NumberWithUnit, SettingRow, SettingsPanel, SettingsSection } from './SettingRow';
@@ -115,6 +116,7 @@ export const DataForm = () => {
                 >
                     <NumberWithUnit unit="seconds" {...register('idleAfterSeconds')} />
                 </SettingRow>
+                <DatabaseLockRow />
             </SettingsPanel>
         </SettingsSection>
     );

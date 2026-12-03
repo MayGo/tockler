@@ -61,15 +61,12 @@ async function newAppColor(): Promise<string> {
 }
 
 export async function getAppColor(appName: string): Promise<string> {
-    console.warn('getAppColor', appName);
     const appSetting = await retrieveAppSettings(appName);
 
     if (appSetting?.color) {
-        console.warn('getAppColor:::', appSetting.color);
         return appSetting.color;
     } else {
         const color = await newAppColor();
-        console.warn('getAppColor new colour', color);
         const item = await createAppSetting({ name: appName, color: color });
         logger.debug('Created color item to DB:', item);
 

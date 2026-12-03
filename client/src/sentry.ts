@@ -13,7 +13,13 @@ export function initSentry() {
 
     Sentry.init({
         dsn,
+        sendDefaultPii: false,
+        // Console lines and the labels of clicked elements can hold window titles and URLs.
+        // A crash report must not carry what the user was doing.
+        beforeBreadcrumb: (breadcrumb) =>
+            breadcrumb.category === 'console' || breadcrumb.category?.startsWith('ui.') ? null : breadcrumb,
         beforeSend(event) {
+            delete event.user;
             // Ask the user what happened when the app hit an exception.
             if (event.exception && event.event_id) {
                 Sentry.showReportDialog({ eventId: event.event_id });

@@ -1,4 +1,4 @@
-import { app, autoUpdater, BrowserWindow, dialog, ipcMain, Menu, nativeImage, Tray, WebPreferences } from 'electron';
+import { app, autoUpdater, BrowserWindow, dialog, Menu, nativeImage, Tray, WebPreferences } from 'electron';
 import positioner from 'electron-traywindow-positioner';
 import { throttle } from 'lodash';
 import { menubar } from 'menubar';
@@ -7,18 +7,14 @@ import { dbClient } from '../drizzle/dbClient';
 import { config, getTrayIcon } from '../utils/config';
 import { isSentryEnabled, logManager } from '../utils/log-manager';
 import { SENTRY_ENABLED_ARGUMENT } from '../utils/sentry.shared';
+import { onTrustedIpc } from '../utils/trusted-ipc';
 import MenuBuilder from './menu-builder';
+import { pageUrl } from './page-url';
 import { reloadWhenRendererDies } from './renderer-recovery';
 
 const logger = logManager.getLogger('WindowManager');
 
 const preloadScript = path.join(app.getAppPath(), 'dist-electron', 'preloadStuff.js');
-
-const devUrl = `http://127.0.0.1:3000`;
-// const devUrl = `file://${path.join(__dirname, '..', '..', 'client', 'dist', 'index.html')}`;
-const prodUrl = `file://${path.join(__dirname, 'index.html')}`;
-
-export const pageUrl = config.isDev ? devUrl : prodUrl;
 
 // Define window bounds interface
 interface WindowBounds {
@@ -92,7 +88,9 @@ const commonWebPreferences: WebPreferences = {
     zoomFactor: 1.0,
     contextIsolation: true,
     preload: preloadScript,
-    sandbox: false,
+    // The page and its preload script run without Node. Everything they need comes over IPC.
+    sandbox: true,
+    webSecurity: true,
     backgroundThrottling: false,
     nodeIntegration: false,
     v8CacheOptions: 'code',
@@ -360,7 +358,7 @@ export default class WindowManager {
     static initMainWindowEvents() {
         logger.debug('Init main window events.');
 
-        ipcMain.on('toggle-main-window', () => {
+        onTrustedIpc('toggle-main-window', () => {
             if (!this.mainWindow) {
                 logger.debug('MainWindow closed, opening');
                 WindowManager.setMainWindow();

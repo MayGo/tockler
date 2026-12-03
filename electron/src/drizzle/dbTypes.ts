@@ -1,6 +1,7 @@
 import type { DbService } from './worker/dbService';
 import type { AppSettingService } from './worker/queries/app-setting-service';
 import type { CategoryService } from './worker/queries/category-service';
+import type { EncryptionService } from './worker/queries/encryption-service';
 import type { SettingsService } from './worker/queries/settings-service';
 import type { TrackItemService } from './worker/queries/track-item-service';
 import type { TrackItemDb } from './worker/queries/trackItem.db';
@@ -18,7 +19,8 @@ export type WorkerServices = TrackItemService &
     SettingsService &
     TrackItemDb &
     DbService &
-    CategoryService;
+    CategoryService &
+    EncryptionService;
 
 export type WorkerActionArgs = ServiceMethodArgs<WorkerServices>;
 export type WorkerActionReturns = ServiceMethodReturn<WorkerServices>;

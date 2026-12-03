@@ -1,10 +1,30 @@
 appId: 'ee.trimatech.tockler'
 productName: 'Tockler'
-asar: false
+# The app's code is packed into app.asar and Electron checks that archive against a hash that is part of
+# the signed app (see electronFuses below). Loose .js files could be edited by any program that can write
+# to the app folder, and would then run with Tockler's permissions and its keychain access.
+asar: true
 asarUnpack:
     - shared
 
 npmRebuild: false
+
+# Switches burnt into the Electron binary at packaging time. Each one closes a way for another program
+# on the computer to run its own code as Tockler, and so read what only Tockler is allowed to read:
+# the Accessibility and Screen Recording grants, and the key of a locked database.
+electronFuses:
+    # ELECTRON_RUN_AS_NODE=1 turns the app into a plain Node.js that runs any script given to it.
+    runAsNode: false
+    # NODE_OPTIONS=--require=... loads a script into the main process at start.
+    enableNodeOptionsEnvironmentVariable: false
+    # --inspect opens a debugger on the main process.
+    enableNodeCliInspectArguments: false
+    # Refuse to start when app.asar does not match the hash recorded at build time (macOS and Windows).
+    enableEmbeddedAsarIntegrityValidation: true
+    # Never load the app from an "app" folder placed beside app.asar.
+    onlyLoadAppFromAsar: true
+    # Flipping fuses breaks the ad-hoc signature of unsigned arm64 builds. Signed builds are signed afterwards.
+    resetAdHocDarwinSignature: true
 
 directories:
     output: 'packaged'
@@ -78,7 +98,3 @@ snap:
 
 dmg:
     sign: false
-protocols:
-    name: Tockler
-    schemes:
-        - tockler

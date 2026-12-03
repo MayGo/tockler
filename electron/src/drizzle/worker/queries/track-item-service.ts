@@ -26,8 +26,6 @@ async function createTrackItem(trackItemAttributes: NewTrackItem): Promise<Track
 }
 
 async function updateTrackItemDb(itemData: Partial<TrackItem>, id: number) {
-    logger.debug('Updating track item:', id, itemData);
-
     const result = await db
         .update(trackItems)
         .set({
@@ -197,8 +195,6 @@ async function findItemGroups(
 }
 
 async function findAllDayItemsDb(from: string, to: string, taskName: string) {
-    console.log('findAllDayItems', from, to, taskName);
-
     const data = await db
         .select()
         .from(trackItems)

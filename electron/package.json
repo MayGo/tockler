@@ -45,7 +45,7 @@
         "release": "electron-builder -c electron-builder.yml"
     },
     "dependencies": {
-        "better-sqlite3": "^13.2.0",
+        "better-sqlite3": "npm:better-sqlite3-multiple-ciphers@^13.2.0",
         "csv-stringify": "^6.9.0",
         "electron-context-menu": "5.1.0",
         "electron-is-dev": "^3.0.1",
@@ -59,7 +59,6 @@
         "luxon": "^3.7.2",
         "menubar": "9.5.3",
         "moment": "2.31.0",
-        "node-machine-id": "^1.1.12",
         "randomcolor": "0.6.2"
     },
     "devDependencies": {

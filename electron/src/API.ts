@@ -1,8 +1,9 @@
-import { ipcMain } from 'electron';
+import { randomUUID } from 'crypto';
+import { app, ipcMain } from 'electron';
 import log from 'electron-log/main';
-import { machineId } from 'node-machine-id';
 import { getAppIcons, watchAppIcons } from './app/app-icons';
 import AppManager from './app/app-manager';
+import { getDatabaseLock, setDatabaseLock } from './app/database-lock';
 import { exportFile } from './app/exportFile';
 import { taskAnalyser } from './app/task-analyser';
 import WindowManager, { sendToMainWindow, sendToNotificationWindow, sendToTrayWindow } from './app/window-manager';
@@ -11,10 +12,37 @@ import { restartBackgroundJob } from './background/initBackgroundJob';
 import { dbClient } from './drizzle/dbClient';
 import { ItemGroupKey, OrderByKey } from './drizzle/query.utils';
 import { NewCategory, TrackItem } from './drizzle/schema';
+import { InvokeChannel } from './ipc-channels';
 import { appEmitter } from './utils/appEmitter';
+import { config } from './utils/config';
 import { setupMainHandler } from './utils/setupMainHandler';
 
+/** The settings the page saves by name. Other rows of the Settings table belong to the main process. */
+const PAGE_SETTINGS = new Set(['WORK_SETTINGS', 'DATA_SETTINGS', 'ANALYSER_SETTINGS']);
+
+const assertPageSetting = (name: unknown) => {
+    if (typeof name !== 'string' || !PAGE_SETTINGS.has(name)) {
+        throw new Error(`Unknown setting: ${String(name)}`);
+    }
+};
+
+const THEMES = new Set(['light', 'dark']);
+
+/** A random id for anonymous usage statistics, made on first use. It says nothing about the computer. */
+const getAnalyticsClientId = () => {
+    const saved = config.persisted.get('analyticsClientId');
+    if (typeof saved === 'string' && saved) {
+        return saved;
+    }
+    const created = randomUUID();
+    config.persisted.set('analyticsClientId', created);
+    return created;
+};
+
 const settingsActions = {
+    'get-app-version': async () => {
+        return app.getVersion();
+    },
     getLogFilePath: async () => {
         return log.transports.file.getFile().path;
     },
@@ -22,6 +50,7 @@ const settingsActions = {
         return dbClient.fetchAnalyserSettingsJsonString();
     },
     updateByName: async (payload: { name: string; jsonData: string }) => {
+        assertPageSetting(payload.name);
         if (payload.name === 'WORK_SETTINGS') {
             setTimeout(() => {
                 sendToTrayWindow('WORK_SETTINGS_UPDATED');
@@ -34,6 +63,7 @@ const settingsActions = {
         return dbClient.getRunningLogItemAsJson();
     },
     updateByNameDataSettings: async (payload: { name: string; jsonData: string }) => {
+        assertPageSetting(payload.name);
         const result = await dbClient.updateByName(payload.name, payload.jsonData);
         await restartBackgroundJob();
         return result;
@@ -47,13 +77,25 @@ const settingsActions = {
         return dbClient.fetchDataSettingsJsonString();
     },
     saveThemeAndNotify: async (payload: { theme: string }) => {
+        if (!THEMES.has(payload?.theme)) {
+            throw new Error('Unknown theme');
+        }
         AppManager.saveThemeAndNotify(payload.theme);
     },
     notifyUser: async (payload: { durationMs: number }) => {
         void sendToNotificationWindow('notifyUser', payload.durationMs);
     },
-    getMachineId: async () => {
-        return machineId(true);
+    getAnalyticsClientId: async () => {
+        return getAnalyticsClientId();
+    },
+    getDatabaseLock: async () => {
+        return getDatabaseLock();
+    },
+    setDatabaseLock: async (payload: { locked: boolean }) => {
+        if (typeof payload?.locked !== 'boolean') {
+            throw new Error('Expected locked to be true or false');
+        }
+        return setDatabaseLock(payload.locked);
     },
     getTaskAnalyserEnabled: async () => {
         return taskAnalyser.isEnabled;
@@ -146,7 +188,8 @@ const trackItemActions = {
         searchStr: string;
         format?: 'csv' | 'json';
     }) => {
-        const { from, to, taskName, searchStr, format = 'csv' } = payload;
+        const { from, to, taskName, searchStr } = payload;
+        const format = payload.format === 'json' ? 'json' : 'csv';
 
         const results = await dbClient.findItemsForExport(from, to, taskName, searchStr);
         return exportFile(from, to, taskName, results, format);
@@ -163,6 +206,16 @@ const trackItemActions = {
     },
 };
 
+// Exactly the channels the preload script lets the page invoke: a missing or extra action fails the build.
+// The payload types are the page's side of the contract; nothing from the page is trusted to match them.
+// oxlint-disable-next-line typescript/no-explicit-any
+const actions: Record<InvokeChannel, (payload: any) => Promise<unknown>> = {
+    ...settingsActions,
+    ...appSettingsActions,
+    ...trackItemActions,
+    ...categoryActions,
+};
+
 const forwardLogItemChanges = () => {
     appEmitter.on('log-items-changed', () => {
         if (WindowManager.menubar?.window) {
@@ -177,9 +230,5 @@ const forwardLogItemChanges = () => {
 export const initIpcActions = () => {
     forwardLogItemChanges();
     watchAppIcons();
-    setupMainHandler(
-        { ipcMain } as any,
-        { ...settingsActions, ...appSettingsActions, ...trackItemActions, ...categoryActions },
-        true,
-    );
+    setupMainHandler(ipcMain, actions);
 };

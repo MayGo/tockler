@@ -1,8 +1,19 @@
-import { app, ipcMain, nativeTheme } from 'electron';
+import { app, dialog, ipcMain, nativeTheme, shell } from 'electron';
 import { initIpcActions } from '../API';
-import { dbClient } from '../drizzle/dbClient';
+import { dbClient, resetDatabaseConnection } from '../drizzle/dbClient';
+import { isDatabaseUnreadable } from '../drizzle/dbErrors';
+import {
+    CONFIG_GET_CHANNEL,
+    CONFIG_SET_CHANNEL,
+    isReadableConfigKey,
+    isSafeExternalUrl,
+    isWritableConfigKey,
+    OPEN_EXTERNAL_CHANNEL,
+} from '../ipc-channels';
 import { config } from '../utils/config';
 import { logManager } from '../utils/log-manager';
+import { isTrustedSender, onTrustedIpc } from '../utils/trusted-ipc';
+import { finishInterruptedLockChange } from './database-lock';
 import WindowManager, { sendToMainWindow, sendToTrayWindow } from './window-manager';
 
 let logger = logManager.getLogger('AppManager');
@@ -20,14 +31,75 @@ export default class AppManager {
     static async init() {
         logger.info('Initializing Tockler');
         initIpcActions();
+        AppManager.initBridgeEvents();
 
-        await dbClient.initDb();
-
-        // Database is initialized automatically when importing dbManager
+        await AppManager.openDatabase();
         logger.debug('Database initialized.');
 
         AppManager.initAppEvents();
         AppManager.setOpenAtLogin();
+    }
+
+    /**
+     * Opens the database, and with a locked one keeps asking until it opens or the user quits.
+     * A locked database that will not open is never replaced by a new one: the records are still in it.
+     */
+    static async openDatabase() {
+        for (;;) {
+            try {
+                await dbClient.initDb();
+                await finishInterruptedLockChange();
+                return;
+            } catch (error) {
+                // Anything else, a failed migration for one, is not about the lock and is not retried here.
+                if (!isDatabaseUnreadable(error)) {
+                    throw error;
+                }
+                logger.error('Could not open the locked database:', error instanceof Error ? error.message : error);
+
+                const { response } = await dialog.showMessageBox({
+                    type: 'error',
+                    buttons: ['Try Again', 'Quit'],
+                    defaultId: 0,
+                    cancelId: 1,
+                    title: 'Tockler',
+                    message: 'Tockler could not unlock its database',
+                    detail:
+                        'The database is locked and its key is kept by the operating system. ' +
+                        'Reading the key failed or was refused, so nothing is being recorded.\n\n' +
+                        (error instanceof Error ? error.message : String(error)),
+                });
+                if (response !== 0) {
+                    app.exit(1);
+                    // Nothing after this may run against a database that is not open.
+                    return new Promise<void>(() => undefined);
+                }
+                resetDatabaseConnection();
+            }
+        }
+    }
+
+    /** What the preload script's own bridge functions talk to. Each checks who is asking and for what. */
+    static initBridgeEvents() {
+        ipcMain.on(CONFIG_GET_CHANNEL, (event, key: unknown) => {
+            event.returnValue =
+                isTrustedSender(event) && isReadableConfigKey(key) ? config.persisted.get(key) : undefined;
+        });
+
+        onTrustedIpc(CONFIG_SET_CHANNEL, (_event, key, value) => {
+            // Every setting the page may change is an on/off switch.
+            if (isWritableConfigKey(key) && typeof value === 'boolean') {
+                config.persisted.set(key, value);
+            }
+        });
+
+        onTrustedIpc(OPEN_EXTERNAL_CHANNEL, (_event, url) => {
+            if (isSafeExternalUrl(url)) {
+                void shell.openExternal(url);
+            } else {
+                logger.warn('Refused to open a link that is not http, https or mailto');
+            }
+        });
     }
 
     static async destroy() {
@@ -38,7 +110,7 @@ export default class AppManager {
     static initAppEvents() {
         logger.debug('Init app events.');
 
-        ipcMain.on('openAtLoginChanged', () => {
+        onTrustedIpc('openAtLoginChanged', () => {
             AppManager.setOpenAtLogin();
         });
 
@@ -51,10 +123,10 @@ export default class AppManager {
             }
         };
 
-        ipcMain.on(NATIVE_THEME_CONFIG_CHANGED, () => {
+        onTrustedIpc(NATIVE_THEME_CONFIG_CHANGED, () => {
             checkNativeThemeState();
         });
-        ipcMain.on(USE_PURPLE_TRAY_ICON_CHANGED, () => {
+        onTrustedIpc(USE_PURPLE_TRAY_ICON_CHANGED, () => {
             WindowManager.toggleTrayIcon();
         });
 

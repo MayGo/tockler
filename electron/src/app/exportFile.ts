@@ -3,6 +3,27 @@ import { dialog } from 'electron';
 import { writeFileSync } from 'fs';
 import moment from 'moment';
 
+const toDateTimeStr = (timestamp: string) => moment(parseInt(timestamp)).format('YYYY-MM-DD HH:mm:ss');
+
+/** The rows as semicolon-separated text with a header line. */
+export function toCsv(results: object[]) {
+    return stringify(results, {
+        delimiter: ';',
+        // Window titles come from other programs and web pages. One that starts with = + - or @ would
+        // run as a formula when the file is opened in a spreadsheet, so those cells get a leading quote.
+        escape_formulas: true,
+        cast: {
+            number: function (value, { column }) {
+                if (['endDate', 'beginDate'].includes(column?.toString() || '')) {
+                    return toDateTimeStr(value.toString());
+                }
+                return value?.toString();
+            },
+        },
+        header: true,
+    });
+}
+
 export async function exportFile(
     from: string,
     to: string,
@@ -23,20 +44,7 @@ export async function exportFile(
         fileContent = JSON.stringify(processedResults, null, 2);
         fileExtension = 'json';
     } else {
-        // CSV export (default)
-        const toDateTimeStr = (timestamp: string) => moment(parseInt(timestamp)).format('YYYY-MM-DD HH:mm:ss');
-        fileContent = stringify(results, {
-            delimiter: ';',
-            cast: {
-                number: function (value, { column }) {
-                    if (['endDate', 'beginDate'].includes(column?.toString() || '')) {
-                        return toDateTimeStr(value.toString());
-                    }
-                    return value?.toString();
-                },
-            },
-            header: true,
-        });
+        fileContent = toCsv(results);
         fileExtension = 'csv';
     }
 
@@ -55,7 +63,8 @@ export async function exportFile(
         })
         .then(({ filePath }) => {
             if (filePath) {
-                writeFileSync(filePath, fileContent);
+                // An export holds the same records as the database: readable by its owner only.
+                writeFileSync(filePath, fileContent, { mode: 0o600 });
             }
         });
 

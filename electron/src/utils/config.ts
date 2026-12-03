@@ -1,4 +1,5 @@
 import { app } from 'electron';
+import { chmodSync, mkdirSync } from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 
@@ -26,6 +27,22 @@ console.debug('User dir is:' + userDir);
 
 const isWin = os.platform() === 'win32';
 
+/**
+ * Everything Tockler records sits in the data folder. Close it to the other accounts of the computer: on
+ * Linux a config folder is often readable by everyone. Windows keeps profiles apart with its own ACLs.
+ */
+export function restrictDataFolder() {
+    if (isWin) {
+        return;
+    }
+    try {
+        mkdirSync(userDir, { recursive: true, mode: 0o700 });
+        chmodSync(userDir, 0o700);
+    } catch (error) {
+        console.error('Could not restrict the data folder to its owner:', error);
+    }
+}
+
 interface StoreType {
     usePurpleTrayIcon: boolean;
     openAtLogin: boolean;
@@ -39,6 +56,17 @@ interface StoreType {
         y?: number;
     };
     wasMaximizedOrFullScreen: boolean;
+    selectedTheme: string;
+    isNativeThemeEnabled: boolean;
+    /** A random id for anonymous usage statistics. Not derived from the machine or the account. */
+    analyticsClientId: string;
+    /** Set while the database is locked or being locked. See app/database-lock.ts. */
+    databaseLock: {
+        /** The database key, wrapped by the operating system's secret store. Base64. */
+        wrappedKey: string;
+        /** False while the lock is being taken off again. */
+        enabled: boolean;
+    };
 }
 
 const persisted = new Store<StoreType>();

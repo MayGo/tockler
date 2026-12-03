@@ -1,14 +1,17 @@
-//require('events').EventEmitter.defaultMaxListeners = 30;
+// Must stay first: it stops a release build that was started with a debugging switch.
+import './app/launch-guard';
 
-import { app, ipcMain } from 'electron';
+import { app } from 'electron';
 import contextMenu from 'electron-context-menu';
 import AppManager from './app/app-manager';
 import AppUpdater from './app/app-updater';
-import { guardNavigation } from './app/navigation-guard';
-import WindowManager, { pageUrl } from './app/window-manager';
+import { denyWebPermissions, guardNavigation } from './app/navigation-guard';
+import { pageUrl } from './app/page-url';
+import WindowManager from './app/window-manager';
 import { cleanupBackgroundJob, initBackgroundJob } from './background/initBackgroundJob';
-import { config } from './utils/config';
+import { config, restrictDataFolder } from './utils/config';
 import { logManager } from './utils/log-manager';
+import { onTrustedIpc } from './utils/trusted-ipc';
 let logger = logManager.getLogger('AppIndex');
 
 // Log app version
@@ -27,6 +30,7 @@ if (gotTheLock) {
         WindowManager.openMainWindow();
     });
 
+    restrictDataFolder();
     guardNavigation(pageUrl);
 
     AppUpdater.init();
@@ -56,7 +60,7 @@ if (gotTheLock) {
 
     contextMenu();
 
-    ipcMain.on('close-app', () => {
+    onTrustedIpc('close-app', () => {
         logger.info('Closing Tockler');
         app.quit();
     });
@@ -73,11 +77,6 @@ if (gotTheLock) {
         app.quit();
     });
 
-    // Handle get-app-version IPC event
-    ipcMain.handle('get-app-version', () => {
-        return app.getVersion();
-    });
-
     // User wants to open main window when reopened app. (But not open main window on application launch)
     app.on('activate', () => {
         logger.debug('Activate event');
@@ -90,6 +89,7 @@ if (gotTheLock) {
 
     app.on('ready', async () => {
         try {
+            denyWebPermissions();
             WindowManager.initMainWindowEvents();
 
             if (!config.isDev || config.trayEnabledInDev) {

@@ -2,8 +2,7 @@ import { Database } from 'better-sqlite3';
 import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/better-sqlite3';
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
-import { existsSync, mkdirSync } from 'fs';
-import { join } from 'path';
+import { existsSync } from 'fs';
 import { appSettings } from '../schema';
 import { db, migrationsPath, sqlite } from './db';
 import { MIGRATIONS_TABLE, prepareLegacyMigrations } from './legacyMigrations';
@@ -48,13 +47,6 @@ async function connectAndSync(sqlite: Database, db: ReturnType<typeof drizzle>) 
         if (!existsSync(migrationsFolder)) {
             logger.error('Could not find migrations folder');
             throw new Error('Could not find migrations folder');
-        }
-
-        // Check if the meta directory exists and create it if it doesn't
-        const metaDir = join(migrationsFolder, 'meta');
-        if (!existsSync(metaDir)) {
-            logger.debug('Creating meta directory at:', metaDir);
-            mkdirSync(metaDir, { recursive: true });
         }
 
         prepareLegacyMigrations(sqlite, migrationsFolder);

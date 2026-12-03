@@ -1,4 +1,4 @@
-import { getMachineId } from './services/settings.api';
+import { getAnalyticsClientId } from './services/settings.api';
 
 const trackingId: string = import.meta.env.VITE_TRACKING_ID || '';
 const secretKey: string = import.meta.env.VITE_SECRET_KEY || '';
@@ -16,6 +16,15 @@ const config: {
     measurementUrl: 'https://www.google-analytics.com/mp/collect',
     measurementUrlDebug: 'https://www.google-analytics.com/debug/mp/collect',
     clientId: null,
+};
+
+/** Builds without a measurement id send nothing at all. */
+const isConfigured = () => Boolean(config.measurementId && config.measurementSecret);
+
+/** A random id the app made for itself. It is not derived from the computer or the account. */
+const getClientId = async () => {
+    config.clientId ??= await getAnalyticsClientId();
+    return config.clientId;
 };
 
 const getUrl = () => {
@@ -37,18 +46,17 @@ const getUrl = () => {
  * @param clientId the clientId for this event. Generated if not supplied.
  */
 export const sendEvent = async ({ name, params }: { name: string; params }) => {
-    const url = getUrl();
-
-    if (!config.clientId) {
-        const machineId = await getMachineId();
-        config.clientId = machineId as string;
+    if (!isConfigured()) {
+        return undefined;
     }
+    const url = getUrl();
+    const clientId = await getClientId();
 
     return fetch(url.toString(), {
         // Ensure url is a string
         method: 'POST',
         body: JSON.stringify({
-            client_id: config.clientId,
+            client_id: clientId,
             non_personalized_ads: true,
 
             events: [
@@ -62,17 +70,16 @@ export const sendEvent = async ({ name, params }: { name: string; params }) => {
 };
 
 export const setUserProperty = async (name, value) => {
-    const url = getUrl();
-
-    if (!config.clientId) {
-        const machineId = await getMachineId();
-        config.clientId = machineId as string;
+    if (!isConfigured()) {
+        return undefined;
     }
+    const url = getUrl();
+    const clientId = await getClientId();
 
     return fetch(url, {
         method: 'POST',
         body: JSON.stringify({
-            client_id: config.clientId,
+            client_id: clientId,
             user_properties: {
                 [name]: {
                     value,

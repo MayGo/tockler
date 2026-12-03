@@ -6,6 +6,7 @@ import { State } from '../../enums/state';
 import { TrackItemType } from '../../enums/track-item-type';
 import { appEmitter } from '../../utils/appEmitter';
 import { logManager } from '../../utils/log-manager';
+import { onTrustedIpc } from '../../utils/trusted-ipc';
 
 const logger = logManager.getLogger('watchAndSetLogTrackItemCleanup');
 
@@ -63,6 +64,18 @@ async function stopRunningLogTrackItem(endDate: number) {
     appEmitter.emit('log-items-changed');
 }
 
+const optionalString = (value: unknown) => (typeof value === 'string' ? value : undefined);
+
+/** A task as the page sends it. Only its text fields are taken over. */
+function toTrackItemRaw(value: unknown): TrackItemRaw {
+    const item: Record<string, unknown> = typeof value === 'object' && value !== null ? { ...value } : {};
+    return {
+        app: optionalString(item.app),
+        title: optionalString(item.title),
+        color: optionalString(item.color),
+    };
+}
+
 async function createNewRunningLogTrackItem(rawItem: TrackItemRaw) {
     logger.debug('createNewRunningLogTrackItem', rawItem);
 
@@ -104,11 +117,11 @@ export async function watchAndSetLogTrackItem() {
         await cutLogTrackItem(state);
     });
 
-    ipcMain.on('start-new-log-item', async (_, rawItem) => {
-        await createNewRunningLogTrackItem(rawItem);
+    onTrustedIpc('start-new-log-item', async (_, rawItem) => {
+        await createNewRunningLogTrackItem(toTrackItemRaw(rawItem));
     });
 
-    ipcMain.on('end-running-log-item', async (_event) => {
+    onTrustedIpc('end-running-log-item', async () => {
         await stopRunningLogTrackItem(Date.now());
     });
 

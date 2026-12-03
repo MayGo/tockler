@@ -4,12 +4,6 @@ interface ElectronBridge {
     platform: string;
     configGet: (key: string) => unknown;
     configSet: (key: string, value: unknown) => void;
-    logger: {
-        debug: (message: string, ...args: unknown[]) => void;
-        info: (message: string, ...args: unknown[]) => void;
-        warn: (message: string, ...args: unknown[]) => void;
-        error: (message: string, ...args: unknown[]) => void;
-    };
     isMas: boolean;
     /** Set when the main process reports errors to Sentry, so the page should too. */
     sentryDsn?: string | null;

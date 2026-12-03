@@ -12,8 +12,8 @@ importers:
   .:
     dependencies:
       better-sqlite3:
-        specifier: ^13.2.0
-        version: 13.2.0
+        specifier: npm:better-sqlite3-multiple-ciphers@^13.2.0
+        version: better-sqlite3-multiple-ciphers@13.2.0
       csv-stringify:
         specifier: ^6.9.0
         version: 6.9.0
@@ -53,9 +53,6 @@ importers:
       moment:
         specifier: 2.31.0
         version: 2.31.0
-      node-machine-id:
-        specifier: ^1.1.12
-        version: 1.1.12
       randomcolor:
         specifier: 0.6.2
         version: 0.6.2
@@ -92,7 +89,7 @@ importers:
         version: 0.31.11
       drizzle-orm:
         specifier: ^0.45.4
-        version: 0.45.4(@libsql/client@0.18.0)(@opentelemetry/api@1.10.0)(@types/better-sqlite3@9.6.0)(@types/pg@8.6.1)(better-sqlite3@13.2.0)(gel@2.0.1)
+        version: 0.45.4(@libsql/client@0.18.0)(@opentelemetry/api@1.10.0)(@types/better-sqlite3@9.6.0)(@types/pg@8.6.1)(better-sqlite3-multiple-ciphers@13.2.0)(gel@2.0.1)
       electron:
         specifier: 45.5.0
         version: 45.5.0
@@ -1515,8 +1512,8 @@ packages:
   base64-js@1.5.1:
     resolution: {integrity: sha512-AKpaYlHn8t4SVbOHCy+b5+KKgvR4vrsD8vbvrbiQJps7fKDTkjkDry6ji0rUJjC0kzbNePLwzxq8iypo41qeWA==}
 
-  better-sqlite3@13.2.0:
-    resolution: {integrity: sha512-Z8Q/9x/uNyKxA1v4FNodyItRVRw1TeKBrmj32JhxhR0ceNcBY+wMobt/Bv7M7TzwPAXjnZRtNaEsATnUZSKWZQ==}
+  better-sqlite3-multiple-ciphers@13.2.0:
+    resolution: {integrity: sha512-e85mBgBIA79uJqct6E/QwqPEVVLihiEpV2dEH5J9b1L1hyZQOegR1XBfa68l0fbvqk2oCpmPQOz6R44x+BOOLg==}
     engines: {node: '>=22'}
 
   bluebird@3.7.2:
@@ -2467,9 +2464,6 @@ packages:
 
   node-int64@0.4.0:
     resolution: {integrity: sha512-O5lz91xSOeoXP6DulyHfllpq+Eg00MWitZIbtPfoSEvqIHdl5gfcY6hYzDWnj0qD5tz52PI08u9qUvSVeUBeHw==}
-
-  node-machine-id@1.1.12:
-    resolution: {integrity: sha512-QNABxbrPa3qEIfrE6GOJ7BYIuignnJw7iQ2YPbc3Nla1HzRJjXzZOiikfF8m7eAMfichLt3M4VgLOetqgDmgGQ==}
 
   nopt@10.0.1:
     resolution: {integrity: sha512-df3sBr/6ax9hSGuC3CspvLlbnX8cP5L5nZwXF8cGN8l0zSWR6BvzmQ6jPUKjvo6+/xdpkNvEcucBNUdBeeV13g==}
@@ -4189,7 +4183,7 @@ snapshots:
 
   base64-js@1.5.1: {}
 
-  better-sqlite3@13.2.0:
+  better-sqlite3-multiple-ciphers@13.2.0:
     dependencies:
       node-addon-api: 8.9.2
 
@@ -4413,13 +4407,13 @@ snapshots:
       esbuild: 0.25.12
       tsx: 4.23.15
 
-  drizzle-orm@0.45.4(@libsql/client@0.18.0)(@opentelemetry/api@1.10.0)(@types/better-sqlite3@9.6.0)(@types/pg@8.6.1)(better-sqlite3@13.2.0)(gel@2.0.1):
+  drizzle-orm@0.45.4(@libsql/client@0.18.0)(@opentelemetry/api@1.10.0)(@types/better-sqlite3@9.6.0)(@types/pg@8.6.1)(better-sqlite3-multiple-ciphers@13.2.0)(gel@2.0.1):
     optionalDependencies:
       '@libsql/client': 0.18.0
       '@opentelemetry/api': 1.10.0
       '@types/better-sqlite3': 9.6.0
       '@types/pg': 8.6.1
-      better-sqlite3: 13.2.0
+      better-sqlite3: better-sqlite3-multiple-ciphers@13.2.0
       gel: 2.0.1
 
   dunder-proto@1.0.1:
@@ -5185,8 +5179,6 @@ snapshots:
     optional: true
 
   node-int64@0.4.0: {}
-
-  node-machine-id@1.1.12: {}
 
   nopt@10.0.1:
     dependencies:

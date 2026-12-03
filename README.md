@@ -189,6 +189,18 @@ Logs are stored in the following locations:
 -   macOS: `~/Library/Logs/tockler/main.log`
 -   Windows: `%USERPROFILE%\AppData\Roaming\tockler\logs\main.log`
 
+## Your data
+
+Everything Tockler records stays on your computer, in `tracker.db` in the app's data folder (`~/Library/Application Support/Tockler` on macOS, `%APPDATA%\Tockler` on Windows, `~/.config/Tockler` on Linux). It is a plain SQLite file, so any program running under your account can read it.
+
+**Settings > Tracking > Lock the database** encrypts that file. The key is a random 256-bit value kept by the operating system:
+
+-   **macOS**: in your login keychain. The keychain gives it to Tockler without asking and prompts you before any other program gets it.
+-   **Windows**: wrapped with DPAPI, which ties it to your Windows account. Other accounts cannot use it. A program running as you can still unwrap it, so here the lock only stops tools that open the file directly.
+-   **Linux**: in GNOME Keyring or KWallet, which other programs in your desktop session can also query. Without a keyring the lock cannot be turned on.
+
+The key does not travel with the file. A copy of a locked `tracker.db` cannot be read on another computer or account, so export what you want to keep, or unlock, before you reinstall the system or move computers. The lock does not hide your activity from software that watches the screen itself, or from an administrator who can install such software.
+
 ## Feedback
 
 Feel free to:

@@ -1,6 +1,7 @@
 import { Client } from '@libsql/client';
 import { drizzle } from 'drizzle-orm/libsql';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { pageUrl } from '../app/page-url';
 import { TrackItemRaw } from '../app/task-analyser.utils';
 import { TrackItem, trackItems } from '../drizzle/schema';
 import { State } from '../enums/state';
@@ -46,14 +47,18 @@ async function cleanupTestDb() {
 
 const NOW = getTimestamp('2023-01-10T12:00:00');
 
-async function sendStartNewLogItemEvent(testData: TrackItemRaw) {
+// The handlers only listen to the app's own page.
+const fromAppPage = { senderFrame: { url: `${pageUrl}#/app/timeline` } } as any;
+const fromElsewhere = { senderFrame: { url: 'https://example.com/' } } as any;
+
+async function sendStartNewLogItemEvent(testData: TrackItemRaw, event = fromAppPage) {
     expect(eventHandlers['start-new-log-item']).toBeDefined();
-    return eventHandlers['start-new-log-item']({} as any, testData);
+    return eventHandlers['start-new-log-item'](event, testData);
 }
 
 async function sendEndRunningLogItemEvent() {
     expect(eventHandlers['end-running-log-item']).toBeDefined();
-    return eventHandlers['end-running-log-item']({} as any);
+    return eventHandlers['end-running-log-item'](fromAppPage);
 }
 
 const emptyData: Partial<TrackItem> = {
@@ -102,6 +107,16 @@ describe('watchAndSetLogTrackItem', () => {
         const items = await selectAllAppItems(db);
 
         expect(items.length).toBe(0);
+    });
+
+    it('ignores start-new-log-item from anything but the app page', async () => {
+        const { watchAndSetLogTrackItem, getOngoingLogTrackItem } =
+            await import('../background/watchTrackItems/watchAndSetLogTrackItem');
+
+        await watchAndSetLogTrackItem();
+        await sendStartNewLogItemEvent({ app: 'TestApp', title: 'Test Title' }, fromElsewhere);
+
+        expect(await getOngoingLogTrackItem()).toBeNull();
     });
 
     it('end-running-log-item should update the log items end date', async () => {

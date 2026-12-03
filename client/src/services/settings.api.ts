@@ -108,8 +108,26 @@ export function getRunningLogItem() {
     return ElectronEventEmitter.emit('getRunningLogItemAsJson') as Promise<ITrackItem>;
 }
 
-export function getMachineId() {
-    return ElectronEventEmitter.emit('getMachineId');
+/** A random id made by the app for anonymous usage statistics. */
+export function getAnalyticsClientId() {
+    return ElectronEventEmitter.emitOrThrow<string>('getAnalyticsClientId');
+}
+
+export interface DatabaseLockStatus {
+    locked: boolean;
+    /** Set when this computer cannot keep the key safely, with the reason to show. */
+    unavailableReason: string | null;
+    /** What stands between the key and other programs on this computer. */
+    keyProtection: 'keychain' | 'user-account' | 'keyring';
+}
+
+export function getDatabaseLock() {
+    return ElectronEventEmitter.emitOrThrow<DatabaseLockStatus>('getDatabaseLock');
+}
+
+/** Encrypts or decrypts the database file. Resolves once the whole file is rewritten. */
+export function setDatabaseLock(locked: boolean) {
+    return ElectronEventEmitter.emitOrThrow<DatabaseLockStatus>('setDatabaseLock', { locked });
 }
 
 export async function fetchWorkSettings() {

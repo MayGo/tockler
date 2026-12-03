@@ -1,40 +1,32 @@
+import type { IpcMain } from 'electron';
 import { logManager } from './log-manager';
+import { isTrustedSender } from './trusted-ipc';
 
 const logger = logManager.getLogger('setupMainHandler');
 
-const isPromise = (obj: any) => {
-    return !!obj && (typeof obj === 'object' || typeof obj === 'function') && typeof obj.then === 'function';
-};
+// The payload comes from the page: each action checks what it needs before using it.
+// oxlint-disable-next-line typescript/no-explicit-any
+type Action = (payload: any) => Promise<unknown>;
 
-export const setupMainHandler = (electronModule: any, availableActions: any, enableLogs = false) => {
-    if (enableLogs) {
-        logger.info('setupMainHandler Logs enabled !');
-    }
-
-    Object.keys(availableActions).forEach((actionName) => {
-        if (enableLogs) {
-            logger.info(`Creating IPC handle for name = ${actionName}`);
-        }
-        electronModule.ipcMain.handle(actionName, async (_event: any, ...args: any[]) => {
-            if (enableLogs) {
-                logger.info(`Got new request with name = ${actionName}`, args);
+/**
+ * Registers one `ipcMain.handle` per action. A failing action resolves with `{ error }`, which the page's
+ * `emitOrThrow` turns back into a rejection.
+ * Payloads and results are never logged: they hold window titles, URLs and search terms.
+ */
+export const setupMainHandler = (ipcMain: Pick<IpcMain, 'handle'>, availableActions: Record<string, Action>) => {
+    for (const [actionName, action] of Object.entries(availableActions)) {
+        ipcMain.handle(actionName, async (event, payload: unknown) => {
+            if (!isTrustedSender(event)) {
+                logger.warn(`Refused "${actionName}" from an untrusted sender`);
+                return { error: 'Refused' };
             }
+            logger.debug(`IPC request: ${actionName}`);
             try {
-                const result = availableActions[actionName](...args);
-                if (isPromise(result)) {
-                    result.catch((e: any) => {
-                        //error in async code
-                        logger.error(e);
-                        return { error: e.toString() };
-                    });
-
-                    return await result;
-                }
-                return result;
-            } catch (e: any) {
+                return await action(payload);
+            } catch (e) {
                 logger.error(e);
-                return { error: e.toString() };
+                return { error: e instanceof Error ? e.toString() : String(e) };
             }
         });
-    });
+    }
 };

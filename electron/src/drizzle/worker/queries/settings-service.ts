@@ -46,7 +46,7 @@ async function findByName(name: string): Promise<Setting | null> {
 }
 
 async function updateByName(name: string, jsonDataStr: any) {
-    logger.debug('Updating Setting:', name, jsonDataStr);
+    logger.debug('Updating Setting:', name);
 
     try {
         const jsonData = JSON.parse(jsonDataStr);
@@ -76,7 +76,7 @@ async function updateByName(name: string, jsonDataStr: any) {
             return null;
         }
     } catch (e) {
-        logger.error('Parsing jsonData failed:', e, jsonDataStr);
+        logger.error('Parsing jsonData failed:', e);
         return null;
     }
 }
@@ -175,7 +175,7 @@ async function getRunningLogItemAsJson() {
         const newTrackItem = JSON.parse(item.jsonData);
 
         if (!newTrackItem.app) {
-            logger.debug('No app in RUNNING_LOG_ITEM.  Invalid item:', newTrackItem);
+            logger.debug('No app in RUNNING_LOG_ITEM.');
             return null;
         }
 
@@ -183,8 +183,6 @@ async function getRunningLogItemAsJson() {
         delete newTrackItem.url;
         delete newTrackItem.beginDate;
         delete newTrackItem.endDate;
-
-        logger.debug('Running log item:', newTrackItem);
 
         return newTrackItem;
     } catch (e) {
@@ -199,8 +197,6 @@ async function saveRunningLogItemReference(newTrackItem: NewTrackItem | null) {
         await updateByName(RUNNING_LOG_ITEM, '{}');
         return null;
     }
-
-    logger.debug('Creating running log item: ', newTrackItem);
 
     return updateByName(RUNNING_LOG_ITEM, JSON.stringify(newTrackItem));
 }
