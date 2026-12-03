@@ -94,4 +94,18 @@ describe('TimelinePage Component', () => {
 
         await waitFor(() => expect(findAllDayItems).toHaveBeenCalled());
     });
+
+    it('asks for nothing while the window is hidden and catches up when it is seen', async () => {
+        const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+        const bgSyncInterval = vi.spyOn(mainStore.getActions(), 'bgSyncInterval').mockResolvedValue(undefined);
+        renderTimelinePage();
+        expect(bgSyncInterval).not.toHaveBeenCalled();
+
+        hidden.mockReturnValue(false);
+        document.dispatchEvent(new Event('visibilitychange'));
+        expect(bgSyncInterval).toHaveBeenCalledTimes(1);
+
+        bgSyncInterval.mockRestore();
+        hidden.mockRestore();
+    });
 });

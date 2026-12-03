@@ -4,7 +4,7 @@ import { isAppPage } from '../app/navigation-guard';
 vi.mock('electron');
 vi.mock('../utils/log-manager');
 
-const PACKAGED_PAGE = 'file:///Applications/Tockler.app/Contents/Resources/app/dist-electron/index.html';
+const PACKAGED_PAGE = 'app://tockler/index.html';
 const DEV_PAGE = 'http://127.0.0.1:3000';
 
 describe('isAppPage', () => {
@@ -14,11 +14,10 @@ describe('isAppPage', () => {
         expect(isAppPage(`${DEV_PAGE}/#/trayApp`, DEV_PAGE)).toBe(true);
     });
 
-    it('rejects other local files', () => {
+    it('rejects other files', () => {
         expect(isAppPage('file:///etc/passwd', PACKAGED_PAGE)).toBe(false);
-        expect(isAppPage('file:///Applications/Tockler.app/Contents/Resources/app/other.html', PACKAGED_PAGE)).toBe(
-            false,
-        );
+        expect(isAppPage('app://tockler/blank.html', PACKAGED_PAGE)).toBe(false);
+        expect(isAppPage('app://other/index.html', PACKAGED_PAGE)).toBe(false);
     });
 
     it('rejects web pages and other schemes', () => {

@@ -1,5 +1,5 @@
 import { Duration } from 'luxon';
-import { sendToNotificationWindow } from '../../app/window-manager';
+import { showNotificationWindow } from '../../app/notification-window';
 import { dbClient } from '../../drizzle/dbClient';
 import { State } from '../../enums/state';
 import { appEmitter } from '../../utils/appEmitter';
@@ -59,7 +59,7 @@ async function startInterval() {
                 (timeSinceLastNotification >= reNotifyIntervalMs || lastNotificationTime === 0)
             ) {
                 logger.debug('Sending notification');
-                void sendToNotificationWindow('notifyUser', currentSession);
+                void showNotificationWindow(currentSession);
                 lastNotificationTime = now;
             }
         } catch (error) {

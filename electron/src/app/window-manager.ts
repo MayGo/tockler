@@ -1,9 +1,7 @@
 import { app, autoUpdater, BrowserWindow, dialog, Menu, nativeImage, Tray, WebPreferences } from 'electron';
-import positioner from 'electron-traywindow-positioner';
 import { throttle } from 'lodash';
 import { menubar } from 'menubar';
 import * as path from 'path';
-import { dbClient } from '../drizzle/dbClient';
 import { config, getTrayIcon } from '../utils/config';
 import { isSentryEnabled, logManager } from '../utils/log-manager';
 import { SENTRY_ENABLED_ARGUMENT } from '../utils/sentry.shared';
@@ -42,40 +40,6 @@ export const sendToTrayWindow = (key: string, message = '') => {
     }
 };
 
-export const sendToNotificationWindow = async (key: string, durationMs: number) => {
-    try {
-        if (WindowManager.notificationWindow && WindowManager.notificationWindow.webContents) {
-            // Save running log when receiving new log items (closing it)
-            if (key === 'notifyUser') {
-                if (WindowManager.tray) {
-                    positioner.position(WindowManager.notificationWindow, WindowManager.tray.getBounds());
-                } else {
-                    logger.error('Tray not defined yet, not sending notifyUser');
-                }
-            }
-
-            WindowManager.notificationWindow.showInactive();
-            const workSettings = await dbClient.fetchWorkSettings();
-            const { notificationDuration } = workSettings;
-
-            setTimeout(() => {
-                if (WindowManager.notificationWindow) {
-                    WindowManager.notificationWindow.hide();
-                } else {
-                    logger.error('NotificationWindow not created');
-                }
-            }, notificationDuration * 1000);
-
-            logger.debug('Send to notification window:', key, durationMs);
-            WindowManager.notificationWindow.webContents.send(key, { durationMs });
-        } else {
-            logger.error('No notification window or no webcontents.');
-        }
-    } catch (error) {
-        logger.error('Error sending notification:', error);
-    }
-};
-
 export const sendToMainWindow = (key: string, message = '') => {
     if (WindowManager.mainWindow && WindowManager.mainWindow.webContents) {
         WindowManager.mainWindow.webContents.send(key, message);
@@ -84,14 +48,13 @@ export const sendToMainWindow = (key: string, message = '') => {
     }
 };
 
-const commonWebPreferences: WebPreferences = {
+export const commonWebPreferences: WebPreferences = {
     zoomFactor: 1.0,
     contextIsolation: true,
     preload: preloadScript,
     // The page and its preload script run without Node. Everything they need comes over IPC.
     sandbox: true,
     webSecurity: true,
-    backgroundThrottling: false,
     nodeIntegration: false,
     v8CacheOptions: 'code',
     additionalArguments: isSentryEnabled ? [SENTRY_ENABLED_ARGUMENT] : [],
@@ -100,7 +63,6 @@ const commonWebPreferences: WebPreferences = {
 export default class WindowManager {
     static mainWindow: BrowserWindow | null = null;
     static menubar: any;
-    static notificationWindow: BrowserWindow | null = null;
     static tray: Tray | null = null;
 
     static initMenus() {
@@ -174,10 +136,8 @@ export default class WindowManager {
 
         reloadWhenRendererDies({ windowName: 'Main window', webContents: this.mainWindow.webContents });
 
-        // Updated console-message handler for Electron 35
-        // Using any type to avoid TypeScript errors with the event object
-        this.mainWindow.webContents.on('console-message' as any, (event: any) => {
-            logger.debug(`Console: ${event.message} (${event.sourceId}:${event.lineNumber})`);
+        this.mainWindow.webContents.on('console-message', ({ message, sourceId, lineNumber }) => {
+            logger.debug(`Console: ${message} (${sourceId}:${lineNumber})`);
         });
 
         this.mainWindow.loadURL(pageUrl).catch((err) => {
@@ -191,9 +151,6 @@ export default class WindowManager {
         this.mainWindow.on('restore', () => {
             logger.debug('MainWindow restore');
         });
-
-        // Clear history using the new API
-        this.mainWindow.webContents.clearHistory();
 
         // Return information about window state for setMainWindow to use
         return { hasWindowSize, wasMaximizedOrFullScreen };
@@ -444,7 +401,7 @@ export default class WindowManager {
             }, 150);
 
             // Clear interval when window is hidden
-            this.menubar.on('after-hide', () => {
+            this.menubar.once('after-hide', () => {
                 clearInterval(positionIntervalId);
             });
         }
@@ -510,45 +467,6 @@ export default class WindowManager {
                 this.tray.setToolTip('Tockler');
                 this.tray.setImage(trayIconWithColor);
             }
-        });
-    }
-
-    static setNotificationWindow() {
-        logger.debug('Creating notification window.');
-
-        this.notificationWindow = new BrowserWindow({
-            focusable: false,
-            alwaysOnTop: true,
-            hasShadow: false,
-
-            //transparent: true,
-            frame: false,
-            show: false,
-            //backgroundColor: '#00000000',
-
-            opacity: 0.7,
-            webPreferences: commonWebPreferences,
-            width: 80,
-            height: 30,
-        });
-        this.notificationWindow.loadURL(pageUrl + '#/notificationApp').catch((err) => {
-            logger.error('Could not load url in notification window:', err);
-        });
-
-        reloadWhenRendererDies({
-            windowName: 'Notification window',
-            webContents: this.notificationWindow.webContents,
-        });
-
-        // Updated console-message handler for Electron 35
-        // Using any type to avoid TypeScript errors with the event object
-        this.notificationWindow.webContents.on('console-message' as any, (event: any) => {
-            logger.debug(`Notification console: ${event.message} (${event.sourceId}:${event.lineNumber})`);
-        });
-
-        this.notificationWindow.setResizable(false);
-        this.notificationWindow.on('closed', () => {
-            this.notificationWindow = null;
         });
     }
 

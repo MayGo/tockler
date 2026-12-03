@@ -22,9 +22,11 @@ export const ShortTimeInterval = ({ totalMs, ticking = true }: Props) => {
         if (!ticking) {
             return undefined;
         }
-        const interval = setInterval(() => setTime((oldTime) => oldTime + 1000), 1000);
+        // Measured, not counted: Chromium slows the timers of a hidden window down to one a minute.
+        const startedAt = Date.now();
+        const interval = setInterval(() => setTime(totalMs + Date.now() - startedAt), 1000);
         return () => clearInterval(interval);
-    }, [ticking]);
+    }, [ticking, totalMs]);
 
     // Whole units only, never rounded up: the same total reads the same here as in the main window.
     const unit = time >= HOUR_MS ? MINUTE_MS : 1000;

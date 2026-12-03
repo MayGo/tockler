@@ -5,8 +5,9 @@ import { getAppIcons, watchAppIcons } from './app/app-icons';
 import AppManager from './app/app-manager';
 import { getDatabaseLock, setDatabaseLock } from './app/database-lock';
 import { exportFile } from './app/exportFile';
+import { showNotificationWindow } from './app/notification-window';
 import { taskAnalyser } from './app/task-analyser';
-import WindowManager, { sendToMainWindow, sendToNotificationWindow, sendToTrayWindow } from './app/window-manager';
+import WindowManager, { sendToMainWindow, sendToTrayWindow } from './app/window-manager';
 import { getLastItemsAll, getOngoingItemWithDuration } from './background/background.utils';
 import { restartBackgroundJob } from './background/initBackgroundJob';
 import { dbClient } from './drizzle/dbClient';
@@ -83,7 +84,7 @@ const settingsActions = {
         AppManager.saveThemeAndNotify(payload.theme);
     },
     notifyUser: async (payload: { durationMs: number }) => {
-        void sendToNotificationWindow('notifyUser', payload.durationMs);
+        void showNotificationWindow(payload.durationMs);
     },
     getAnalyticsClientId: async () => {
         return getAnalyticsClientId();

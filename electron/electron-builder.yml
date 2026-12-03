@@ -23,6 +23,8 @@ electronFuses:
     enableEmbeddedAsarIntegrityValidation: true
     # Never load the app from an "app" folder placed beside app.asar.
     onlyLoadAppFromAsar: true
+    # The page is served under app:// (see src/app/page-protocol.ts), so file:// needs no special rights.
+    grantFileProtocolExtraPrivileges: false
     # Flipping fuses breaks the ad-hoc signature of unsigned arm64 builds. Signed builds are signed afterwards.
     resetAdHocDarwinSignature: true
 
@@ -32,6 +34,15 @@ files:
     - 'dist-electron/**/*'
     - 'package.json'
     - 'shared/**/*'
+    # Only better-sqlite3 and get-windows are needed as packages: Vite bundles everything else, which is why the
+    # rest sits in devDependencies. Of these two, leave out what is only needed to compile them.
+    - '!node_modules/better-sqlite3/{deps,src}/**'
+    - '!node_modules/get-windows/Sources/**'
+    - '!node_modules/*/build/Release/obj.target/**'
+    # better-sqlite3 brings a binary per platform and processor. Keep this list here: a `files` list under `mac`,
+    # `win` or `linux` replaces the three folders above, and the whole project ends up in the app.
+    - '!node_modules/better-sqlite3/prebuilds/!(*-${arch}).node'
+    - '!node_modules/better-sqlite3/prebuilds/linuxmusl-*.node'
 
 publish:
     - github

@@ -58,6 +58,8 @@ interface StoreType {
     wasMaximizedOrFullScreen: boolean;
     selectedTheme: string;
     isNativeThemeEnabled: boolean;
+    /** Set once local storage was copied from the file:// page. See app/move-page-storage.ts. */
+    pageStorageMoved: boolean;
     /** A random id for anonymous usage statistics. Not derived from the machine or the account. */
     analyticsClientId: string;
     /** Set while the database is locked or being locked. See app/database-lock.ts. */
