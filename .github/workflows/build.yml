@@ -207,6 +207,72 @@ jobs:
                   fi
                   cd ..
 
+            # The installers people download, installed and started on this runner
+            - name: Smoke Test (macOS)
+              if: runner.os == 'macOS'
+              timeout-minutes: 10
+              run: |
+                  hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" electron/packaged/*.dmg
+                  ditto "$RUNNER_TEMP/dmg/Tockler.app" "$RUNNER_TEMP/installed/Tockler.app"
+                  hdiutil detach "$RUNNER_TEMP/dmg"
+                  cd electron
+                  node ../.github/scripts/smoke-test-package.mjs "$RUNNER_TEMP/installed/Tockler.app/Contents/MacOS/Tockler"
+
+            - name: Smoke Test (Linux)
+              if: runner.os == 'Linux'
+              timeout-minutes: 10
+              run: |
+                  sudo apt-get install -y xvfb dbus-x11 gnome-keyring libsecret-1-0
+                  # Ubuntu 24.04 keeps Chromium's sandbox from starting for an app without an AppArmor profile
+                  sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+                  cd electron
+                  chmod +x packaged/*.AppImage
+                  appimage=$(realpath packaged/*.AppImage)
+                  (cd "$RUNNER_TEMP" && "$appimage" --appimage-extract > /dev/null)
+                  xvfb-run -a node ../.github/scripts/smoke-test-package.mjs "$RUNNER_TEMP/squashfs-root/tockler"
+                  APPIMAGE_EXTRACT_AND_RUN=1 xvfb-run -a node ../.github/scripts/smoke-test-package.mjs "$appimage" --start-only
+
+            - name: Smoke Test (Windows)
+              if: runner.os == 'Windows'
+              timeout-minutes: 15
+              shell: pwsh
+              run: |
+                  $version = $env:PACKAGE_VERSION
+                  function Install($file, $arguments) {
+                      $process = Start-Process $file -ArgumentList $arguments -Wait -PassThru
+                      if ($process.ExitCode -ne 0) { throw "$file exited with $($process.ExitCode)" }
+                  }
+                  cd electron
+                  # /D has to come last and takes no quotes
+                  Install "packaged\tockler-$version-setup-win-x64.exe" "/S /D=$env:RUNNER_TEMP\nsis"
+                  node ../.github/scripts/smoke-test-package.mjs "$env:RUNNER_TEMP\nsis\Tockler.exe"
+                  if ($LASTEXITCODE -ne 0) { exit 1 }
+                  Install "msiexec.exe" "/i `"$PWD\packaged\tockler-$version-win-x64.msi`" /qn /norestart"
+                  node ../.github/scripts/smoke-test-package.mjs "$env:ProgramFiles\Tockler\Tockler.exe" --start-only
+                  if ($LASTEXITCODE -ne 0) { exit 1 }
+
+            # Packaged builds cannot be driven from outside, so this runs the same code unpackaged
+            - name: Database Lock Test
+              timeout-minutes: 10
+              shell: bash
+              run: |
+                  cd electron
+                  if [[ "${{ runner.os }}" == "Linux" ]]; then
+                    xvfb-run -a dbus-run-session -- bash -c 'printf test | gnome-keyring-daemon --unlock --components=secrets > /dev/null && node ../.github/scripts/lock-test.mjs'
+                    xvfb-run -a node ../.github/scripts/lock-test.mjs --expect-unavailable
+                  else
+                    node ../.github/scripts/lock-test.mjs
+                  fi
+
+            # electron-builder only logs a line when the certificate is expired, and carries on without signing
+            - name: Check macOS Signature
+              if: runner.os == 'macOS' && github.event_name == 'push'
+              run: |
+                  app="$RUNNER_TEMP/installed/Tockler.app"
+                  codesign --verify --deep --strict --verbose=1 "$app"
+                  spctl -a -vv "$app"
+                  xcrun stapler validate "$app"
+
             - name: Upload Sentry Sourcemaps
               if: runner.os == 'Linux' && github.event_name == 'push'
               env:
