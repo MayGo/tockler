@@ -9,6 +9,7 @@ import { readInitialColorMode } from './components/ui/color-mode';
 import { Provider } from './components/ui/provider';
 import { Toaster } from './components/ui/toaster';
 import { MainRouter } from './MainRouter';
+import { preloadWindowPage } from './routes/windowPages';
 import { initSentry } from './sentry';
 import { getThemeFromStorage } from './services/settings.api';
 import { setAppParams } from './useGoogleAnalytics.utils';
@@ -18,13 +19,18 @@ setAppParams();
 
 const root = createRoot(document.getElementById('root') as HTMLElement);
 
-root.render(
-    <Provider initialColorMode={readInitialColorMode(getThemeFromStorage())}>
-        <ErrorBoundary>
-            <Router>
-                <MainRouter />
-            </Router>
-        </ErrorBoundary>
-        <Toaster />
-    </Provider>,
-);
+// A failed load is not handled here: rendering then tries again and shows the error boundary's message.
+void preloadWindowPage(window.location.hash)
+    .catch(() => undefined)
+    .then(() => {
+        root.render(
+            <Provider initialColorMode={readInitialColorMode(getThemeFromStorage())}>
+                <ErrorBoundary>
+                    <Router>
+                        <MainRouter />
+                    </Router>
+                </ErrorBoundary>
+                <Toaster />
+            </Provider>,
+        );
+    });

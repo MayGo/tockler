@@ -2,7 +2,7 @@ import { Box, Button, Flex, Grid, Text, VStack } from '@chakra-ui/react';
 import { useMediaQuery } from '@uidotdev/usehooks';
 import { LuArrowLeft } from 'react-icons/lu';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { CardBox } from '../components/CardBox';
 import { DaySummary } from '../components/DaySummary';
 import { MetricTiles } from '../components/PieCharts/MetricTiles';
@@ -40,13 +40,19 @@ export function TimelinePage() {
     const fetchTimerange = useStoreActions((actions) => actions.fetchTimerange);
     const bgSyncInterval = useStoreActions((actions) => actions.bgSyncInterval);
 
-    useInterval(
-        () => {
+    // Nothing is fetched or drawn for a window that is covered, minimized or hidden. It catches up once it is seen.
+    const syncIfSeen = useCallback(() => {
+        if (!document.hidden) {
             bgSyncInterval();
-        },
-        BG_SYNC_DELAY_MS,
-        true,
-    );
+        }
+    }, [bgSyncInterval]);
+
+    useInterval(syncIfSeen, BG_SYNC_DELAY_MS, true);
+
+    useEffect(() => {
+        document.addEventListener('visibilitychange', syncIfSeen);
+        return () => document.removeEventListener('visibilitychange', syncIfSeen);
+    }, [syncIfSeen]);
 
     useEffect(() => {
         fetchTimerange();

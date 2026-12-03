@@ -32,7 +32,7 @@ describe('restartBackgroundJob', () => {
             },
             powerMonitor: { on: vi.fn(), removeAllListeners: vi.fn(), getSystemIdleTime: () => 0 },
         }));
-        vi.doMock('../app/window-manager', () => ({ sendToNotificationWindow: vi.fn() }));
+        vi.doMock('../app/notification-window', () => ({ showNotificationWindow: vi.fn() }));
         vi.doMock('../background/watchTrackItems/watchForActiveWindow', () => ({ startActiveWindowWatcher }));
         vi.doMock('../drizzle/dbClient', () => ({
             dbClient: {

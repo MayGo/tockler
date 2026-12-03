@@ -1,29 +1,12 @@
 import { Box, Text } from '@chakra-ui/react';
-import { memo, useEffect, useState } from 'react';
+import { memo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { ShortTimeInterval } from '../components/TrayList/ShortTimeInterval';
-import { Logger } from '../logger';
-import { ElectronEventEmitter } from '../services/ElectronEventEmitter';
-
-interface NotifyUserPayload {
-    durationMs: number;
-}
 
 const NotificationAppPageTemp = () => {
-    const [currentSession, setCurrentSession] = useState(0);
-
-    useEffect(() => {
-        const notifyUserReceiver = (payload) => {
-            const data = payload as NotifyUserPayload;
-            Logger.info('Notification received in client:', payload, data.durationMs);
-            setCurrentSession(data.durationMs || 0);
-        };
-
-        ElectronEventEmitter.on('notifyUser', notifyUserReceiver);
-
-        return () => {
-            ElectronEventEmitter.off('notifyUser', notifyUserReceiver);
-        };
-    }, []);
+    // The main process opens this page with the session's length in the address.
+    const [searchParams] = useSearchParams();
+    const currentSession = Number(searchParams.get('durationMs')) || 0;
 
     return (
         <Box
@@ -37,7 +20,7 @@ const NotificationAppPageTemp = () => {
             alignItems="center"
         >
             <Text fontSize="sm" color="white" textAlign="center">
-                {currentSession && <ShortTimeInterval totalMs={currentSession} />}
+                {currentSession > 0 && <ShortTimeInterval totalMs={currentSession} />}
             </Text>
         </Box>
     );

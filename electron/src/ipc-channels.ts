@@ -66,7 +66,6 @@ export const RECEIVE_CHANNELS = [
     'WORK_SETTINGS_UPDATED',
     'side:preferences',
     'log-items-changed',
-    'notifyUser',
     'main-window-focus',
     'main-window-focus-maximized',
 ] as const;

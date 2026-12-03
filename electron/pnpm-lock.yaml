@@ -31,48 +31,9 @@ importers:
       better-sqlite3:
         specifier: npm:better-sqlite3-multiple-ciphers@^13.2.0
         version: better-sqlite3-multiple-ciphers@13.2.0
-      csv-stringify:
-        specifier: ^6.9.0
-        version: 6.9.0
-      electron-context-menu:
-        specifier: 5.1.0
-        version: 5.1.0
-      electron-is-dev:
-        specifier: ^3.0.1
-        version: 3.0.1
-      electron-log:
-        specifier: ^5.4.4
-        version: 5.4.4
-      electron-store:
-        specifier: 12.0.0
-        version: 12.0.0
-      electron-traywindow-positioner:
-        specifier: ^1.2.1
-        version: 1.2.1
-      electron-updater:
-        specifier: 6.8.11
-        version: 6.8.11
-      eventemitter3:
-        specifier: ^5.0.4
-        version: 5.0.4
       get-windows:
         specifier: 10.0.0
         version: 10.0.0(encoding@0.1.14)
-      lodash:
-        specifier: ^4.18.1
-        version: 4.18.1
-      luxon:
-        specifier: ^3.7.2
-        version: 3.7.2
-      menubar:
-        specifier: 9.5.3
-        version: 9.5.3(electron@45.5.0)
-      moment:
-        specifier: 2.31.0
-        version: 2.31.0
-      randomcolor:
-        specifier: 0.6.2
-        version: 0.6.2
     devDependencies:
       '@libsql/client':
         specifier: ^0.18.0
@@ -101,6 +62,9 @@ importers:
       '@vitest/coverage-v8':
         specifier: ^5.1.2
         version: 5.1.2(vitest@5.1.2)
+      csv-stringify:
+        specifier: ^6.9.0
+        version: 6.9.0
       drizzle-kit:
         specifier: ^0.31.11
         version: 0.31.11
@@ -108,23 +72,59 @@ importers:
         specifier: ^0.45.4
         version: 0.45.4(@libsql/client@0.18.0)(@opentelemetry/api@1.10.0)(@types/better-sqlite3@9.6.0)(@types/pg@8.6.1)(better-sqlite3-multiple-ciphers@13.2.0)(gel@2.0.1)
       electron:
-        specifier: 45.5.0
-        version: 45.5.0
+        specifier: 45.6.0
+        version: 45.6.0
       electron-builder:
         specifier: 26.18.0
         version: 26.18.0(electron-builder-squirrel-windows@26.18.0)
       electron-builder-squirrel-windows:
         specifier: 26.18.0
         version: 26.18.0(dmg-builder@26.18.0)
+      electron-context-menu:
+        specifier: 5.1.0
+        version: 5.1.0
+      electron-is-dev:
+        specifier: ^3.0.1
+        version: 3.0.1
+      electron-log:
+        specifier: ^5.4.4
+        version: 5.4.4
+      electron-store:
+        specifier: 12.0.0
+        version: 12.0.0
+      electron-traywindow-positioner:
+        specifier: ^1.2.1
+        version: 1.2.1
+      electron-updater:
+        specifier: 6.8.11
+        version: 6.8.11
+      eventemitter3:
+        specifier: ^5.0.4
+        version: 5.0.4
       fs-extra:
         specifier: ^11.4.1
         version: 11.4.1
+      lodash:
+        specifier: ^4.18.1
+        version: 4.18.1
+      luxon:
+        specifier: ^3.7.2
+        version: 3.7.2
+      menubar:
+        specifier: 9.5.3
+        version: 9.5.3(electron@45.6.0)
+      moment:
+        specifier: 2.31.0
+        version: 2.31.0
       oxlint:
         specifier: ^1.96.0
         version: 1.96.0(oxlint-tsgolint@7.0.2009)
       oxlint-tsgolint:
         specifier: ^7.0.2009
         version: 7.0.2009
+      randomcolor:
+        specifier: 0.6.2
+        version: 0.6.2
       typescript:
         specifier: ~7.0.2
         version: 7.0.2
@@ -1739,8 +1739,8 @@ packages:
     resolution: {integrity: sha512-bO3y10YikuUwUuDUQRM4KfwNkKhnpVO7IPdbsrejwN9/AABJzzTQ4GeHwyzNSrVO+tEH3/Np255a3sVZpZDjvg==}
     engines: {node: '>=8.0.0'}
 
-  electron@45.5.0:
-    resolution: {integrity: sha512-rBQ0Czu1Qrtrs6Fygq7Qtfcgkhpt79SylMkaFb1AhtXItdxh0Wq3ERQoPfBYECYf+FxptAiXKCZ7p+H/39CWIA==}
+  electron@45.6.0:
+    resolution: {integrity: sha512-VdYIieKa8Ym/xH5PSaxguULWw1UA8MI9/EJO3h7H/JkUMNKAPhHoeEj4E/qEleexDBADoyhLcvpJ/KKdZ0LBBg==}
     engines: {node: '>= 22.12.0'}
     hasBin: true
 
@@ -4279,7 +4279,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  electron@45.5.0:
+  electron@45.6.0:
     dependencies:
       '@electron-internal/extract-zip': 1.0.10
       '@electron/get': 5.1.0
@@ -4798,9 +4798,9 @@ snapshots:
 
   math-intrinsics@1.1.0: {}
 
-  menubar@9.5.3(electron@45.5.0):
+  menubar@9.5.3(electron@45.6.0):
     dependencies:
-      electron: 45.5.0
+      electron: 45.6.0
       electron-positioner: 4.1.0
 
   mime-db@1.52.0: {}
