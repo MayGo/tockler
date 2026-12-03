@@ -86,12 +86,20 @@ win:
           arch:
               - x64
               - arm64
+        # For Intune, Configuration Manager and group policy. It does not update itself (see app-updater.ts).
+        - target: msi
+          arch:
+              - x64
 
 nsis:
     artifactName: ${name}-${version}-setup-${os}-${arch}.${ext}
     oneClick: false
     allowToChangeInstallationDirectory: true
     differentialPackage: false
+msi:
+    artifactName: ${name}-${version}-${os}-${arch}.${ext}
+    oneClick: false
+    perMachine: true
 linux:
     category: Utility
     electronUpdaterCompatibility: '>=2.16.0'

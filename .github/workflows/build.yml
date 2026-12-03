@@ -11,20 +11,26 @@ concurrency:
     group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
     cancel-in-progress: true
 
+# Read only, unless a job asks for more
+permissions:
+    contents: read
+
 jobs:
     test:
         name: Test
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+              with:
+                  persist-credentials: false
 
             - name: Setup Node.js
-              uses: actions/setup-node@v4
+              uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
               with:
                   node-version: 24.x
 
             - name: Install pnpm
-              uses: pnpm/action-setup@v2
+              uses: pnpm/action-setup@eae0cfeb286e66ffb5155f1a79b90583a127a68b # v2
               with:
                   version: 9
                   run_install: false
@@ -72,6 +78,10 @@ jobs:
         needs: [test]
         runs-on: ${{ matrix.os }}
         timeout-minutes: 60 # Set maximum job runtime
+        permissions:
+            contents: write # electron-builder uploads to the release
+            id-token: write # the two below sign the build provenance
+            attestations: write
         strategy:
             fail-fast: false
             matrix:
@@ -91,15 +101,17 @@ jobs:
                       arch: arm64
 
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+              with:
+                  persist-credentials: false
 
             - name: Setup Node.js
-              uses: actions/setup-node@v4
+              uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
               with:
                   node-version: ${{ matrix.node-version }}
 
             - name: Install pnpm
-              uses: pnpm/action-setup@v2
+              uses: pnpm/action-setup@eae0cfeb286e66ffb5155f1a79b90583a127a68b # v2
               with:
                   version: 9
                   run_install: false
@@ -109,8 +121,9 @@ jobs:
               shell: bash
               run: echo "PACKAGE_VERSION=$(node -p -e "require('./electron/package.json').version")" >> $GITHUB_ENV
 
+            # Pull requests build without any secret: their code, and that of every new dependency, runs in this job
             - name: Setup Sentry Release
-              if: runner.os == 'Linux'
+              if: runner.os == 'Linux' && github.event_name == 'push'
               env:
                   SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
                   SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
@@ -150,9 +163,9 @@ jobs:
 
             - name: Build Client
               env:
-                  VITE_TEMPLATE_ID: ${{ secrets.VITE_TEMPLATE_ID }}
-                  VITE_SERVICE_ID: ${{ secrets.VITE_SERVICE_ID }}
-                  VITE_USER_ID: ${{ secrets.VITE_USER_ID }}
+                  VITE_TEMPLATE_ID: ${{ github.event_name == 'push' && secrets.VITE_TEMPLATE_ID || '' }}
+                  VITE_SERVICE_ID: ${{ github.event_name == 'push' && secrets.VITE_SERVICE_ID || '' }}
+                  VITE_USER_ID: ${{ github.event_name == 'push' && secrets.VITE_USER_ID || '' }}
               run: |
                   cd client
                   pnpm build
@@ -160,21 +173,23 @@ jobs:
 
             - name: Create .env file
               shell: bash
-              run: |
-                  cd electron
-                  echo "SENTRY_DSN=${{ secrets.SENTRY_DSN }}" >> .env
-                  cd ..
+              env:
+                  SENTRY_DSN: ${{ github.event_name == 'push' && secrets.SENTRY_DSN || '' }}
+              run: echo "SENTRY_DSN=$SENTRY_DSN" >> electron/.env
 
             - name: Build and Release Electron App
               shell: bash
               env:
-                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-                  # The only certificate is Apple's, so Windows builds stay unsigned
-                  CSC_LINK: ${{ runner.os != 'Windows' && secrets.CSC_LINK || '' }}
-                  CSC_KEY_PASSWORD: ${{ runner.os != 'Windows' && secrets.CSC_KEY_PASSWORD || '' }}
-                  APPLE_ID: ${{ secrets.APPLE_ID }}
-                  APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
-                  APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+                  GH_TOKEN: ${{ github.event_name == 'push' && secrets.GITHUB_TOKEN || '' }}
+                  # CSC_LINK is Apple's certificate and is of no use on Windows
+                  CSC_LINK: ${{ github.event_name == 'push' && runner.os != 'Windows' && secrets.CSC_LINK || '' }}
+                  CSC_KEY_PASSWORD: ${{ github.event_name == 'push' && runner.os != 'Windows' && secrets.CSC_KEY_PASSWORD || '' }}
+                  # Windows builds stay unsigned until these two secrets exist
+                  WIN_CSC_LINK: ${{ github.event_name == 'push' && secrets.WIN_CSC_LINK || '' }}
+                  WIN_CSC_KEY_PASSWORD: ${{ github.event_name == 'push' && secrets.WIN_CSC_KEY_PASSWORD || '' }}
+                  APPLE_ID: ${{ github.event_name == 'push' && secrets.APPLE_ID || '' }}
+                  APPLE_APP_SPECIFIC_PASSWORD: ${{ github.event_name == 'push' && secrets.APPLE_APP_SPECIFIC_PASSWORD || '' }}
+                  APPLE_TEAM_ID: ${{ github.event_name == 'push' && secrets.APPLE_TEAM_ID || '' }}
                   CSC_IDENTITY_AUTO_DISCOVERY: ${{ runner.os != 'Windows' }}
 
               run: |
@@ -193,7 +208,7 @@ jobs:
                   cd ..
 
             - name: Upload Sentry Sourcemaps
-              if: runner.os == 'Linux'
+              if: runner.os == 'Linux' && github.event_name == 'push'
               env:
                   SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
                   SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
@@ -201,8 +216,19 @@ jobs:
                   pnpm dlx @sentry/cli@3.8.2 sourcemaps upload --release "${{ env.PACKAGE_VERSION }}" --url-prefix "~/dist/assets" ./client/dist/assets/
                   pnpm dlx @sentry/cli@3.8.2 releases finalize "${{ env.PACKAGE_VERSION }}"
 
+            - name: Attest Build Provenance
+              if: github.event_name == 'push'
+              uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
+              with:
+                  subject-path: |
+                      electron/packaged/*.dmg
+                      electron/packaged/*.zip
+                      electron/packaged/*.AppImage
+                      electron/packaged/*.exe
+                      electron/packaged/*.msi
+
             - name: Upload Artifacts
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
               with:
                   name: ${{ matrix.os }}-build
                   path: |
@@ -215,7 +241,7 @@ jobs:
 
             - name: Upload macOS Update Manifest
               if: runner.os == 'macOS'
-              uses: actions/upload-artifact@v4
+              uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
               with:
                   name: mac-manifest-${{ matrix.arch }}
                   path: electron/packaged/latest-mac.yml
@@ -231,10 +257,12 @@ jobs:
         permissions:
             contents: write
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+              with:
+                  persist-credentials: false
 
             - name: Download Manifests
-              uses: actions/download-artifact@v4
+              uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
               with:
                   pattern: mac-manifest-*
                   path: manifests
