@@ -75,7 +75,7 @@ mas:
     provisioningProfile: embedded.provisionprofile
 
 win:
-    artifactName: ${name}-${version}-portable-${os}-${arch}.${ext}
+    # No artifactName here: the MSI target writes its own over it, for every target that has none.
     electronUpdaterCompatibility: '>=2.16.0'
     target:
         - target: nsis
@@ -96,6 +96,8 @@ nsis:
     oneClick: false
     allowToChangeInstallationDirectory: true
     differentialPackage: false
+portable:
+    artifactName: ${name}-${version}-portable-${os}-${arch}.${ext}
 msi:
     artifactName: ${name}-${version}-${os}-${arch}.${ext}
     oneClick: false
