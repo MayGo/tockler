@@ -8,10 +8,21 @@ const HOUR_MS = 60 * 60 * 1000;
 
 /**
  * Midnight of the day an instant counts towards. A day starts at `dayStartHour`: with 4, 02:30 on the 11th counts
- * towards the 10th. With 0 every day is a calendar day.
+ * towards the 10th. With 0 every day is a calendar day. Read off the clock, not counted back in hours: on the night
+ * the clocks go forward, four hours before 04:30 is still the day before.
  */
-export const dayOf = (ms: number, dayStartHour = DAY_START_HOUR) =>
-    DateTime.fromMillis(ms).minus({ hours: dayStartHour }).startOf('day');
+export const dayOf = (ms: number, dayStartHour = DAY_START_HOUR) => {
+    const time = DateTime.fromMillis(ms);
+    const midnight = time.startOf('day');
+    return time.hour < dayStartHour ? midnight.minus({ days: 1 }) : midnight;
+};
+
+/** A time as hours on the clock from a day's midnight: 08:30 is 8.5, and 01:00 the next night is 25. */
+const clockHoursFrom = (day: DateTime, ms: number) => {
+    const time = DateTime.fromMillis(ms);
+    const days = Math.round(time.startOf('day').diff(day, 'days').days);
+    return days * 24 + time.hour + time.minute / 60 + time.second / 3600 + time.millisecond / HOUR_MS;
+};
 
 /** The days a summary covers, first and last included. */
 export interface SummaryPeriod {
@@ -93,6 +104,8 @@ export const summariseOnline = (items: TimedItem[], scope: SummaryScope): ISumma
     );
 
 export interface IOnlineTime {
+    /** Midnight of the day: a night past midnight counts towards it, so the times may fall on the next date. */
+    day: number;
     beginDate: number;
     endDate: number;
     online: number;
@@ -114,16 +127,16 @@ export const summariseTimeOnline = (items: TimedItem[], scope: SummaryScope): IS
     const online = items.filter((item) => item.app === 'ONLINE');
     for (const piece of piecesIn(online, scope)) {
         const key = keyOf(piece.day, scope.mode);
-        const midnight = piece.day.toMillis();
         const day = data[key];
         const beginDate = Math.min(day?.beginDate ?? piece.beginDate, piece.beginDate);
         const endDate = Math.max(day?.endDate ?? piece.endDate, piece.endDate);
         data[key] = {
+            day: piece.day.toMillis(),
             beginDate,
             endDate,
             online: (day?.online ?? 0) + piece.endDate - piece.beginDate,
-            firstHour: (beginDate - midnight) / HOUR_MS,
-            lastHour: (endDate - midnight) / HOUR_MS,
+            firstHour: clockHoursFrom(piece.day, beginDate),
+            lastHour: clockHoursFrom(piece.day, endDate),
         };
     }
     return data;

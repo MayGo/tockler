@@ -19,6 +19,7 @@ import { useChartThemeState } from '../../routes/ChartThemeProvider';
 import { CALENDAR_MODE, DAY_MONTH_FORMAT } from '../../SummaryContext.util';
 import { RootContext } from '../../RootContext';
 import { SummaryContext } from '../../SummaryContext';
+import { IOnlineTime } from '../SummaryCalendar/SummaryCalendar.util';
 import { formatDurationCompact } from '../../utils';
 import { BarTooltipContent, BarWithTooltip, HOVERABLE_BAR_CLASS, useHoveredBar } from '../Timeline/BarWithTooltip';
 import {
@@ -39,7 +40,9 @@ const LONG_DAY_LABEL_WIDTH = 58;
 
 const formatTime = (d: number) => convertDate(d).toFormat(TIME_FORMAT_SHORT);
 
-const getXAxisDay = (d) => convertDate(d.beginDate).startOf('day').valueOf();
+// A bar stands at its day, which a night past midnight can outlast.
+const getXAxisDay = (d: IOnlineTime) => d.day;
+const dayTitle = (d: IOnlineTime) => convertDate(d.day).toFormat('cccc, d MMMM');
 
 // Flat fills, like every other bar in the app.
 const onlineStyle = { data: { fill: COLORS.green, strokeWidth: 0 } };
@@ -404,7 +407,7 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
     }
 
     const onlineTimesValues = values(onlineTimesSummary).filter((d) =>
-        convertDate(d.beginDate).hasSame(selectedDate, 'month'),
+        convertDate(d.day).hasSame(selectedDate, 'month'),
     );
 
     if (onlineTimesValues.length === 0) {
@@ -423,25 +426,25 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
     const plotWidth = Math.max(chartWidth - padding.left - padding.right, 0);
     const barWidth = Math.min(Math.max((plotWidth / daysInMonth) * 0.6, 3), 22);
     const hasTasks = hasAnyTime(logSummary);
-    const tooltipFor = (d): BarTooltipContent => ({
+    const tooltipFor = (d: IOnlineTime): BarTooltipContent => ({
         at: getXAxisDay(d),
-        title: convertDate(d.beginDate).toFormat('cccc, d MMMM'),
+        title: dayTitle(d),
         lines: [
             { text: `Online ${formatDurationCompact(d.online)}`, color: COLORS.green },
             ...(hasTasks ? [{ text: `Tasks ${formatDurationCompact(tasksFor(d))}`, color: COLORS.tasks }] : []),
             `${formatTime(d.beginDate)}–${formatTime(d.endDate)}`,
         ],
     });
-    const spanReadoutFor = (d): BarTooltipContent => ({
+    const spanReadoutFor = (d: IOnlineTime): BarTooltipContent => ({
         at: getXAxisDay(d),
-        title: convertDate(d.beginDate).toFormat('cccc, d MMMM'),
+        title: dayTitle(d),
         lines: [`${formatTime(d.beginDate)}–${formatTime(d.endDate)}`],
     });
     // Without tasks the online bar takes the pair's place.
     const groupBarWidth = hasTasks ? Math.max(barWidth / 2, 2) : Math.max(barWidth * 0.75, 3);
     const pointedAt = hoveredDay?.at ?? hoveredSpan?.at;
     const bandWidth = Math.max((plotWidth / daysInMonth) * 0.92, barWidth + 6);
-    const tasksFor = (d) => logSummary[convertDate(d.beginDate).toFormat(DAY_MONTH_FORMAT)] ?? 0;
+    const tasksFor = (d: IOnlineTime) => logSummary[convertDate(d.day).toFormat(DAY_MONTH_FORMAT)] ?? 0;
     const domainPadding: DomainPaddingPropType = { y: 0, x: [barWidth, barWidth] };
     const xDomain: DomainTuple = [selectedDate.startOf('month').toJSDate(), selectedDate.endOf('month').toJSDate()];
     const weekends = weekendsOf(selectedDate);

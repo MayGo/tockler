@@ -1,5 +1,5 @@
 import { DateTime } from 'luxon';
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { getComparisonRange } from './components/SummaryCalendar/PeriodComparison.util';
 import {
     getPeriodFigures,
@@ -79,8 +79,11 @@ export const SummaryProvider = ({ children }: { children: React.ReactNode }) => 
     const [previousByPeriod, setPreviousByPeriod] = useState<Record<string, PreviousPeriod>>({});
     // The figures of the period on show and of the one before change with the kind of day too.
     const selectedPeriod = `${periodKey(selectedDate, selectedMode)}:${dayStartHour}`;
+    // Only the latest load is shown: an answer for a period or kind of day left in the meantime is dropped.
+    const latestLoad = useRef(0);
 
     const loadData = useCallback(async () => {
+        const load = ++latestLoad.current;
         setIsLoading(true);
         try {
             // A workday's night past midnight counts towards the day before, so the day after the period is
@@ -90,6 +93,9 @@ export const SummaryProvider = ({ children }: { children: React.ReactNode }) => 
                 scope.period.from,
                 scope.period.to.plus({ days: 1 }),
             );
+            if (load !== latestLoad.current) {
+                return;
+            }
             setLogSummary(summariseLog(logItems, scope));
             setOnlineSummary(summariseOnline(statusItems, scope));
             setOnlineTimesSummary(summariseTimeOnline(statusItems, scope));
@@ -97,7 +103,9 @@ export const SummaryProvider = ({ children }: { children: React.ReactNode }) => 
         } catch (e) {
             Logger.error('Error loading summary data.', e);
         } finally {
-            setIsLoading(false);
+            if (load === latestLoad.current) {
+                setIsLoading(false);
+            }
         }
     }, [selectedDate, selectedMode, dayStartHour, selectedPeriod]);
 

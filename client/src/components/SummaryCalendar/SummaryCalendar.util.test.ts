@@ -1,5 +1,5 @@
-import { DateTime } from 'luxon';
-import { describe, expect, it } from 'vitest';
+import { DateTime, Settings } from 'luxon';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { CALENDAR_MODE } from '../../SummaryContext.util';
 import {
     getPeriodFigures,
@@ -213,6 +213,51 @@ describe('one day from 04:00 to 04:00 in every summary', () => {
             '11-10': 1.5 * HOUR_MS,
         });
         expect(summariseOnline(status, { mode: CALENDAR_MODE.MONTH, period: NOVEMBER, dayStartHour: 4 })).toEqual({});
+    });
+
+    it('keeps the date of a day that has only a night past midnight', () => {
+        const times = summariseTimeOnline([online('2026-11-11 01:00', '2026-11-11 02:00')], {
+            mode: CALENDAR_MODE.MONTH,
+            period: NOVEMBER,
+            dayStartHour: 4,
+        });
+
+        expect(times['11-10']).toMatchObject({ day: at('2026-11-10 00:00'), firstHour: 25, lastHour: 26 });
+    });
+});
+
+describe('the nights the clocks change', () => {
+    const zone = Settings.defaultZone;
+    beforeEach(() => {
+        // In New York the clocks went forward at 02:00 on 8 March 2026 and back at 02:00 on 1 November 2026.
+        Settings.defaultZone = 'America/New_York';
+    });
+    afterEach(() => {
+        Settings.defaultZone = zone;
+    });
+    const MARCH = () => periodOf(DateTime.fromFormat('2026-03-15', 'yyyy-MM-dd'), CALENDAR_MODE.MONTH);
+
+    it('splits an item at 04:00 on the clock the night the clocks go forward', () => {
+        const scope = { mode: CALENDAR_MODE.MONTH, period: MARCH(), dayStartHour: 4 };
+        const totals = summariseOnline([online('2026-03-08 03:30', '2026-03-08 05:30')], scope);
+
+        expect(totals).toEqual({ '03-07': 0.5 * HOUR_MS, '03-08': 1.5 * HOUR_MS });
+    });
+
+    it('reads the first and last hours off the clock on a 23-hour and a 25-hour day', () => {
+        const spring = summariseTimeOnline([online('2026-03-08 09:00', '2026-03-08 17:00')], {
+            mode: CALENDAR_MODE.MONTH,
+            period: MARCH(),
+            dayStartHour: 4,
+        });
+        const autumn = summariseTimeOnline([online('2026-11-01 09:00', '2026-11-02 01:00')], {
+            mode: CALENDAR_MODE.MONTH,
+            period: periodOf(DateTime.fromFormat('2026-11-15', 'yyyy-MM-dd'), CALENDAR_MODE.MONTH),
+            dayStartHour: 4,
+        });
+
+        expect(spring['03-08']).toMatchObject({ firstHour: 9, lastHour: 17 });
+        expect(autumn['11-01']).toMatchObject({ firstHour: 9, lastHour: 25 });
     });
 });
 
