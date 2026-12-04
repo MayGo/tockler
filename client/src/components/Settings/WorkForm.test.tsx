@@ -23,6 +23,7 @@ const baseSettings: WorkSettingsI = {
     notificationDuration: 10,
     reNotifyInterval: 5,
     smallNotificationsEnabled: true,
+    workdayEndsAtHour: 4,
 };
 
 const renderForm = (workSettings: WorkSettingsI) => {

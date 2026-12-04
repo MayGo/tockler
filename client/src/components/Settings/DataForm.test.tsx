@@ -45,6 +45,7 @@ const renderForm = () => {
                         notificationDuration: 10,
                         reNotifyInterval: 5,
                         smallNotificationsEnabled: true,
+                        workdayEndsAtHour: 4,
                     },
                     updateWorkSettings: vi.fn(),
                 }}

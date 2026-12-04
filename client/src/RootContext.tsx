@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { DataSettingsI } from './components/Settings/DataForm.util';
 import { WorkSettingsI } from './components/Settings/WorkForm.util';
 import { Logger } from './logger';
+import { DAY_START_HOUR } from './constants';
 import { ElectronEventEmitter } from './services/ElectronEventEmitter';
 import { fetchDataSettings, fetchWorkSettings, saveDataSettings, saveWorkSettings } from './services/settings.api';
 
@@ -16,6 +17,7 @@ const defaultWorkSettings: WorkSettingsI = {
     notificationDuration: 10,
     reNotifyInterval: 5,
     smallNotificationsEnabled: true,
+    workdayEndsAtHour: DAY_START_HOUR,
 };
 const defaultDataSettings: DataSettingsI = {
     idleAfterSeconds: 60,
@@ -66,7 +68,8 @@ export const RootProvider = ({ children }: RootProviderProps) => {
         const newWorkSettings = await fetchWorkSettings();
 
         if (newWorkSettings) {
-            setWorkSettings(newWorkSettings);
+            // Settings saved by an older version lack the newer fields.
+            setWorkSettings({ ...defaultWorkSettings, ...newWorkSettings });
         }
         const newDataSettings = await fetchDataSettings();
 

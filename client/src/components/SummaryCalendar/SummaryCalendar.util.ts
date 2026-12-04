@@ -1,93 +1,131 @@
 import _ from 'lodash';
 import { DateTime } from 'luxon';
 import { ITrackItem } from '../../@types/ITrackItem';
-import { BREAKPOINT_TIME, convertDate, TIME_FORMAT } from '../../constants';
+import { convertDate, DAY_START_HOUR } from '../../constants';
 import { CALENDAR_MODE, DAY_MONTH_FORMAT } from '../../SummaryContext.util';
 
-const groupByField = (mode) => (item) =>
-    mode === CALENDAR_MODE.MONTH
-        ? convertDate(item.beginDate).toFormat(DAY_MONTH_FORMAT)
-        : convertDate(item.beginDate).month;
+const HOUR_MS = 60 * 60 * 1000;
 
-const groupByActualDay = (item) => {
-    const date = convertDate(item.beginDate);
+/**
+ * Midnight of the day an instant counts towards. A day starts at `dayStartHour`: with 4, 02:30 on the 11th counts
+ * towards the 10th. With 0 every day is a calendar day.
+ */
+export const dayOf = (ms: number, dayStartHour = DAY_START_HOUR) =>
+    DateTime.fromMillis(ms).minus({ hours: dayStartHour }).startOf('day');
 
-    if (date.toFormat(TIME_FORMAT) < BREAKPOINT_TIME) {
-        return date.minus({ days: 1 }).toFormat(DAY_MONTH_FORMAT);
+/** The days a summary covers, first and last included. */
+export interface SummaryPeriod {
+    from: DateTime;
+    to: DateTime;
+}
+
+/** The whole month or year a date is in. */
+export const periodOf = (date: DateTime, mode: CALENDAR_MODE): SummaryPeriod => {
+    const unit = mode === CALENDAR_MODE.MONTH ? 'month' : 'year';
+    return { from: date.startOf(unit), to: date.endOf(unit) };
+};
+
+/** What a summary adds up: days (month view) or months (year view) of a period, each day starting at an hour. */
+export interface SummaryScope {
+    mode: CALENDAR_MODE;
+    period: SummaryPeriod;
+    /** 0 for calendar days; the hour a workday ends for workdays. */
+    dayStartHour: number;
+}
+
+/** What the summaries read of an item. */
+type TimedItem = Pick<ITrackItem, 'app' | 'beginDate' | 'endDate'>;
+
+interface DayPiece {
+    day: DateTime;
+    beginDate: number;
+    endDate: number;
+}
+
+/** An item cut where one day ends and the next begins, each piece with the day it counts towards. */
+const splitByDay = (item: TimedItem, dayStartHour: number): DayPiece[] => {
+    const pieces: DayPiece[] = [];
+    let begin = convertDate(item.beginDate).toMillis();
+    const end = convertDate(item.endDate).toMillis();
+    while (begin < end) {
+        const day = dayOf(begin, dayStartHour);
+        const dayEnd = day.plus({ days: 1 }).set({ hour: dayStartHour }).toMillis();
+        const pieceEnd = Math.min(end, dayEnd);
+        pieces.push({ day, beginDate: begin, endDate: pieceEnd });
+        begin = pieceEnd;
     }
-    return date.toFormat(DAY_MONTH_FORMAT);
+    return pieces;
+};
+
+const keyOf = (day: DateTime, mode: CALENDAR_MODE) =>
+    mode === CALENDAR_MODE.MONTH ? day.toFormat(DAY_MONTH_FORMAT) : String(day.month);
+
+/** The pieces of the items that fall on the days of the period. */
+const piecesIn = (items: TimedItem[], { period, dayStartHour }: SummaryScope) => {
+    const from = period.from.startOf('day');
+    const to = period.to.startOf('day');
+    return items
+        .flatMap((item) => splitByDay(item, dayStartHour))
+        .filter((piece) => piece.day >= from && piece.day <= to);
+};
+
+const sumByKey = (items: TimedItem[], scope: SummaryScope): ISummary => {
+    const data: ISummary = {};
+    for (const piece of piecesIn(items, scope)) {
+        const key = keyOf(piece.day, scope.mode);
+        data[key] = (data[key] ?? 0) + piece.endDate - piece.beginDate;
+    }
+    return data;
 };
 
 export interface ISummary {
     [key: string]: number;
 }
 
-export const summariseLog = (items: ITrackItem[], mode: CALENDAR_MODE): ISummary => {
-    const data: ISummary = {};
+/** Time logged to tasks per day or month of the period. */
+export const summariseLog = (items: TimedItem[], scope: SummaryScope): ISummary => sumByKey(items, scope);
 
-    _(items)
-        .groupBy(groupByField(mode))
-        .forEach((value, key) => {
-            data[key] = _.sumBy(value, (c) => convertDate(c.endDate).diff(convertDate(c.beginDate)).milliseconds);
-        });
+/** Online time per day or month of the period. */
+export const summariseOnline = (items: TimedItem[], scope: SummaryScope): ISummary =>
+    sumByKey(
+        items.filter((item) => item.app === 'ONLINE'),
+        scope,
+    );
 
-    return data;
-};
-
-export const summariseOnline = (items, mode) => {
-    const data: ISummary = {};
-
-    _(items)
-        .filter((item) => item.app === 'ONLINE')
-        .groupBy(groupByField(mode))
-        .forEach((value, key) => {
-            data[key] = _.sumBy(value, (c) => convertDate(c.endDate).diff(convertDate(c.beginDate)).milliseconds);
-        });
-    return data;
-};
-
-interface IOnlineTime {
-    beginDate: Date;
-    endDate: Date;
+export interface IOnlineTime {
+    beginDate: number;
+    endDate: number;
     online: number;
+    /** The first and the last time online as hours from the day's midnight: 8.5 is 08:30, 25 is 01:00 after. */
+    firstHour: number;
+    lastHour: number;
 }
 
 export interface ISummaryOnlineTime {
     [key: string]: IOnlineTime;
 }
 
-export const summariseTimeOnline = (
-    items: ITrackItem[],
-    mode: CALENDAR_MODE,
-    beginDate: DateTime,
-): ISummaryOnlineTime => {
-    if (mode === 'year') {
+/** The first and the last time online on each day of the month, and the online time between. */
+export const summariseTimeOnline = (items: TimedItem[], scope: SummaryScope): ISummaryOnlineTime => {
+    if (scope.mode === CALENDAR_MODE.YEAR) {
         return {};
     }
-    // We are taking sleep time from next months first day, but going to remove it from end result
-    const currentMonth = beginDate.month;
-
-    const data = _(items)
-        .filter((item) => item.app === 'ONLINE')
-        .groupBy(groupByActualDay)
-        .map((value) => {
-            return {
-                beginDate: _.minBy(value, (c) => convertDate(c.beginDate).toMillis())?.beginDate,
-                endDate: _.maxBy(value, (c) => convertDate(c.endDate).toMillis())?.endDate,
-                online: _.sumBy(value, (c) => convertDate(c.endDate).diff(convertDate(c.beginDate)).milliseconds),
-            };
-        })
-        .reduce((result, currentValue) => {
-            const key = groupByActualDay(currentValue);
-
-            const month = DateTime.fromFormat(key, DAY_MONTH_FORMAT).month;
-
-            if (currentMonth === month) {
-                result[key] = currentValue;
-            }
-            return result;
-        }, {});
-
+    const data: ISummaryOnlineTime = {};
+    const online = items.filter((item) => item.app === 'ONLINE');
+    for (const piece of piecesIn(online, scope)) {
+        const key = keyOf(piece.day, scope.mode);
+        const midnight = piece.day.toMillis();
+        const day = data[key];
+        const beginDate = Math.min(day?.beginDate ?? piece.beginDate, piece.beginDate);
+        const endDate = Math.max(day?.endDate ?? piece.endDate, piece.endDate);
+        data[key] = {
+            beginDate,
+            endDate,
+            online: (day?.online ?? 0) + piece.endDate - piece.beginDate,
+            firstHour: (beginDate - midnight) / HOUR_MS,
+            lastHour: (endDate - midnight) / HOUR_MS,
+        };
+    }
     return data;
 };
 

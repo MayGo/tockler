@@ -140,6 +140,13 @@ export const StatusKey = () => {
     );
 };
 
+/** The key for both charts, under the lower of them. */
+export const ChartKey = () => (
+    <Flex justifyContent="flex-end" px={3} pb={2}>
+        <StatusKey />
+    </Flex>
+);
+
 const ChartWell = ({ children, ...rest }) => (
     // The grey panel is drawn once, round the overview and the chart together, by the page.
     <Box position="relative" borderRadius="md" pl={LABEL_GUTTER} pr={3} py={`${WELL_PADDING_Y}px`} {...rest}>
@@ -221,12 +228,6 @@ export const Timeline = memo(() => {
                 ))}
                 {isLoading && <Loader />}
                 <MainTimelineChart />
-                {/* The key stands under the chart it explains, at every width. */}
-                {!isEmptyDay && (
-                    <Flex justifyContent="flex-end" mt={1}>
-                        <StatusKey />
-                    </Flex>
-                )}
                 {isEmptyDay && (
                     <Flex
                         position="absolute"
@@ -276,8 +277,8 @@ export const Timeline = memo(() => {
 });
 
 /**
- * The whole loaded day (or days) in one strip. The marked part is the visible range, which the chart under it
- * shows in detail; dragging here moves or resizes it.
+ * The whole loaded day (or days) in one strip under the chart. The marked part is the visible range, which the
+ * chart above shows in detail; dragging here moves or resizes it.
  */
 export const DayOverview = () => {
     const isLoading = useStoreState((state) => state.isLoading);
@@ -285,8 +286,8 @@ export const DayOverview = () => {
     const visibleTimerange = useStoreState((state) => state.visibleTimerange);
     // A window of the smallest height people use gets the overview as a track, and its rows to the table.
     const isShortestWindow = useMediaQuery(SHORTEST_WINDOW_QUERY);
-    // With everything in view the chart below shows the same bars at the same scale, hour for hour: the overview
-    // would only repeat it. The range controls above it stay where they are, so nothing moves under the pointer.
+    // With everything in view the chart above shows the same bars at the same scale, hour for hour: the overview
+    // would only repeat it. It is under the chart, so folding it away moves nothing above it.
     if (coversWholeRange(timerange, visibleTimerange)) {
         return null;
     }
@@ -294,9 +295,9 @@ export const DayOverview = () => {
         <ChartWell
             py="6px"
             overflow="hidden"
-            borderBottomWidth="1px"
+            borderTopWidth="1px"
             borderColor="border"
-            borderBottomRadius={0}
+            borderTopRadius={0}
             style={{ height: isShortestWindow ? '51px' : '63px' }}
         >
             <Text

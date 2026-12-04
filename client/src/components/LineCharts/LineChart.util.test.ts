@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { dateToDayLabel, formatHourOfDay, formatToHours, onlineAxisTicks, usualHours } from './LineChart.util';
+import { DateTime } from 'luxon';
+import {
+    dateToDayLabel,
+    formatHourOfDay,
+    formatToHours,
+    onlineAxisTicks,
+    usualHours,
+    weekendsOf,
+} from './LineChart.util';
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -86,5 +94,28 @@ describe('formatHourOfDay', () => {
         expect(formatHourOfDay(8 + 43.4 / 60)).toBe('08:43');
         expect(formatHourOfDay(8.9999)).toBe('09:00');
         expect(formatHourOfDay(24)).toBe('24:00');
+        // Past midnight, the next morning.
+        expect(formatHourOfDay(25.5)).toBe('01:30');
+    });
+});
+
+describe('weekendsOf', () => {
+    const day = (text: string) => DateTime.fromISO(text).toMillis();
+
+    it('pairs each Saturday with its Sunday', () => {
+        // October 2025 starts on a Wednesday.
+        expect(weekendsOf(DateTime.fromISO('2025-10-15'))).toEqual([
+            [day('2025-10-04'), day('2025-10-05')],
+            [day('2025-10-11'), day('2025-10-12')],
+            [day('2025-10-18'), day('2025-10-19')],
+            [day('2025-10-25'), day('2025-10-26')],
+        ]);
+    });
+
+    it('keeps a weekend the month cuts as the one day inside it', () => {
+        // November 2026 starts on a Sunday and ends on a Monday.
+        const weekends = weekendsOf(DateTime.fromISO('2026-11-10'));
+        expect(weekends[0]).toEqual([day('2026-11-01'), day('2026-11-01')]);
+        expect(weekends[weekends.length - 1]).toEqual([day('2026-11-28'), day('2026-11-29')]);
     });
 });

@@ -1,5 +1,5 @@
-import { Box } from '@chakra-ui/react';
-import { memo, useEffect } from 'react';
+import { Box, VisuallyHidden } from '@chakra-ui/react';
+import { memo, useEffect, useId } from 'react';
 import {
     DomainPaddingPropType,
     VictoryAxis,
@@ -13,7 +13,7 @@ import type { CallbackArgs } from 'victory';
 import { convertDate, TIME_FORMAT, TIME_FORMAT_SHORT } from '../../constants';
 import { TrackItemType } from '../../enum/TrackItemType';
 import { Logger } from '../../logger';
-import { BarTooltipContent, BarWithTooltip, useBarTooltip } from './BarWithTooltip';
+import { BarTooltipContent, BarWithTooltip, PointerAlong, useBarTooltip } from './BarWithTooltip';
 
 import { useDebouncedCallback } from 'use-debounce';
 import { ITrackItem } from '../../@types/ITrackItem';
@@ -32,6 +32,7 @@ import {
     getBarCluster,
     getBlockLayers,
     getTrackItemOrderFn,
+    blockItemAt,
     isAppBlock,
     isMixedBlock,
 } from './timeline.utils';
@@ -249,6 +250,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
 
     const { chartTheme } = useChartThemeState();
     const { onHoverChange, tooltip } = useBarTooltip();
+    const chartNameId = useId();
 
     const timerange = useStoreState((state) => state.timerange);
     const visibleTimerange = useStoreState((state) => state.visibleTimerange);
@@ -337,24 +339,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
     const isSelectedTask = (d: { id?: number; taskName?: string }) =>
         !!selectedTask?.id && d.id === selectedTask.id && d.taskName === selectedTask.taskName;
 
-    const getTooltipLabel = (d): BarTooltipContent => {
-        if (isAppBlock(d)) {
-            const clock = (ms: number) => convertDate(ms).toFormat(TIME_FORMAT_SHORT);
-            const others = d.blockShares.length - BLOCK_SHARES_SHOWN;
-            return {
-                color: d.color,
-                app: d.app,
-                title: d.blockShares.length > 1 ? `Several apps, mostly ${d.app}` : d.app,
-                subtitle: `${d.blockItems.length} ${d.blockItems.length === 1 ? 'item' : 'items'}, ${clock(d.beginDate)}–${clock(d.endDate)}`,
-                lines: [
-                    d.blockShares
-                        .slice(0, BLOCK_SHARES_SHOWN)
-                        .map((share) => `${share.app} ${formatDurationCompact(share.ms)}`)
-                        .join(' · ') + (others > 0 ? ` · ${others} more` : ''),
-                    'Click for the list, or zoom in to see each item',
-                ],
-            };
-        }
+    const getItemTooltip = (d): BarTooltipContent => {
         const ago = convertDate(new Date()).diff(convertDate(d.endDate));
         const isStatus = d.taskName === TrackItemType.StatusTrackItem;
         const beginTime = convertDate(d.beginDate).toFormat(TIME_FORMAT);
@@ -371,6 +356,39 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                 ...(ago.milliseconds > 0 ? [`Ended ${shortTime(ago.milliseconds, { largest: 2 })} ago`] : []),
             ],
         };
+    };
+
+    const getTooltipLabel = (d, along?: PointerAlong): BarTooltipContent => {
+        if (isAppBlock(d)) {
+            const clock = (ms: number) => convertDate(ms).toFormat(TIME_FORMAT_SHORT);
+            const others = d.blockShares.length - BLOCK_SHARES_SHOWN;
+            const blockName = d.blockShares.length > 1 ? `Several apps, mostly ${d.app}` : d.app;
+            const count = `${d.blockItems.length} ${d.blockItems.length === 1 ? 'item' : 'items'}`;
+            const shares =
+                d.blockShares
+                    .slice(0, BLOCK_SHARES_SHOWN)
+                    .map((share) => `${share.app} ${formatDurationCompact(share.ms)}`)
+                    .join(' · ') + (others > 0 ? ` · ${others} more` : '');
+            const hint = 'Click for the list, or zoom in to see each item';
+            // Under the pointer, the item at that moment, as a bar of its own would show it; the block it is in
+            // goes under a rule.
+            const item =
+                along === undefined ? undefined : blockItemAt(d, d.beginDate + along * (d.endDate - d.beginDate));
+            if (item) {
+                return {
+                    ...getItemTooltip(item),
+                    footer: [`In a block of ${count}, ${clock(d.beginDate)}–${clock(d.endDate)}`, shares, hint],
+                };
+            }
+            return {
+                color: d.color,
+                app: d.app,
+                title: blockName,
+                subtitle: `${count}, ${clock(d.beginDate)}–${clock(d.endDate)}`,
+                lines: [shares, hint],
+            };
+        }
+        return getItemTooltip(d);
     };
 
     // Status bars are too thin to carry text; their colours are explained under the chart. A stretch of one app
@@ -553,6 +571,7 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
             }}
         >
             {tooltip}
+            <VisuallyHidden id={chartNameId}>Timeline of the visible range</VisuallyHidden>
             <VictoryChart
                 theme={chartTheme}
                 height={100}
@@ -564,7 +583,9 @@ export const MainTimelineChart = memo(({ onBarClick }: MainTimelineChartProps) =
                 containerComponent={
                     <VictoryContainer
                         role="group"
-                        title="Timeline of the visible range"
+                        // Named by a hidden heading, not an SVG title: a title is shown by the browser as a
+                        // tooltip of its own wherever the pointer rests, over the card of the bar under it.
+                        aria-labelledby={chartNameId}
                         desc={`Three rows of bars: logged tasks, online status, and the app in use. ${summary} Tab to the first bar, move between bars with the arrow keys, and press Enter to open one. The table below lists the tasks and the app items; status periods are in the chart only.`}
                     />
                 }

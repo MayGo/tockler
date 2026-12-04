@@ -20,7 +20,12 @@ export interface BarTooltipContent {
     app?: string;
     /** Where the bar stands on its chart's own axis, for a chart that marks the pointed-at column. */
     at?: number;
+    /** Lines under a rule at the foot of the card: what the bar the item belongs to stands for. */
+    footer?: string[];
 }
+
+/** Where the pointer is along a bar, from 0 at its start to 1 at its end. Nothing for keyboard focus. */
+export type PointerAlong = number | undefined;
 
 interface Anchor {
     x: number;
@@ -107,6 +112,15 @@ const BarTooltip = ({ anchor, content, viaKeyboard }: HoveredBar) => {
                     </Box>
                 ),
             )}
+            {content.footer && content.footer.length > 0 && (
+                <Box mt={1.5} pt={1.5} borderTopWidth="1px" borderColor="border">
+                    {content.footer.map((line, index) => (
+                        <Text key={line} mt={index > 0 ? 0.5 : 0} color="fg.muted" lineClamp={1}>
+                            {line}
+                        </Text>
+                    ))}
+                </Box>
+            )}
             {viaKeyboard && (
                 <Text mt={1.5} pt={1.5} borderTopWidth="1px" borderColor="border" color="fg.muted">
                     Arrow keys move between bars. Enter opens this one.
@@ -154,7 +168,8 @@ interface PropsI {
     datum?: any;
     index?: number;
     onClickBarItem?: (datum: any, clientX: number) => void;
-    getTooltipLabel: (datum: any) => BarTooltipContent;
+    /** The card for the bar; `along` says where the pointer is on it, for a bar that stands for several items. */
+    getTooltipLabel: (datum: any, along?: PointerAlong) => BarTooltipContent;
     onHoverChange: (hovered: HoveredBar | null) => void;
     /**
      * Text drawn inside the bar when it fits. For a task, several texts are tried in order and the first that fits
@@ -269,7 +284,12 @@ export const BarWithTooltip = ({
                 chartLeft: chart?.left ?? 0,
                 chartRight: chart?.right ?? window.innerWidth,
             },
-            content: getTooltipLabel(datum),
+            content: getTooltipLabel(
+                datum,
+                clientX === undefined || rect.width <= 0
+                    ? undefined
+                    : Math.min(Math.max((clientX - rect.left) / rect.width, 0), 1),
+            ),
             viaKeyboard,
         });
     };
