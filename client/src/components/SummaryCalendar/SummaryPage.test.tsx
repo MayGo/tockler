@@ -156,13 +156,13 @@ describe('SummaryPage', () => {
         expect(figure('Days of 8 hours or more')).not.toHaveTextContent('vs');
     });
 
-    it('asks for the same part of the month before, to the end of the day', async () => {
+    it('asks for the same part of the month before, with the night after its last day', async () => {
         renderSummaryPage();
 
         await waitFor(() =>
             expect(invokeIpc).toHaveBeenCalledWith('findAllDayItems', {
                 from: at('2025-09-01T00:00:00.000'),
-                to: at('2025-09-24T23:59:59.999'),
+                to: at('2025-09-25T23:59:59.999'),
                 taskName: 'StatusTrackItem',
             }),
         );

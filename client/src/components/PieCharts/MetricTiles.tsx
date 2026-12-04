@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useContext } from 'react';
 
 import { Flex, Text } from '@chakra-ui/react';
 import { maxBy, minBy } from 'lodash';
@@ -10,6 +10,8 @@ import { useStoreState } from '../../store/easyPeasy';
 import { formatClock } from '../../time.util';
 import { Metric } from '../Metric';
 import { getOnlineTime, getTasksTime } from './MetricTiles.utils';
+import { dayOf } from '../SummaryCalendar/SummaryCalendar.util';
+import { RootContext } from '../../RootContext';
 
 const NO_VALUE = '–';
 
@@ -32,6 +34,7 @@ const VISUALLY_HIDDEN = {
 export const MetricTiles = memo(() => {
     const timeItems = useStoreState((state) => state.timeItems);
     const timerange = useStoreState((state) => state.timerange);
+    const { workdayEndsAtHour } = useContext(RootContext).workSettings;
 
     const onlineItems =
         timeItems[TrackItemType.StatusTrackItem]?.filter((item) => item.app === 'ONLINE') || EMPTY_ARRAY;
@@ -39,11 +42,19 @@ export const MetricTiles = memo(() => {
     const onlineTotal = getOnlineTime(onlineItems, timerange);
     const tasksTotal = getTasksTime(timeItems[TrackItemType.LogTrackItem] || EMPTY_ARRAY, timerange);
 
-    const wakeItem: ITrackItem | undefined = minBy(onlineItems, (c: ITrackItem) => c.beginDate);
+    const isOneDay = timerange[0].hasSame(timerange[1], 'day');
+    // A night that ran past midnight belongs to the workday before it, as in Summary: this one starts after it.
+    const dayStart = timerange[0].startOf('day');
+    const ownItems = isOneDay
+        ? onlineItems.filter((item) => dayOf(item.beginDate, workdayEndsAtHour).hasSame(dayStart, 'day'))
+        : onlineItems;
+    const wakeItem: ITrackItem | undefined = minBy(
+        ownItems.length > 0 ? ownItems : onlineItems,
+        (c: ITrackItem) => c.beginDate,
+    );
     const sleepItem: ITrackItem | undefined = maxBy(onlineItems, (c: ITrackItem) => c.endDate);
 
     const clock = (ms: number) => (ms > 0 ? formatClock(ms) : NO_VALUE);
-    const isOneDay = timerange[0].hasSame(timerange[1], 'day');
     // Over several days a time needs its day to mean anything.
     const time = (ms: number) =>
         DateTime.fromMillis(ms).toFormat(isOneDay ? TIME_FORMAT_SHORT : `d LLL ${TIME_FORMAT_SHORT}`);

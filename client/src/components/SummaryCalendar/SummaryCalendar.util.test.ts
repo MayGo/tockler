@@ -1,12 +1,24 @@
 import { DateTime } from 'luxon';
 import { describe, expect, it } from 'vitest';
 import { CALENDAR_MODE } from '../../SummaryContext.util';
-import { getPeriodFigures, periodKeyLabel, summariseTimeOnline, sumSummary } from './SummaryCalendar.util';
+import {
+    getPeriodFigures,
+    periodKeyLabel,
+    periodOf,
+    summariseLog,
+    summariseOnline,
+    summariseTimeOnline,
+    sumSummary,
+} from './SummaryCalendar.util';
 import { TEST_INPUT } from './SummaryCalendar.util.testdata';
 
 describe('summariseTimeOnline', () => {
     it('parses online items', () => {
-        const actual = summariseTimeOnline(TEST_INPUT, CALENDAR_MODE.MONTH, DateTime.fromMillis(1589311528755));
+        const actual = summariseTimeOnline(TEST_INPUT, {
+            mode: CALENDAR_MODE.MONTH,
+            period: periodOf(DateTime.fromMillis(1589311528755), CALENDAR_MODE.MONTH),
+            dayStartHour: 4,
+        });
         const result = {
             '05-12': { beginDate: 1589311528755, endDate: 1589312113568, online: 358396 },
             '05-14': { beginDate: 1589480558049, endDate: 1589483666850, online: 2707998 },
@@ -14,7 +26,7 @@ describe('summariseTimeOnline', () => {
             '05-25': { beginDate: 1590375522178, endDate: 1590388476539, online: 1527164 },
         };
 
-        expect(actual).toEqual(result);
+        expect(actual).toMatchObject(result);
     });
 
     it('online item over midnight - until 04:00 - it goes to previous day', () => {
@@ -26,11 +38,11 @@ describe('summariseTimeOnline', () => {
                 endDate: DateTime.fromFormat('2020-04-10 03:30', 'yyyy-MM-dd HH:mm').toMillis(),
             },
         ];
-        const actual = summariseTimeOnline(
-            input,
-            CALENDAR_MODE.MONTH,
-            DateTime.fromFormat('2020-04-10 04:30', 'yyyy-MM-dd HH:mm'),
-        );
+        const actual = summariseTimeOnline(input, {
+            mode: CALENDAR_MODE.MONTH,
+            period: periodOf(DateTime.fromFormat('2020-04-10 04:30', 'yyyy-MM-dd HH:mm'), CALENDAR_MODE.MONTH),
+            dayStartHour: 4,
+        });
         const result = {
             '04-09': {
                 beginDate: DateTime.fromFormat('2020-04-10 02:30', 'yyyy-MM-dd HH:mm').toMillis(),
@@ -39,7 +51,7 @@ describe('summariseTimeOnline', () => {
             },
         };
 
-        expect(actual).toEqual(result);
+        expect(actual).toMatchObject(result);
     });
 
     it('online item after 04:00 goes to correct day', () => {
@@ -51,11 +63,11 @@ describe('summariseTimeOnline', () => {
                 endDate: DateTime.fromFormat('2020-04-10 05:30', 'yyyy-MM-dd HH:mm').toMillis(),
             },
         ];
-        const actual = summariseTimeOnline(
-            input,
-            CALENDAR_MODE.MONTH,
-            DateTime.fromFormat('2020-04-10 04:30', 'yyyy-MM-dd HH:mm'),
-        );
+        const actual = summariseTimeOnline(input, {
+            mode: CALENDAR_MODE.MONTH,
+            period: periodOf(DateTime.fromFormat('2020-04-10 04:30', 'yyyy-MM-dd HH:mm'), CALENDAR_MODE.MONTH),
+            dayStartHour: 4,
+        });
         const result = {
             '04-10': {
                 beginDate: DateTime.fromFormat('2020-04-10 04:30', 'yyyy-MM-dd HH:mm').toMillis(),
@@ -64,7 +76,7 @@ describe('summariseTimeOnline', () => {
             },
         };
 
-        expect(actual).toEqual(result);
+        expect(actual).toMatchObject(result);
     });
 
     it('woke up 04:30 and went to sleep 03:30', () => {
@@ -94,11 +106,11 @@ describe('summariseTimeOnline', () => {
                 endDate: DateTime.fromFormat('2020-04-11 03:30', 'yyyy-MM-dd HH:mm').toMillis(),
             },
         ];
-        const actual = summariseTimeOnline(
-            input,
-            CALENDAR_MODE.MONTH,
-            DateTime.fromFormat('2020-04-10 04:30', 'yyyy-MM-dd HH:mm'),
-        );
+        const actual = summariseTimeOnline(input, {
+            mode: CALENDAR_MODE.MONTH,
+            period: periodOf(DateTime.fromFormat('2020-04-10 04:30', 'yyyy-MM-dd HH:mm'), CALENDAR_MODE.MONTH),
+            dayStartHour: 4,
+        });
         const result = {
             '04-10': {
                 beginDate: DateTime.fromFormat('2020-04-10 04:30', 'yyyy-MM-dd HH:mm').toMillis(),
@@ -107,13 +119,102 @@ describe('summariseTimeOnline', () => {
             },
         };
 
-        expect(actual).toEqual(result);
+        expect(actual).toMatchObject(result);
     });
 });
 
-// https://github.com/Microsoft/TypeScript/issues/15230
-{
-}
+const at = (text: string) => DateTime.fromFormat(text, 'yyyy-MM-dd HH:mm').toMillis();
+const online = (begin: string, end: string, app = 'ONLINE') => ({ app, beginDate: at(begin), endDate: at(end) });
+const HOUR_MS = 60 * 60 * 1000;
+const NOVEMBER = periodOf(DateTime.fromFormat('2026-11-15', 'yyyy-MM-dd'), CALENDAR_MODE.MONTH);
+
+describe('one day from 04:00 to 04:00 in every summary', () => {
+    // Online until 00:21, idle all night, back at 08:44: the night belongs to the 3rd.
+    const night = [
+        online('2026-12-03 21:00', '2026-12-03 23:59'),
+        online('2026-12-04 00:00', '2026-12-04 00:21'),
+        online('2026-12-04 08:44', '2026-12-04 09:05'),
+    ];
+    const DECEMBER = periodOf(DateTime.fromFormat('2026-12-04', 'yyyy-MM-dd'), CALENDAR_MODE.MONTH);
+
+    it('gives the time after midnight to the day before, in the totals and the first and last times alike', () => {
+        const totals = summariseOnline(night, { mode: CALENDAR_MODE.MONTH, period: DECEMBER, dayStartHour: 4 });
+        const times = summariseTimeOnline(night, { mode: CALENDAR_MODE.MONTH, period: DECEMBER, dayStartHour: 4 });
+
+        expect(totals['12-03']).toBe((2 * 60 + 59 + 21) * 60 * 1000);
+        expect(totals['12-04']).toBe(21 * 60 * 1000);
+        expect(times['12-03']?.online).toBe(totals['12-03']);
+        expect(times['12-04']?.online).toBe(totals['12-04']);
+        expect(times['12-04']?.firstHour).toBeCloseTo(8 + 44 / 60);
+    });
+
+    it('measures a night past midnight on from the day it belongs to', () => {
+        const times = summariseTimeOnline(night, { mode: CALENDAR_MODE.MONTH, period: DECEMBER, dayStartHour: 4 });
+
+        expect(times['12-03']?.firstHour).toBe(21);
+        expect(times['12-03']?.lastHour).toBeCloseTo(24 + 21 / 60);
+    });
+
+    it('splits an item at 04:00 between the two days', () => {
+        const totals = summariseOnline([online('2026-11-10 03:00', '2026-11-10 05:00')], {
+            mode: CALENDAR_MODE.MONTH,
+            period: NOVEMBER,
+            dayStartHour: 4,
+        });
+
+        expect(totals).toEqual({ '11-09': HOUR_MS, '11-10': HOUR_MS });
+    });
+
+    it('leaves out the days outside the period, which are loaded for the night past its end', () => {
+        const items = [
+            online('2026-11-01 01:00', '2026-11-01 02:00'),
+            online('2026-11-30 22:00', '2026-12-01 01:00'),
+            online('2026-12-01 09:00', '2026-12-01 10:00'),
+        ];
+        const totals = summariseOnline(items, { mode: CALENDAR_MODE.MONTH, period: NOVEMBER, dayStartHour: 4 });
+
+        // The night of 31 October is October's; the morning of 1 December is December's.
+        expect(totals).toEqual({ '11-30': 3 * HOUR_MS });
+        expect(getPeriodFigures(totals, {}).recorded).toBe(1);
+    });
+
+    it('adds up a year by month, the same way', () => {
+        const year = periodOf(DateTime.fromFormat('2026-06-01', 'yyyy-MM-dd'), CALENDAR_MODE.YEAR);
+        const items = [online('2026-10-31 23:00', '2026-11-01 01:00'), online('2027-01-01 01:00', '2027-01-01 02:00')];
+
+        expect(summariseOnline(items, { mode: CALENDAR_MODE.YEAR, period: year, dayStartHour: 4 })).toEqual({
+            '10': 2 * HOUR_MS,
+            '12': HOUR_MS,
+        });
+    });
+
+    it('counts calendar days from midnight when the day starts at 0', () => {
+        const scope = { mode: CALENDAR_MODE.MONTH, period: DECEMBER, dayStartHour: 0 };
+        const times = summariseTimeOnline(night, scope);
+
+        expect(summariseOnline(night, scope)['12-04']).toBe(42 * 60 * 1000);
+        expect(times['12-04']?.firstHour).toBe(0);
+        expect(times['12-03']?.lastHour).toBeCloseTo(23 + 59 / 60);
+    });
+
+    it('ends a workday at the hour set for it', () => {
+        const late = [online('2026-12-04 05:30', '2026-12-04 06:00')];
+        const scope = (dayStartHour: number) => ({ mode: CALENDAR_MODE.MONTH, period: DECEMBER, dayStartHour });
+
+        expect(Object.keys(summariseOnline(late, scope(4)))).toEqual(['12-04']);
+        expect(Object.keys(summariseOnline(late, scope(6)))).toEqual(['12-03']);
+    });
+
+    it('adds up tasks and counts only online status items as online', () => {
+        const tasks = [online('2026-11-10 09:00', '2026-11-10 10:30', 'Billing')];
+        const status = [online('2026-11-10 09:00', '2026-11-10 10:00', 'IDLE')];
+
+        expect(summariseLog(tasks, { mode: CALENDAR_MODE.MONTH, period: NOVEMBER, dayStartHour: 4 })).toEqual({
+            '11-10': 1.5 * HOUR_MS,
+        });
+        expect(summariseOnline(status, { mode: CALENDAR_MODE.MONTH, period: NOVEMBER, dayStartHour: 4 })).toEqual({});
+    });
+});
 
 describe('getPeriodFigures', () => {
     const HOUR = 60 * 60 * 1000;

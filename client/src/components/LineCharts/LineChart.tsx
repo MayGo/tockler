@@ -23,6 +23,7 @@ import { formatDurationCompact } from '../../utils';
 import { BarTooltipContent, BarWithTooltip, HOVERABLE_BAR_CLASS, useHoveredBar } from '../Timeline/BarWithTooltip';
 import {
     dateToDayLabel,
+    weekendsOf,
     formatHourOfDay,
     formatToHours,
     onlineAxisTicks,
@@ -33,16 +34,10 @@ import {
 const scale: { x: 'time'; y: 'linear' } = { x: 'time', y: 'linear' };
 const padding = { left: 44, top: 12, bottom: 28, right: 8 };
 const CHART_HEIGHT = 190;
-// The widest a bar from first to last time online is drawn.
-const SPAN_BAR_WIDTH = 8;
 // The room a label such as "24 Fri" needs.
 const LONG_DAY_LABEL_WIDTH = 58;
 
 const formatTime = (d: number) => convertDate(d).toFormat(TIME_FORMAT_SHORT);
-const hourOfDay = (d: number | Date) => {
-    const m = convertDate(d);
-    return m.hour + m.minute / 60;
-};
 
 const getXAxisDay = (d) => convertDate(d.beginDate).startOf('day').valueOf();
 
@@ -84,6 +79,53 @@ const DayBand = ({ scale, at, bandWidth, plotHeight }: DayBandProps) => {
     );
 };
 
+interface WeekendBandsProps {
+    /** Victory gives chart children the scale. */
+    scale?: any;
+    /** Each weekend of the month as its first and last day, at midnight: one day where the month cuts it. */
+    weekends: [number, number][];
+    /** The width of one day on the axis. */
+    dayWidth: number;
+    plotHeight: number;
+}
+
+// A tint of the text colour: it shows on the card in both themes, and over the band of usual hours.
+const WEEKEND_FILL = { fill: 'var(--chakra-colors-fg)', fillOpacity: 0.05 };
+
+/** A column behind each weekend, so the weeks read apart at a glance. One per weekend, so no seam shows. */
+const WeekendBands = ({ scale: chartScale, weekends, dayWidth, plotHeight }: WeekendBandsProps) => (
+    <g aria-hidden pointerEvents="none">
+        {weekends.map(([first, last]) => {
+            const left = Number(chartScale?.x?.(first)) - dayWidth / 2;
+            const right = Number(chartScale?.x?.(last)) + dayWidth / 2;
+            return Number.isFinite(left) && Number.isFinite(right) ? (
+                <rect
+                    key={first}
+                    x={left}
+                    y={padding.top}
+                    width={right - left}
+                    height={Math.max(plotHeight, 0)}
+                    {...WEEKEND_FILL}
+                />
+            ) : null;
+        })}
+    </g>
+);
+
+const WeekendSwatch = () => (
+    <Flex as="li" alignItems="center" gap={1.5}>
+        <Box
+            w="10px"
+            h="10px"
+            borderRadius="2px"
+            bg="color-mix(in srgb, var(--chakra-colors-fg) 12%, transparent)"
+            borderWidth="1px"
+            borderColor="border.emphasized"
+        />
+        Weekend
+    </Flex>
+);
+
 interface UsualHoursBandProps {
     /** Victory gives chart children the scale. */
     scale?: { y?: (hour: number) => number };
@@ -123,7 +165,7 @@ const UsualHoursBand = ({ scale: chartScale, hours, bandWidth, plotHeight }: Usu
 const usualHoursRange = (hours: UsualHours) => `${formatHourOfDay(hours.start)}–${formatHourOfDay(hours.end)}`;
 
 /** The key of the second chart: its one series and, when there is one, the band behind it. */
-const SpanKey = ({ usual }: { usual: UsualHours | null }) => (
+const SpanKey = ({ usual, hasWeekend }: { usual: UsualHours | null; hasWeekend: boolean }) => (
     <Flex as="ul" listStyleType="none" gap={4} textStyle="xs" color="fg.muted" whiteSpace="nowrap" aria-label="Key">
         <Flex as="li" alignItems="center" gap={1.5}>
             <Box w="10px" h="10px" borderRadius="2px" bg={COLORS.green} />
@@ -143,21 +185,28 @@ const SpanKey = ({ usual }: { usual: UsualHours | null }) => (
                 {`Usual hours ${usualHoursRange(usual)}`}
             </Flex>
         )}
+        {hasWeekend && <WeekendSwatch />}
     </Flex>
 );
 
-const SeriesKey = () => (
+/** The key of the hours chart. Tasks are left out of a period with none logged. */
+const SeriesKey = ({ hasTasks, hasWeekend = false }: { hasTasks: boolean; hasWeekend?: boolean }) => (
     <Flex as="ul" listStyleType="none" gap={4} textStyle="xs" color="fg.muted" aria-label="Key">
         <Flex as="li" alignItems="center" gap={1.5}>
             <Box w="10px" h="10px" borderRadius="2px" bg={COLORS.green} />
             Online
         </Flex>
-        <Flex as="li" alignItems="center" gap={1.5}>
-            <Box w="10px" h="10px" borderRadius="2px" bg={COLORS.tasks} />
-            Tasks
-        </Flex>
+        {hasTasks && (
+            <Flex as="li" alignItems="center" gap={1.5}>
+                <Box w="10px" h="10px" borderRadius="2px" bg={COLORS.tasks} />
+                Tasks
+            </Flex>
+        )}
+        {hasWeekend && <WeekendSwatch />}
     </Flex>
 );
+
+const hasAnyTime = (summary: Record<string, number>) => Object.values(summary).some((ms) => ms > 0);
 
 /**
  * The values of the bar under the pointer, written where the key is. A floating card would cover either the
@@ -225,12 +274,13 @@ const YearChart = () => {
         online: onlineSummary[String(index + 1)] ?? 0,
         tasks: logSummary[String(index + 1)] ?? 0,
     }));
+    const hasTasks = hasAnyTime(logSummary);
     const maxOnline = Math.max(...months.map((m) => Math.max(m.online, m.tasks)));
     const monthTooltip = (d): BarTooltipContent => ({
         title: `${MONTH_NAMES[d.month - 1]} ${selectedDate.year}`,
         lines: [
             { text: `Online ${formatDurationCompact(d.online)}`, color: COLORS.green },
-            { text: `Tasks ${formatDurationCompact(d.tasks)}`, color: COLORS.tasks },
+            ...(hasTasks ? [{ text: `Tasks ${formatDurationCompact(d.tasks)}`, color: COLORS.tasks }] : []),
         ],
     });
 
@@ -240,13 +290,19 @@ const YearChart = () => {
 
     const chartWidth = width ?? 0;
     const barWidth = Math.min(Math.max(((chartWidth - padding.left - padding.right) / 12) * 0.5, 6), 44);
+    // Without tasks the online bar takes the pair's place.
+    const seriesBarWidth = hasTasks ? barWidth / 2 : barWidth * 0.75;
 
     return (
         <Box ref={ref} css={HOVERED_BAR}>
             <Panel
-                title="Online and task time per month"
-                description={`Hours at the computer and hours logged to tasks in each month of ${selectedDate.year}.`}
-                extra={hoveredMonth ? <Readout content={hoveredMonth} /> : <SeriesKey />}
+                title={hasTasks ? 'Online and task time per month' : 'Online time per month'}
+                description={
+                    hasTasks
+                        ? `Hours at the computer and hours logged to tasks in each month of ${selectedDate.year}.`
+                        : `Hours at the computer in each month of ${selectedDate.year}. No tasks were logged.`
+                }
+                extra={hoveredMonth ? <Readout content={hoveredMonth} /> : <SeriesKey hasTasks={hasTasks} />}
             >
                 <VictoryChart
                     theme={chartTheme}
@@ -270,29 +326,31 @@ const YearChart = () => {
                         tickFormat={(month: number) => MONTH_NAMES[month - 1]}
                         style={{ grid: { strokeWidth: 0 }, ticks: { size: 0 } }}
                     />
-                    <VictoryGroup offset={barWidth / 2 + 1}>
+                    <VictoryGroup offset={hasTasks ? seriesBarWidth + 1 : 0}>
                         <VictoryBar
                             data={months}
                             x="month"
                             y={(d) => d.online / HOUR_MS}
-                            barWidth={barWidth / 2}
+                            barWidth={seriesBarWidth}
                             cornerRadius={{ top: 2 }}
                             style={onlineStyle}
                             dataComponent={
                                 <BarWithTooltip onHoverChange={onHoverChange} getTooltipLabel={monthTooltip} />
                             }
                         />
-                        <VictoryBar
-                            data={months}
-                            x="month"
-                            y={(d) => d.tasks / HOUR_MS}
-                            barWidth={barWidth / 2}
-                            cornerRadius={{ top: 2 }}
-                            style={tasksStyle}
-                            dataComponent={
-                                <BarWithTooltip onHoverChange={onHoverChange} getTooltipLabel={monthTooltip} />
-                            }
-                        />
+                        {hasTasks && (
+                            <VictoryBar
+                                data={months}
+                                x="month"
+                                y={(d) => d.tasks / HOUR_MS}
+                                barWidth={seriesBarWidth}
+                                cornerRadius={{ top: 2 }}
+                                style={tasksStyle}
+                                dataComponent={
+                                    <BarWithTooltip onHoverChange={onHoverChange} getTooltipLabel={monthTooltip} />
+                                }
+                            />
+                        )}
                     </VictoryGroup>
                 </VictoryChart>
             </Panel>
@@ -336,7 +394,7 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
     }, [fillHeight, extraHeight, width]);
     const chartHeight = CHART_HEIGHT + extraHeight;
 
-    const { onlineTimesSummary, logSummary, selectedDate, selectedMode } = useContext(SummaryContext);
+    const { onlineTimesSummary, logSummary, selectedDate, selectedMode, dayStartHour } = useContext(SummaryContext);
     const { workSettings } = useContext(RootContext);
     const { onHoverChange, content: hoveredDay } = useHoveredBar();
     const { onHoverChange: onSpanHoverChange, content: hoveredSpan } = useHoveredBar();
@@ -364,12 +422,13 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
     const chartWidth = width ?? 0;
     const plotWidth = Math.max(chartWidth - padding.left - padding.right, 0);
     const barWidth = Math.min(Math.max((plotWidth / daysInMonth) * 0.6, 3), 22);
+    const hasTasks = hasAnyTime(logSummary);
     const tooltipFor = (d): BarTooltipContent => ({
         at: getXAxisDay(d),
         title: convertDate(d.beginDate).toFormat('cccc, d MMMM'),
         lines: [
             { text: `Online ${formatDurationCompact(d.online)}`, color: COLORS.green },
-            { text: `Tasks ${formatDurationCompact(tasksFor(d))}`, color: COLORS.tasks },
+            ...(hasTasks ? [{ text: `Tasks ${formatDurationCompact(tasksFor(d))}`, color: COLORS.tasks }] : []),
             `${formatTime(d.beginDate)}–${formatTime(d.endDate)}`,
         ],
     });
@@ -378,12 +437,21 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
         title: convertDate(d.beginDate).toFormat('cccc, d MMMM'),
         lines: [`${formatTime(d.beginDate)}–${formatTime(d.endDate)}`],
     });
-    const groupBarWidth = Math.max(barWidth / 2, 2);
+    // Without tasks the online bar takes the pair's place.
+    const groupBarWidth = hasTasks ? Math.max(barWidth / 2, 2) : Math.max(barWidth * 0.75, 3);
     const pointedAt = hoveredDay?.at ?? hoveredSpan?.at;
     const bandWidth = Math.max((plotWidth / daysInMonth) * 0.92, barWidth + 6);
     const tasksFor = (d) => logSummary[convertDate(d.beginDate).toFormat(DAY_MONTH_FORMAT)] ?? 0;
     const domainPadding: DomainPaddingPropType = { y: 0, x: [barWidth, barWidth] };
     const xDomain: DomainTuple = [selectedDate.startOf('month').toJSDate(), selectedDate.endOf('month').toJSDate()];
+    const weekends = weekendsOf(selectedDate);
+    const weekendBands = (
+        <WeekendBands
+            weekends={weekends}
+            dayWidth={plotWidth / daysInMonth}
+            plotHeight={chartHeight - padding.top - padding.bottom}
+        />
+    );
     const dayAxis = (
         <VictoryAxis
             orientation="bottom"
@@ -406,10 +474,11 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
 
     const onlineDomain: ForAxes<DomainTuple> = { x: xDomain, y: [0, 1] };
     // Room either side of the earliest start and the latest end, on even hours so the labels read 08:00, 10:00.
-    const earliest = Math.min(...onlineTimesValues.map((d) => hourOfDay(d.beginDate)));
-    const latest = Math.max(...onlineTimesValues.map((d) => hourOfDay(d.endDate)));
-    const spanStart = Math.max(Math.floor((earliest - 0.5) / 2) * 2, 0);
-    const spanEnd = Math.min(Math.ceil((latest + 0.5) / 2) * 2, 24);
+    const earliest = Math.min(...onlineTimesValues.map((d) => d.firstHour));
+    const latest = Math.max(...onlineTimesValues.map((d) => d.lastHour));
+    // A workday's axis runs past midnight, up to the hour the next one starts.
+    const spanStart = Math.max(Math.floor((earliest - 0.5) / 2) * 2, dayStartHour);
+    const spanEnd = Math.min(Math.ceil((latest + 0.5) / 2) * 2, 24 + dayStartHour);
     const spanStep = spanEnd - spanStart > 16 ? 4 : 2;
     const spanTicks = Array.from(
         { length: Math.floor((spanEnd - spanStart) / spanStep) + 1 },
@@ -417,14 +486,7 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
     );
     // No start and end of the workday can be set in the app, only its length, so the band is taken from the
     // month itself.
-    const usual = usualHours(
-        onlineTimesValues.map((d) => {
-            const first = hourOfDay(d.beginDate);
-            const last = hourOfDay(d.endDate);
-            // A day that ran past midnight ends at the foot of the chart.
-            return { first, last: last < first ? 24 : last };
-        }),
-    );
+    const usual = usualHours(onlineTimesValues.map((d) => ({ first: d.firstHour, last: d.lastHour })));
     // What the band is, in words: under the heading, and in the description a screen reader has of the chart.
     const spanDescription = `Each bar runs from the first to the last time the computer was in use that day, breaks included.${
         usual ? ' The band is your usual hours: the median first and last time this month.' : ''
@@ -440,9 +502,17 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
     return (
         <Box ref={ref} display="grid" gap={5} css={HOVERED_BAR}>
             <Panel
-                title="Online and task time per day"
-                description={`Time at the computer and time logged to tasks. The dashed line is your workday length, ${workSettings.hoursToWork} hours.`}
-                extra={hoveredDay ? <Readout content={hoveredDay} /> : <SeriesKey />}
+                title={hasTasks ? 'Online and task time per day' : 'Online time per day'}
+                description={`${
+                    hasTasks ? 'Time at the computer and time logged to tasks.' : 'Time at the computer.'
+                } The dashed line is your workday length, ${workSettings.hoursToWork} hours.`}
+                extra={
+                    hoveredDay ? (
+                        <Readout content={hoveredDay} />
+                    ) : (
+                        <SeriesKey hasTasks={hasTasks} hasWeekend={weekends.length > 0} />
+                    )
+                }
             >
                 <VictoryChart
                     theme={chartTheme}
@@ -456,6 +526,7 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
                     padding={padding}
                     domainPadding={domainPadding}
                 >
+                    {weekendBands}
                     <VictoryAxis
                         orientation="left"
                         tickValues={onlineAxisTicks(maxOnline)}
@@ -483,19 +554,21 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
                             }}
                         />
                     )}
-                    <VictoryGroup offset={groupBarWidth + 1}>
+                    <VictoryGroup offset={hasTasks ? groupBarWidth + 1 : 0}>
                         <VictoryBar
                             {...barProps}
                             barWidth={groupBarWidth}
                             y={(d) => d.online / maxOnline}
                             style={onlineStyle}
                         />
-                        <VictoryBar
-                            {...barProps}
-                            barWidth={groupBarWidth}
-                            y={(d) => Math.min(tasksFor(d) / maxOnline, 1)}
-                            style={tasksStyle}
-                        />
+                        {hasTasks && (
+                            <VictoryBar
+                                {...barProps}
+                                barWidth={groupBarWidth}
+                                y={(d) => Math.min(tasksFor(d) / maxOnline, 1)}
+                                style={tasksStyle}
+                            />
+                        )}
                     </VictoryGroup>
                 </VictoryChart>
             </Panel>
@@ -503,7 +576,13 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
                 title="First and last online"
                 description={spanDescription}
                 // The line has a key at rest, like the chart above, so it never stands empty.
-                extra={hoveredSpan ? <Readout content={hoveredSpan} /> : <SpanKey usual={usual} />}
+                extra={
+                    hoveredSpan ? (
+                        <Readout content={hoveredSpan} />
+                    ) : (
+                        <SpanKey usual={usual} hasWeekend={weekends.length > 0} />
+                    )
+                }
             >
                 <VictoryChart
                     theme={chartTheme}
@@ -522,10 +601,12 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
                             plotHeight={chartHeight - padding.top - padding.bottom}
                         />
                     )}
+                    {weekendBands}
                     <VictoryAxis
                         orientation="left"
                         tickValues={spanTicks}
-                        tickFormat={(hour: number) => `${String(hour).padStart(2, '0')}:00`}
+                        // After midnight the hours start again: 26 is 02:00 the next morning.
+                        tickFormat={(hour: number) => `${String(hour % 24).padStart(2, '0')}:00`}
                         dependentAxis
                     />
                     {dayAxis}
@@ -536,15 +617,15 @@ export const LineChart = ({ fillHeight = null }: LineChartProps) => {
                     />
                     <VictoryBar
                         {...barProps}
-                        // A span is a line from first to last, not an amount: thin, so the band of usual hours
-                        // shows behind it and the page's weight stays with the chart of hours above.
-                        barWidth={Math.min(barWidth, SPAN_BAR_WIDTH)}
+                        // Drawn like the online bars above: the same width and the same small rounding, at both
+                        // ends here, as the bar hangs between two times.
+                        barWidth={groupBarWidth}
                         dataComponent={
                             <BarWithTooltip getTooltipLabel={spanReadoutFor} onHoverChange={onSpanHoverChange} />
                         }
-                        cornerRadius={Math.min(barWidth, SPAN_BAR_WIDTH) / 2}
-                        y0={(d) => hourOfDay(d.beginDate)}
-                        y={(d) => Math.max(hourOfDay(d.endDate), hourOfDay(d.beginDate) + 0.15)}
+                        cornerRadius={{ top: 2, bottom: 2 }}
+                        y0={(d) => d.firstHour}
+                        y={(d) => Math.max(d.lastHour, d.firstHour + 0.15)}
                         // The same Online green as in the chart above: one colour for one thing.
                         style={onlineStyle}
                     />

@@ -10,6 +10,10 @@ import { changedFields } from './savedSign.util';
 import { notifyUser } from '../../services/settings.api';
 import { NumberWithUnit, SettingActionRow, SettingRow, SettingsPanel, SettingsSection } from './SettingRow';
 import { Switch } from '../ui/switch';
+import { NativeSelect } from '../ui/native-select';
+
+/** The hours a workday can end at, after midnight. */
+const WORKDAY_END_HOURS = [1, 2, 3, 4, 5, 6, 7, 8];
 
 const schema = yup
     .object({
@@ -48,6 +52,7 @@ const schema = yup
             .typeError('Reminder interval must be a number')
             .label('Reminder interval'),
         smallNotificationsEnabled: yup.boolean().label('Notifications'),
+        workdayEndsAtHour: yup.number().required().oneOf(WORKDAY_END_HOURS).label('Workday ends at'),
     })
     .required();
 
@@ -128,6 +133,19 @@ export const WorkForm = () => {
                     }
                 >
                     <NumberWithUnit unit="hours" {...register('hoursToWork')} />
+                </SettingRow>
+                <SettingRow
+                    label="Workday ends at"
+                    description="Pick an hour you are never at work. Time after midnight, up to this hour, counts towards the day before in Summary's workday view."
+                    savedKey="work.workdayEndsAtHour"
+                >
+                    <NativeSelect w="8.5rem" {...register('workdayEndsAtHour', { valueAsNumber: true })}>
+                        {WORKDAY_END_HOURS.map((hour) => (
+                            <option key={hour} value={hour}>
+                                {String(hour).padStart(2, '0')}:00
+                            </option>
+                        ))}
+                    </NativeSelect>
                 </SettingRow>
                 <SettingRow
                     label="Session length"

@@ -1,11 +1,12 @@
 import { DateTime } from 'luxon';
-import { createContext, useCallback, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { getComparisonRange } from './components/SummaryCalendar/PeriodComparison.util';
 import {
     getPeriodFigures,
     ISummary,
     ISummaryOnlineTime,
     PeriodFigures,
+    periodOf,
     summariseLog,
     summariseOnline,
     summariseTimeOnline,
@@ -13,7 +14,8 @@ import {
 import { Logger } from './logger';
 import { TrackItemType } from './enum/TrackItemType';
 import { findAllDayItems, findAllDayItemsForEveryTrack } from './services/trackItem.api';
-import { CALENDAR_MODE, periodKey } from './SummaryContext.util';
+import { CALENDAR_MODE, DAY_MODE, periodKey, readDayMode, saveDayMode } from './SummaryContext.util';
+import { RootContext } from './RootContext';
 
 /** The figures of the month or year before the one on show, or of the same part of it. */
 export interface PreviousPeriod {
@@ -27,6 +29,11 @@ interface SummaryContextType {
     setSelectedDate: (date: DateTime) => void;
     selectedMode: CALENDAR_MODE;
     setSelectedMode: (mode: CALENDAR_MODE) => void;
+    /** Whether a day is a calendar day or a workday, which runs on past midnight. */
+    dayMode: DAY_MODE;
+    setDayMode: (mode: DAY_MODE) => void;
+    /** The hour the days of the summaries start at: 0, or the hour a workday ends. */
+    dayStartHour: number;
     logSummary: ISummary;
     onlineSummary: ISummary;
     onlineTimesSummary: ISummaryOnlineTime;
@@ -40,6 +47,9 @@ export const SummaryContext = createContext<SummaryContextType>({
     setSelectedDate: () => {},
     selectedMode: CALENDAR_MODE.MONTH,
     setSelectedMode: () => {},
+    dayMode: DAY_MODE.WORKDAY,
+    setDayMode: () => {},
+    dayStartHour: 0,
     logSummary: {},
     onlineSummary: {},
     onlineTimesSummary: {},
@@ -51,6 +61,13 @@ export const SummaryProvider = ({ children }: { children: React.ReactNode }) => 
     const [isLoading, setIsLoading] = useState(false);
     const [selectedDate, setSelectedDate] = useState<DateTime>(DateTime.now());
     const [selectedMode, setSelectedMode] = useState<CALENDAR_MODE>(CALENDAR_MODE.MONTH);
+    const [dayMode, setDayModeState] = useState<DAY_MODE>(readDayMode);
+    const setDayMode = useCallback((mode: DAY_MODE) => {
+        setDayModeState(mode);
+        saveDayMode(mode);
+    }, []);
+    const { workSettings } = useContext(RootContext);
+    const dayStartHour = dayMode === DAY_MODE.WORKDAY ? workSettings.workdayEndsAtHour : 0;
 
     const [logSummary, setLogSummary] = useState<ISummary>({});
     const [onlineSummary, setOnlineSummary] = useState<ISummary>({});
@@ -60,30 +77,29 @@ export const SummaryProvider = ({ children }: { children: React.ReactNode }) => 
     // set against the comparison of their own period.
     const [loadedPeriod, setLoadedPeriod] = useState<string | null>(null);
     const [previousByPeriod, setPreviousByPeriod] = useState<Record<string, PreviousPeriod>>({});
-    const selectedPeriod = periodKey(selectedDate, selectedMode);
+    // The figures of the period on show and of the one before change with the kind of day too.
+    const selectedPeriod = `${periodKey(selectedDate, selectedMode)}:${dayStartHour}`;
 
     const loadData = useCallback(async () => {
         setIsLoading(true);
         try {
-            // TODO, query month +1 day for sleep time
-            const beginDate = selectedDate.startOf(selectedMode.toLowerCase() as 'month' | 'week' | 'day');
-            let endDate = selectedDate.endOf(selectedMode.toLowerCase() as 'month' | 'week' | 'day');
-
-            if (selectedMode === CALENDAR_MODE.MONTH) {
-                endDate = endDate.plus({ days: 1 });
-            }
-
-            const { statusItems, logItems } = await findAllDayItemsForEveryTrack(beginDate, endDate);
-            setLogSummary(summariseLog(logItems, selectedMode));
-            setOnlineSummary(summariseOnline(statusItems, selectedMode));
-            setOnlineTimesSummary(summariseTimeOnline(statusItems, selectedMode, beginDate));
-            setLoadedPeriod(periodKey(selectedDate, selectedMode));
+            // A workday's night past midnight counts towards the day before, so the day after the period is
+            // loaded too.
+            const scope = { mode: selectedMode, period: periodOf(selectedDate, selectedMode), dayStartHour };
+            const { statusItems, logItems } = await findAllDayItemsForEveryTrack(
+                scope.period.from,
+                scope.period.to.plus({ days: 1 }),
+            );
+            setLogSummary(summariseLog(logItems, scope));
+            setOnlineSummary(summariseOnline(statusItems, scope));
+            setOnlineTimesSummary(summariseTimeOnline(statusItems, scope));
+            setLoadedPeriod(selectedPeriod);
         } catch (e) {
             Logger.error('Error loading summary data.', e);
         } finally {
             setIsLoading(false);
         }
-    }, [selectedDate, selectedMode]);
+    }, [selectedDate, selectedMode, dayStartHour, selectedPeriod]);
 
     // The period before, for the differences under the figures. Loaded apart from the period on show, so the
     // page never waits for it.
@@ -93,8 +109,8 @@ export const SummaryProvider = ({ children }: { children: React.ReactNode }) => 
             return undefined;
         }
         let isCurrent = true;
-        // A whole month is loaded a day past its end, as the month on show is above, so both are added up alike.
-        const to = selectedMode === CALENDAR_MODE.MONTH && !range.isToDate ? range.to.plus({ days: 1 }) : range.to;
+        // Loaded a day past its end, as the period on show is, so both are added up alike.
+        const to = range.to.plus({ days: 1 });
 
         Promise.all([
             findAllDayItems(range.from, to, TrackItemType.StatusTrackItem),
@@ -104,8 +120,8 @@ export const SummaryProvider = ({ children }: { children: React.ReactNode }) => 
                 // The answer for a period that was left in the meantime is dropped.
                 if (isCurrent) {
                     const figures = getPeriodFigures(
-                        summariseOnline(statusItems, selectedMode),
-                        summariseLog(logItems, selectedMode),
+                        summariseOnline(statusItems, { mode: selectedMode, period: range, dayStartHour }),
+                        summariseLog(logItems, { mode: selectedMode, period: range, dayStartHour }),
                     );
                     setPreviousByPeriod((all) => ({ ...all, [selectedPeriod]: { label: range.label, figures } }));
                 }
@@ -124,6 +140,9 @@ export const SummaryProvider = ({ children }: { children: React.ReactNode }) => 
         setSelectedDate,
         selectedMode,
         setSelectedMode,
+        dayMode,
+        setDayMode,
+        dayStartHour,
         logSummary,
         onlineSummary,
         onlineTimesSummary,
@@ -133,7 +152,7 @@ export const SummaryProvider = ({ children }: { children: React.ReactNode }) => 
 
     useEffect(() => {
         void loadData();
-    }, [selectedDate, selectedMode]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [selectedDate, selectedMode, dayStartHour]); // eslint-disable-line react-hooks/exhaustive-deps
 
     return <SummaryContext.Provider value={defaultContext}>{children}</SummaryContext.Provider>;
 };

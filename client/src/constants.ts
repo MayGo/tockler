@@ -7,7 +7,8 @@ export const DATE_TIME_DISPLAY_FORMAT_SHORT = 'd MMM, HH:mm:ss';
 export const TIME_FORMAT = 'HH:mm:ss';
 export const DAY_MONTH_LONG_FORMAT = 'd MMM';
 export const TIME_FORMAT_SHORT = 'HH:mm';
-export const BREAKPOINT_TIME = '04:00';
+/** The hour a workday ends at unless set otherwise: time online after midnight, up to it, belongs to the day before. */
+export const DAY_START_HOUR = 4;
 
 export const convertDate = (d: Date | number | DateTime): DateTime => {
     if (d instanceof DateTime) {

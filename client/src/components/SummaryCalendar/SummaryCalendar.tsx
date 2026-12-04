@@ -1,11 +1,11 @@
-import { Box, Flex, Grid, Text, VisuallyHidden, VStack } from '@chakra-ui/react';
+import { Box, Button, ButtonGroup, Flex, Grid, Text, VisuallyHidden, VStack } from '@chakra-ui/react';
 import { DateTime } from 'luxon';
 import { useContext, useEffect } from 'react';
 import { LuArrowDown, LuArrowUp } from 'react-icons/lu';
 import { RootContext } from '../../RootContext';
 import { useNavigate } from 'react-router-dom';
 import { SummaryContext } from '../../SummaryContext';
-import { CALENDAR_MODE, DAY_MONTH_FORMAT } from '../../SummaryContext.util';
+import { CALENDAR_MODE, DAY_MODE, DAY_MONTH_FORMAT } from '../../SummaryContext.util';
 import { ComparisonText, formatComparison } from './PeriodComparison.util';
 import { ReportMenu } from './ReportMenu';
 import { getPeriodFigures, PeriodFigures, periodKeyLabel, sumSummary } from './SummaryCalendar.util';
@@ -253,6 +253,33 @@ const CellContent = ({
     </VStack>
 );
 
+const clockHour = (hour: number) => `${String(hour).padStart(2, '0')}:00`;
+
+interface DayModeSwitchProps {
+    dayMode: DAY_MODE;
+    onChange: (mode: DAY_MODE) => void;
+}
+
+/** Calendar days, or workdays that run on past midnight until the hour set in Settings. */
+const DayModeSwitch = ({ dayMode, onChange }: DayModeSwitchProps) => (
+    <ButtonGroup attached variant="outline" role="group" aria-label="Count days as">
+        {[
+            { mode: DAY_MODE.CALENDAR, label: 'Calendar day' },
+            { mode: DAY_MODE.WORKDAY, label: 'Workday' },
+        ].map(({ mode, label }) => (
+            <Button
+                key={mode}
+                variant={dayMode === mode ? 'subtle' : 'outline'}
+                aria-pressed={dayMode === mode}
+                zIndex={dayMode === mode ? 1 : undefined}
+                onClick={() => onChange(mode)}
+            >
+                {label}
+            </Button>
+        ))}
+    </ButtonGroup>
+);
+
 export const SummaryCalendar = () => {
     const timerange = useStoreState((state) => state.timerange);
     const loadTimerange = useStoreActions((state) => state.loadTimerange);
@@ -267,6 +294,9 @@ export const SummaryCalendar = () => {
         onlineTimesSummary,
         previousPeriod,
         isLoading,
+        dayMode,
+        setDayMode,
+        dayStartHour,
     } = useContext(SummaryContext);
 
     const navigate = useNavigate();
@@ -367,7 +397,12 @@ export const SummaryCalendar = () => {
                 setSelectedMode={setSelectedMode}
                 focusedDate={timerange[0].toJSDate()}
                 weekCellRender={weekCellRender}
-                toolbarExtra={<ReportMenu selectedDate={selectedDate} mode={selectedMode} />}
+                toolbarExtra={
+                    <Flex gap={2} alignItems="center" flexWrap="wrap">
+                        <DayModeSwitch dayMode={dayMode} onChange={setDayMode} />
+                        <ReportMenu selectedDate={selectedDate} mode={selectedMode} />
+                    </Flex>
+                }
                 belowToolbar={
                     <>
                         <Grid
@@ -425,7 +460,10 @@ export const SummaryCalendar = () => {
                         <Text textStyle="xs" color="fg.muted" px={4} pb={2}>
                             {isMonthMode
                                 ? `Select a day to open it in the timeline. The green bar is the day's online time against your ${workSettings.hoursToWork}-hour workday.`
-                                : 'Select a month to see its days.'}
+                                : 'Select a month to see its days.'}{' '}
+                            {dayMode === DAY_MODE.WORKDAY
+                                ? `Days run from ${clockHour(dayStartHour)} to ${clockHour(dayStartHour)}: time after midnight counts towards the day before.`
+                                : 'Days run from midnight to midnight.'}
                         </Text>
                     </>
                 }

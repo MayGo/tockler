@@ -76,8 +76,33 @@ export const usualHours = (days: DaySpan[]): UsualHours | null => {
     return end > start ? { start, end } : null;
 };
 
-/** An hour of the day as a time: 8.5 is "08:30". */
+/** An hour of the day as a time: 8.5 is "08:30", and 25.5, half past one the next morning, is "01:30". */
 export const formatHourOfDay = (hours: number) => {
-    const minutes = Math.round(hours * 60);
+    const rounded = Math.round(hours * 60);
+    // Midnight that ends a day stays "24:00".
+    const minutes = rounded > 24 * 60 ? rounded - 24 * 60 : rounded;
     return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+};
+
+/**
+ * The weekends of the month a date is in, each as the midnight of its first and its last day. A weekend the
+ * month cuts in two is the one day inside it.
+ */
+export const weekendsOf = (date: DateTime): [number, number][] => {
+    const weekends: [number, number][] = [];
+    const first = date.startOf('month');
+    for (let index = 0; index < (first.daysInMonth ?? 0); index++) {
+        const day = first.plus({ days: index });
+        if (day.weekday < 6) {
+            continue;
+        }
+        const last = weekends[weekends.length - 1];
+        // A Sunday right after a Saturday ends that weekend.
+        if (last && day.weekday === 7 && day.minus({ days: 1 }).toMillis() === last[1]) {
+            last[1] = day.toMillis();
+        } else {
+            weekends.push([day.toMillis(), day.toMillis()]);
+        }
+    }
+    return weekends;
 };

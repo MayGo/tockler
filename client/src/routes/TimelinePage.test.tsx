@@ -12,7 +12,31 @@ import { mainStore } from '../store/mainStore';
 import { TimelinePage } from './TimelinePage';
 import { Provider } from '../components/ui/provider';
 
-const findAllDayItems = vi.fn();
+// The page reads the bridge to the main process as it is imported, so it is set before that.
+const { findAllDayItems, mockElectronBridge } = vi.hoisted(() => {
+    const findAllDayItems = vi.fn();
+    const invokeIpc = vi.fn().mockImplementation((channel, ...args) => {
+        if (channel === 'findAllDayItems') {
+            return findAllDayItems(...args);
+        }
+        return Promise.resolve({});
+    });
+    const mockElectronBridge = {
+        configGet: vi.fn(),
+        configSet: vi.fn(),
+        logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
+        platform: 'darwin',
+        isMas: false,
+        appVersion: vi.fn(),
+        openUrlInExternalWindow: vi.fn(),
+        invokeIpc,
+        sendIpc: vi.fn(),
+        onIpc: vi.fn(),
+        removeListenerIpc: vi.fn(),
+    };
+    vi.stubGlobal('electronBridge', mockElectronBridge);
+    return { findAllDayItems, mockElectronBridge };
+});
 
 const mockData = [
     {
@@ -24,38 +48,6 @@ const mockData = [
         taskName: 'AppTrackItem',
     },
 ];
-
-// Create a more robust mock function for invokeIpc that logs all arguments
-const invokeIpc = vi.fn().mockImplementation((channel, ...args) => {
-    console.warn('MOCK invokeIpc called with channel:', channel, 'and args:', JSON.stringify(args));
-
-    if (channel === 'findAllDayItems') {
-        return findAllDayItems(...args);
-    }
-
-    // Default return for other channels
-    return Promise.resolve({});
-});
-
-// Create the mock electronBridge global
-const mockElectronBridge = {
-    configGet: vi.fn(),
-    configSet: vi.fn(),
-    logger: {
-        info: vi.fn(),
-        error: vi.fn(),
-        warn: vi.fn(),
-        debug: vi.fn(),
-    },
-    platform: 'darwin',
-    isMas: false,
-    appVersion: vi.fn(),
-    openUrlInExternalWindow: vi.fn(),
-    invokeIpc,
-    sendIpc: vi.fn(),
-    onIpc: vi.fn(),
-    removeListenerIpc: vi.fn(),
-};
 
 const NOW = getTimestamp('2023-01-10T12:00:00');
 
