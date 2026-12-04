@@ -2,6 +2,7 @@ import { DateTime } from 'luxon';
 import { describe, expect, it } from 'vitest';
 import { ITrackItem } from '../../@types/ITrackItem';
 import {
+    blockItemAt,
     coversWholeRange,
     filterItems,
     getAppBlocks,
@@ -585,5 +586,26 @@ describe('getBlockLayers', () => {
     it('has one layer for a block of one app, and none for an item', () => {
         expect(getBlockLayers(block([['aa', 10]]))).toEqual([{ color: '#aa', share: 1 }]);
         expect(getBlockLayers({ id: 1, app: 'aa', beginDate: 0, endDate: 1 })).toEqual([]);
+    });
+});
+
+describe('blockItemAt', () => {
+    const item = (id: number, beginDate: number, endDate: number) =>
+        ({ id, app: `App ${id}`, beginDate, endDate, taskName: 'AppTrackItem' }) as const;
+    const block = {
+        ...item(0, 100, 400),
+        blockItems: [item(1, 100, 200), item(2, 200, 250), item(3, 300, 400)],
+        blockShares: [],
+    };
+
+    it('finds the item that covers the time', () => {
+        expect(blockItemAt(block, 150)?.id).toBe(1);
+        expect(blockItemAt(block, 200)?.id).toBe(2);
+        expect(blockItemAt(block, 399)?.id).toBe(3);
+    });
+
+    it('finds the nearest item for a time in a gap between items', () => {
+        expect(blockItemAt(block, 260)?.id).toBe(2);
+        expect(blockItemAt(block, 290)?.id).toBe(3);
     });
 });

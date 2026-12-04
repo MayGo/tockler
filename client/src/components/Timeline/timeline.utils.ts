@@ -222,6 +222,23 @@ export interface AppBlock extends ITrackItem {
 export const isAppBlock = (item: Partial<AppBlock> | null | undefined): item is AppBlock =>
     !!item && Array.isArray(item.blockItems);
 
+/** The item of a block at a time: the one that covers it, or the nearest one when the time falls in a gap. */
+export const blockItemAt = (block: AppBlock, time: number): ITrackItem | undefined => {
+    let nearest: ITrackItem | undefined;
+    let nearestDistance = Infinity;
+    for (const item of block.blockItems) {
+        if (item.beginDate <= time && time < item.endDate) {
+            return item;
+        }
+        const distance = time < item.beginDate ? item.beginDate - time : time - item.endDate;
+        if (distance < nearestDistance) {
+            nearest = item;
+            nearestDistance = distance;
+        }
+    }
+    return nearest;
+};
+
 /** From this share of a block's time, the block carries its main app's name as well as its icon. */
 const LEADING_SHARE = 0.7;
 
