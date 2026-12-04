@@ -10,6 +10,7 @@ import { NewLogButton } from '../components/Timeline/NewLogButton';
 import { Search } from '../components/Timeline/Search';
 import {
     BarClusterPanel,
+    ChartKey,
     DayOverview,
     ItemEditorPanel,
     Timeline,
@@ -175,19 +176,23 @@ export function TimelinePage() {
                               </Flex>
                           )}
                 </Flex>
-                {/* In a narrower window the range controls get a line of their own. Then the whole day, then the
-                    range in detail with the key for both charts under it. The overview folds away when the whole
-                    day is in view; with the controls above it, the button that was pressed stays under the
-                    pointer. */}
+                {/* In a narrower window the range controls get a line of their own. Then the range in detail, the
+                    whole day under it, and the key for both. The overview folds away when the whole day is in
+                    view; being under the chart, that moves nothing above it. */}
                 {!isEmptyDay && !hasOneLineControls && (
                     <Box mt={2}>
                         <VisibleRange />
                     </Box>
                 )}
-                {/* One panel for both charts: the marked part of the overview is what the lanes under it show. */}
+                {/* One panel for both charts: the marked part of the overview is what the lanes above it show. */}
                 <Box mt={2} bg="bg.subtle" borderRadius="md">
-                    {!isEmptyDay && <DayOverview />}
                     <Timeline />
+                    {!isEmptyDay && (
+                        <>
+                            <DayOverview />
+                            <ChartKey />
+                        </>
+                    )}
                 </Box>
                 <BarClusterPanel />
                 <ItemEditorPanel />
