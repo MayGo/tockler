@@ -195,6 +195,30 @@ const DialSeam = ({
     );
 };
 
+// The short lines that tie each hour label to its place on the ring: from just outside the ring towards the label.
+const TICK_GAP = 1;
+const TICK_LENGTH = 4;
+
+/** A thin line at the top, the right, the bottom and the left of the ring, where the four hour labels point. */
+const HourTicks = ({ width }: { width: number }) => {
+    const centre = width / 2;
+    const from = centre + TICK_GAP;
+    return (
+        <g stroke="var(--chakra-colors-fg-subtle)" strokeWidth={1} strokeLinecap="round">
+            {[0, 90, 180, 270].map((angle) => (
+                <line
+                    key={angle}
+                    x1={centre}
+                    x2={centre}
+                    y1={centre - from}
+                    y2={centre - from - TICK_LENGTH}
+                    transform={`rotate(${angle} ${centre} ${centre})`}
+                />
+            ))}
+        </g>
+    );
+};
+
 /** The current time, as a hand across the ring. The ring's outlines run on under it. */
 const NowHand = ({
     angle,
@@ -373,6 +397,7 @@ export const OnlineChart = ({ items }: { items: ITrackItem[] }) => {
                         pointerEvents="none"
                     >
                         <svg width={width} height={width} overflow="visible" aria-hidden>
+                            <HourTicks width={width} />
                             {mode === CLOCK_MODE.HOURS_12 && (
                                 <DialSeam
                                     {...ring}
