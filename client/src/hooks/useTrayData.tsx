@@ -10,7 +10,8 @@ import { findAllDayItems, findFirstChunkLogItems } from '../services/trackItem.a
 export const useTrayData = () => {
     const [isLoading, setIsLoading] = useState(false);
     const [statusItems, setStatusItems] = useState<ITrackItem[]>([]);
-    const [logItems, setLogItems] = useState<ITrackItem[]>([]);
+    // Undefined until the first load, so an empty list means there are no tasks rather than none loaded yet.
+    const [logItems, setLogItems] = useState<ITrackItem[]>();
     const [runningLogItem, setRunningLogItem] = useState<ITrackItem>();
 
     // The main process announces started/stopped log items once they are saved; reload the list then.

@@ -18,9 +18,13 @@ interface TrayItemEditProps {
     saveTimelineItem: (item: any, colorScope: string) => void;
     /** Tasks worked on before. A task typed again starts with the colour it already has. */
     knownTasks?: Pick<ITrackItem, 'app' | 'color'>[];
+    /** Puts the cursor in the name field when the form opens. */
+    autoFocus?: boolean;
+    /** Called on Escape. Without it the key does nothing here. */
+    onCancel?: () => void;
 }
 
-export const TrayItemEdit = ({ saveTimelineItem, knownTasks = [] }: TrayItemEditProps) => {
+export const TrayItemEdit = ({ saveTimelineItem, knownTasks = [], autoFocus, onCancel }: TrayItemEditProps) => {
     const { windowIsActive } = useWindowFocused();
     const [trackItem, setTrackItem] = useState(EMPTY_SELECTED_ITEM);
     // Set by a press of Start without a name; typing a name clears it.
@@ -73,7 +77,19 @@ export const TrayItemEdit = ({ saveTimelineItem, knownTasks = [] }: TrayItemEdit
     };
 
     return (
-        <form onSubmit={onSubmit} aria-label="Start a task" noValidate>
+        <form
+            onSubmit={onSubmit}
+            onKeyDown={(event) => {
+                // The colour picker's menu is inside the form. Escape there closes only the menu.
+                const inMenu = event.target instanceof Element && event.target.closest('[role="dialog"]') !== null;
+                if (event.key === 'Escape' && onCancel && !inMenu) {
+                    event.preventDefault();
+                    onCancel();
+                }
+            }}
+            aria-label="Start a task"
+            noValidate
+        >
             {/* Two rows: the name has the popup's whole width, and the description has what the colour and
                 Start leave of the second, so a sentence fits while it is typed. */}
             <Field.Root required invalid={nameMissing}>
@@ -83,6 +99,7 @@ export const TrayItemEdit = ({ saveTimelineItem, knownTasks = [] }: TrayItemEdit
                 </Field.Label>
                 <Input
                     ref={nameRef}
+                    autoFocus={autoFocus}
                     value={trackItem.app}
                     placeholder="e.g. Client project"
                     aria-describedby={nameMissing ? 'tray-task-name-error' : undefined}

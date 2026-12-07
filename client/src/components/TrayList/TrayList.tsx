@@ -27,16 +27,15 @@ function TrayListPlain({
     if (items.length === 0) {
         return (
             <Text color="fg.muted" px={4} py={6} textAlign="center">
-                No tasks yet. Name one above and press Start.
+                Tasks you start are listed here, to start again with one click.
             </Text>
         );
     }
 
     return (
+        // The heading is above the scrolling box, with the button for a new task. While the form is open that
+        // heading names the form, so the list keeps a name of its own.
         <Box as="section" aria-label="Recent tasks">
-            <Text as="h2" textStyle="xs" fontWeight="medium" color="fg.muted" px={4} pt={3} pb={1}>
-                Recent tasks
-            </Text>
             {/* Room under the last row, so it clears the fade at the bottom of the list. */}
             <VStack as="ul" gap={0} align="stretch" listStyleType="none" pb={7}>
                 {items.map((item, index) => (

@@ -1,6 +1,6 @@
-import { Box, Button, Flex, Separator } from '@chakra-ui/react';
-import { LuChevronDown, LuChevronUp } from 'react-icons/lu';
-import { memo, useEffect, useState } from 'react';
+import { Box, Button, Flex, Separator, Text } from '@chakra-ui/react';
+import { LuChevronDown, LuChevronUp, LuPlus, LuX } from 'react-icons/lu';
+import { memo, useEffect, useRef, useState } from 'react';
 import { ITrackItem } from '../@types/ITrackItem';
 import { LoadingLine } from '../components/LoadingLine';
 import { OnlineChart, OnlineSummary } from '../components/TrayLayout/OnlineChart';
@@ -14,6 +14,7 @@ import { TrayItemEdit } from './tray/TrayItemEdit';
 
 const EMPTY_ARRAY = [];
 const DIAL_STORAGE_KEY = 'tockler_tray_dial';
+const NEW_TASK_FORM_ID = 'tray-new-task';
 
 const TrayAppPageTemp = () => {
     const { isLoading, statusItems, logItems, refreshData, runningLogItem, setRunningLogItem } = useTrayData();
@@ -28,6 +29,19 @@ const TrayAppPageTemp = () => {
             localStorage.setItem(DIAL_STORAGE_KEY, shown ? 'hidden' : 'shown');
             return !shown;
         });
+    };
+
+    // The form for a new task opens from a button above the list: most starts are a press on a recent task's
+    // row, and the closed form leaves that list room under the dial. With no tasks yet the form is all there is
+    // to do, so it is open and has no button.
+    const [formOpen, setFormOpen] = useState(false);
+    const noTasks = logItems?.length === 0;
+    const showForm = formOpen || noTasks;
+    const newTaskButtonRef = useRef<HTMLButtonElement>(null);
+    const closeForm = () => {
+        setFormOpen(false);
+        // The button stays where it was, so focus goes back to it rather than to the page.
+        newTaskButtonRef.current?.focus();
     };
 
     // Refresh data when window becomes active
@@ -60,16 +74,7 @@ const TrayAppPageTemp = () => {
                 {isLoading && <LoadingLine />}
             </Box>
 
-            <Box px={4} pt={2} pb={3}>
-                <TrayItemEdit
-                    knownTasks={logItems}
-                    saveTimelineItem={(trackItem: ITrackItem) => {
-                        void startNewLogItem(trackItem);
-                        void refreshData();
-                    }}
-                />
-            </Box>
-            <Box px={4} pb={2} position="relative">
+            <Box px={4} pt={2} pb={2} position="relative">
                 <Flex alignItems="center" justifyContent="space-between" gap={2} minH={6}>
                     <Button
                         variant="ghost"
@@ -77,7 +82,7 @@ const TrayAppPageTemp = () => {
                         ml={-2}
                         position={showDial ? 'absolute' : 'static'}
                         left={5}
-                        top={0}
+                        top={2}
                         zIndex={1}
                         aria-expanded={showDial}
                         _expanded={{ bg: 'transparent' }}
@@ -91,7 +96,44 @@ const TrayAppPageTemp = () => {
                 {showDial && <OnlineChart items={statusItems || EMPTY_ARRAY} />}
             </Box>
             <Separator borderColor="border" />
-            {/* Only the list scrolls: the form to start a task stays in reach however far down the list is. */}
+            {/* Only the list scrolls: the button and form to start a task stay in reach however far down it is. */}
+            <Box px={4} pt={showForm ? 3 : 2} pb={showForm ? 3 : 1}>
+                {!noTasks && (
+                    <Flex alignItems="center" justifyContent="space-between" gap={2} minH={8}>
+                        {/* With the form open the line below it sets the list apart, so the heading names the form. */}
+                        <Text as="h2" textStyle="xs" fontWeight="medium" color="fg.muted">
+                            {formOpen ? 'New task' : 'Recent tasks'}
+                        </Text>
+                        <Button
+                            ref={newTaskButtonRef}
+                            variant="outline"
+                            size="xs"
+                            aria-expanded={formOpen}
+                            aria-controls={formOpen ? NEW_TASK_FORM_ID : undefined}
+                            onClick={() => (formOpen ? closeForm() : setFormOpen(true))}
+                        >
+                            {formOpen ? <LuX /> : <LuPlus />}
+                            {formOpen ? 'Cancel' : 'New task'}
+                        </Button>
+                    </Flex>
+                )}
+                {showForm && (
+                    <Box id={NEW_TASK_FORM_ID} mt={noTasks ? 0 : 2}>
+                        <TrayItemEdit
+                            knownTasks={logItems}
+                            autoFocus={formOpen}
+                            onCancel={noTasks ? undefined : closeForm}
+                            saveTimelineItem={(trackItem: ITrackItem) => {
+                                void startNewLogItem(trackItem);
+                                void refreshData();
+                                closeForm();
+                            }}
+                        />
+                    </Box>
+                )}
+            </Box>
+            {/* An open form is a step apart from the list: a line keeps its last field from reading as a row. */}
+            {showForm && <Separator borderColor="border" />}
             <Box position="relative" flex="1" minH={0}>
                 <Box
                     h="100%"
@@ -101,7 +143,7 @@ const TrayAppPageTemp = () => {
                     css={LIST_SCROLLBAR}
                 >
                     <TrayList
-                        lastLogItems={logItems as AggregatedTrackItem[]}
+                        lastLogItems={(logItems ?? EMPTY_ARRAY) as AggregatedTrackItem[]}
                         runningLogItem={runningLogItem}
                         stopRunningLogItem={stopRunningLogItemEvent}
                         startNewLogItem={startNewLogItemEvent}
