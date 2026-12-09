@@ -26,7 +26,7 @@ const { findAllDayItems, mockElectronBridge } = vi.hoisted(() => {
         configSet: vi.fn(),
         logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
         platform: 'darwin',
-        isMas: false,
+        distribution: 'direct',
         appVersion: vi.fn(),
         openUrlInExternalWindow: vi.fn(),
         invokeIpc,

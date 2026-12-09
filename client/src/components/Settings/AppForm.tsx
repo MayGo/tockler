@@ -32,6 +32,7 @@ export const AppForm = () => {
     const macAutoHideMenuBarEnabled = getMacAutoHideMenuBarEnabled();
     const reportSaved = useReportSaved();
     const isUpdateManaged = useManagedPolicy().autoUpdate !== undefined;
+    const { distribution } = window.electronBridge;
     const onChangeNativeThemeChange = (event: ChangeEvent<HTMLInputElement>) => {
         saveNativeThemeChange(event.target.checked);
         reportSaved('general.nativeTheme');
@@ -70,33 +71,46 @@ export const AppForm = () => {
                 >
                     <Switch defaultChecked={isNativeThemeEnabled} onChange={onChangeNativeThemeChange} />
                 </SettingRow>
-                <SettingRow
-                    label="Open Tockler at login"
-                    description="Start recording as soon as you sign in."
-                    savedKey="general.openAtLogin"
-                >
-                    <Switch defaultChecked={openAtLogin} onChange={onChangeOpenAtLogin} />
-                </SettingRow>
-                <SettingRow
-                    label="Update automatically"
-                    description={`Download and install new versions in the background.${isUpdateManaged ? ` ${MANAGED_NOTE}` : ''}`}
-                    savedKey="general.autoUpdate"
-                    disabled={isUpdateManaged}
-                >
-                    <Switch
-                        defaultChecked={isAutoUpdateEnabled}
-                        disabled={isUpdateManaged}
-                        onChange={onChangeAutoUpdate}
-                    />
-                </SettingRow>
-                <SettingActionRow>
-                    <Text flex="1" color="fg.muted">
-                        The answer comes as a notification.
-                    </Text>
-                    <Button variant="outline" onClick={() => void checkForUpdates()}>
-                        Check for updates
-                    </Button>
-                </SettingActionRow>
+                {distribution === 'microsoft-store' ? (
+                    <SettingActionRow>
+                        <Text flex="1" color="fg.muted">
+                            Windows starts Tockler when you sign in. To stop that, turn Tockler off in Windows Settings
+                            under Apps &gt; Startup.
+                        </Text>
+                    </SettingActionRow>
+                ) : (
+                    <SettingRow
+                        label="Open Tockler at login"
+                        description="Start recording as soon as you sign in."
+                        savedKey="general.openAtLogin"
+                    >
+                        <Switch defaultChecked={openAtLogin} onChange={onChangeOpenAtLogin} />
+                    </SettingRow>
+                )}
+                {distribution === 'direct' && (
+                    <>
+                        <SettingRow
+                            label="Update automatically"
+                            description={`Download and install new versions in the background.${isUpdateManaged ? ` ${MANAGED_NOTE}` : ''}`}
+                            savedKey="general.autoUpdate"
+                            disabled={isUpdateManaged}
+                        >
+                            <Switch
+                                defaultChecked={isAutoUpdateEnabled}
+                                disabled={isUpdateManaged}
+                                onChange={onChangeAutoUpdate}
+                            />
+                        </SettingRow>
+                        <SettingActionRow>
+                            <Text flex="1" color="fg.muted">
+                                The answer comes as a notification.
+                            </Text>
+                            <Button variant="outline" onClick={() => void checkForUpdates()}>
+                                Check for updates
+                            </Button>
+                        </SettingActionRow>
+                    </>
+                )}
                 <SettingRow
                     label="Purple menu bar icon"
                     description="Use the coloured icon instead of the plain one."

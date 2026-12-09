@@ -15,6 +15,7 @@ import { logManager, setCrashReportsEnabled } from '../utils/log-manager';
 import { managedSettingValue } from '../utils/managed-settings';
 import { isTrustedSender, onTrustedIpc } from '../utils/trusted-ipc';
 import { keepRecoveryKey, tryRecoveryKey } from './database-key';
+import { getDistribution } from './distribution';
 import { applyRequiredLock, finishInterruptedLockChange } from './database-lock';
 import { chooseRecoveryKey } from './recovery-key';
 import WindowManager, { sendToMainWindow, sendToTrayWindow } from './window-manager';
@@ -148,6 +149,11 @@ export default class AppManager {
     }
 
     static setOpenAtLogin() {
+        // The package's startup task starts it, and the user turns that on and off in Windows Settings
+        if (getDistribution() === 'microsoft-store') {
+            return;
+        }
+
         let openAtLogin = config.persisted.get('openAtLogin');
 
         const firstTime = typeof openAtLogin === 'undefined';

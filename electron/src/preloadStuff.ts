@@ -2,6 +2,7 @@
 // Exposes the channel the page's Sentry SDK uses to hand events to the main process.
 import '@sentry/electron/preload';
 import { contextBridge, ipcRenderer } from 'electron';
+import { getDistribution } from './app/distribution';
 import {
     CONFIG_GET_CHANNEL,
     CONFIG_SET_CHANNEL,
@@ -44,7 +45,7 @@ contextBridge.exposeInMainWorld('electronBridge', {
         }
     },
     platform: process.platform,
-    isMas: process.mas === true,
+    distribution: getDistribution(),
     crashReports,
     appVersion: () => ipcRenderer.invoke('get-app-version'),
 

@@ -251,6 +251,18 @@ jobs:
                   node ../.github/scripts/smoke-test-package.mjs "$env:ProgramFiles\Tockler\Tockler.exe" --start-only
                   if ($LASTEXITCODE -ne 0) { exit 1 }
 
+            # Uploaded by hand in Partner Center, never to the GitHub release. Left unsigned: the Store signs it.
+            # The installers are already released at this point, and a failure here must not skip their attestation.
+            - name: Build Microsoft Store Package
+              if: runner.os == 'Windows'
+              continue-on-error: true
+              timeout-minutes: 15
+              shell: bash
+              run: |
+                  cd electron
+                  export ELECTRON_BUILDER_SILENT=true
+                  pnpm build_store
+
             # Packaged builds cannot be driven from outside, so this runs the same code unpackaged
             - name: Database Lock Test
               timeout-minutes: 10
@@ -292,6 +304,7 @@ jobs:
                       electron/packaged/*.AppImage
                       electron/packaged/*.exe
                       electron/packaged/*.msi
+                      electron/packaged/*.appx
 
             - name: Upload Artifacts
               uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -304,6 +317,7 @@ jobs:
                       electron/packaged/*.rpm
                       electron/packaged/*.exe
                       electron/packaged/*.msi
+                      electron/packaged/*.appx
 
             - name: Upload macOS Update Manifest
               if: runner.os == 'macOS'

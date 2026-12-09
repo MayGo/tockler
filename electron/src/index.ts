@@ -5,6 +5,7 @@ import { app } from 'electron';
 import contextMenu from 'electron-context-menu';
 import AppManager from './app/app-manager';
 import AppUpdater from './app/app-updater';
+import { getDistribution } from './app/distribution';
 import { applyNetworkPolicy, denyWebPermissions, guardNavigation } from './app/navigation-guard';
 import { movePageStorage } from './app/move-page-storage';
 import { registerPageScheme, servePage } from './app/page-protocol';
@@ -20,7 +21,10 @@ let logger = logManager.getLogger('AppIndex');
 // Log app version
 logger.info(`Tockler version: ${app.getVersion()}`);
 
-app.setAppUserModelId('ee.trimatech.tockler');
+// A Store package has its own ID, and Windows only shows notifications sent under it
+if (getDistribution() !== 'microsoft-store') {
+    app.setAppUserModelId('ee.trimatech.tockler');
+}
 
 /* Single Instance Check */
 

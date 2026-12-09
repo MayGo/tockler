@@ -1,0 +1,3 @@
+<desktop:Extension Category="windows.startupTask" Executable="app\Tockler.exe" EntryPoint="Windows.FullTrustApplication">
+  <desktop:StartupTask TaskId="TocklerStartup" Enabled="true" DisplayName="Tockler" />
+</desktop:Extension>

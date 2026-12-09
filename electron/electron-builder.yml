@@ -91,6 +91,25 @@ win:
           arch:
               - x64
 
+# Microsoft Store package, built on its own with `pnpm build_store` and uploaded in Partner Center. It is never
+# published to GitHub, and the Store signs and updates it. Tile images are in build/appx.
+appx:
+    artifactName: ${name}-${version}-store-${arch}.${ext}
+    # The three below come from Partner Center, Product identity, once the name Tockler is reserved there.
+    identityName: 'RESERVE.IN.PARTNER.CENTER'
+    publisher: 'CN=RESERVE-IN-PARTNER-CENTER'
+    publisherDisplayName: 'Maigo Erit'
+    applicationId: Tockler
+    displayName: Tockler
+    backgroundColor: transparent
+    languages: en-US
+    # 1903 is the first version that lets a packaged app change files that already exist in AppData, so the
+    # database of an earlier setup install is used in place instead of a copy.
+    minVersion: '10.0.18362.0'
+    maxVersionTested: '10.0.26100.0'
+    # Windows starts the app at sign-in through this task. Electron's login item writes a registry key that a
+    # Store package cannot use.
+    customExtensionsPath: build/appx-startup-task.xml
 nsis:
     artifactName: ${name}-${version}-setup-${os}-${arch}.${ext}
     oneClick: false

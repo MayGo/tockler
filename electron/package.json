@@ -57,6 +57,7 @@
         "build_mac": "electron-builder -c electron-builder.yml --mac",
         "build_linux": "electron-builder -c electron-builder.yml --linux",
         "build_windows": "electron-builder -c electron-builder.yml --win",
+        "build_store": "electron-builder -c electron-builder.yml --win appx --x64 --arm64 --publish never",
         "prepare_client": "node -e \"require('fs').cpSync('../client/dist', 'dist-electron', { recursive: true })\"",
         "release": "electron-builder -c electron-builder.yml"
     },

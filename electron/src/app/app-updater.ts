@@ -4,6 +4,7 @@ import { existsSync } from 'fs';
 import { dirname, join } from 'path';
 import { config } from '../utils/config';
 import { managedPolicy } from '../utils/managed-policy';
+import { getDistribution, STORE_NAMES } from './distribution';
 import { showNotification } from './notification';
 
 import { getCurrentState } from '../background/watchStates/watchAndPropagateState';
@@ -28,6 +29,11 @@ function isAutoUpdatableBuild() {
     // - macOS: DMG
     // - Linux: AppImage
     // - Windows: NSIS
+
+    // A store updates its own copies
+    if (getDistribution() !== 'direct') {
+        return false;
+    }
 
     // Check if we are running a packaged app (not in development)
     if (!app.isPackaged) {
@@ -178,6 +184,12 @@ export default class AppUpdater {
 
         if (managedPolicy.autoUpdate === false) {
             showNotification({ body: 'Your organisation installs updates of Tockler.', silent: true });
+            return;
+        }
+
+        const distribution = getDistribution();
+        if (distribution !== 'direct') {
+            showNotification({ body: `${STORE_NAMES[distribution]} updates Tockler.`, silent: true });
             return;
         }
 

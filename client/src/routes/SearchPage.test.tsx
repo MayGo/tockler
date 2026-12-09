@@ -55,7 +55,7 @@ const mockElectronBridge = {
         debug: vi.fn(),
     },
     platform: 'darwin',
-    isMas: false,
+    distribution: 'direct',
     appVersion: vi.fn(),
     openUrlInExternalWindow: vi.fn(),
     invokeIpc,
