@@ -67,7 +67,7 @@
     },
     "devDependencies": {
         "@libsql/client": "^0.18.0",
-        "@sentry/electron": "^8.5.0",
+        "@sentry/electron": "^8.6.0",
         "@types/better-sqlite3": "^9.6.0",
         "@types/fs-extra": "^11.0.4",
         "@types/lodash": "^4.17.28",
@@ -78,7 +78,7 @@
         "csv-stringify": "^6.9.0",
         "drizzle-kit": "^0.31.11",
         "drizzle-orm": "^0.45.4",
-        "electron": "45.6.0",
+        "electron": "45.8.2",
         "electron-builder": "26.18.0",
         "electron-builder-squirrel-windows": "26.18.0",
         "electron-context-menu": "5.1.0",
@@ -93,11 +93,11 @@
         "luxon": "^3.7.2",
         "menubar": "9.5.3",
         "moment": "2.31.0",
-        "oxlint": "^1.96.0",
-        "oxlint-tsgolint": "^7.0.2009",
+        "oxlint": "^1.99.0",
+        "oxlint-tsgolint": "^7.1.2000",
         "randomcolor": "0.6.2",
-        "typescript": "~7.0.2",
-        "vite": "^8.4.0",
+        "typescript": "~7.1.2",
+        "vite": "^8.4.5",
         "vite-plugin-electron": "^1.2.0",
         "vitest": "^5.1.2"
     }
