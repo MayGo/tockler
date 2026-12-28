@@ -14,3 +14,6 @@ client/.env.development
 *.pfx
 *.pvk
 *.provisionprofile
+
+# Local Claude worktrees are not repository content
+/.claude/worktrees/
