@@ -155,7 +155,7 @@ export const SmallTimelineChart = memo(({ slim = false }: SmallTimelineChartProp
     // so the whole day shows where they occurred.
     const matchedAppItems = matchedItems.filter((item) => item.taskName === TrackItemType.AppTrackItem);
     // At a day to the strip, time away from the computer is the gap between the online bars: an outline a few
-    // pixels wide for each offline period, or a stripe one pixel wide for a short idle one, is a speck.
+    // pixels wide for each offline period, or a bar one pixel wide for a short idle one, is a speck.
     const msPerPixel = (timerange[1].toMillis() - timerange[0].toMillis()) / Math.max((width ?? 0) - 40, 1);
     const overviewStatusItems = statusTrackItems.filter(
         (item) =>

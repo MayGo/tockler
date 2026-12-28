@@ -49,24 +49,18 @@ export const getMergedDurationMs = (items: ITrackItem[], range: DateTime[]) => {
 
 const HIGHLIGHT_STROKE = { light: '#d97706', dark: '#fbbf24' };
 
-/** Id of the SVG pattern that draws idle time as stripes. The timeline defines it once for the page. */
-export const IDLE_PATTERN_ID = 'tockler-idle-stripes';
+/** Idle time is a dim wash of its colour, so that it recedes behind online time. */
+export const IDLE_FILL_OPACITY = 0.3;
+export const IDLE_EDGE_OPACITY = 0.45;
 
 type StatusDatum = { taskName?: string; app?: string; color?: string } | undefined;
 
 const isStatus = (datum: StatusDatum, state: string) => datum?.taskName === 'StatusTrackItem' && datum.app === state;
+const isIdle = (datum: StatusDatum) => isStatus(datum, 'IDLE');
 const isOffline = (datum: StatusDatum) => isStatus(datum, 'OFFLINE');
 
-/** Online is a solid bar, idle is striped and offline is an outline. */
-const statusFill = (datum: StatusDatum) => {
-    if (isStatus(datum, 'IDLE')) {
-        return `url(#${IDLE_PATTERN_ID})`;
-    }
-    if (isOffline(datum)) {
-        return 'transparent';
-    }
-    return displayColor(datum?.color);
-};
+/** Online is a solid bar, idle a dim one and offline an outline. */
+const statusFill = (datum: StatusDatum) => (isOffline(datum) ? 'transparent' : displayColor(datum?.color));
 
 const statusEdge = (datum: StatusDatum, fallback: string) => displayColor(datum?.color) || fallback;
 
@@ -104,7 +98,9 @@ export const titleHighlightBarStyle = (keyword: string, { isDark, stroke, stroke
     return {
         // On the dark theme a colour too deep to be made out against the chart is lifted until it can be.
         fill: ((args) => themedColor(statusFill(args.datum), isDark)) satisfies StringOrCallback,
-        fillOpacity: ((args) => (isFaded(args) ? 0.3 : 1)) satisfies NumberOrCallback,
+        fillOpacity: ((args) =>
+            isIdle(args.datum) ? IDLE_FILL_OPACITY : isFaded(args) ? 0.3 : 1) satisfies NumberOrCallback,
+        strokeOpacity: ((args) => (isIdle(args.datum) ? IDLE_EDGE_OPACITY : 1)) satisfies NumberOrCallback,
         stroke: ((args) =>
             isMatch(args)
                 ? HIGHLIGHT_STROKE[theme]

@@ -82,6 +82,15 @@ describe('titleSearch utils', () => {
         expect([style.fill(online), style.fillOpacity(online), style.strokeWidth(online)]).toEqual(['#4C9A2A', 1, 1]);
     });
 
+    it('draws idle time dimmer than online time, in its own colour', () => {
+        const style = titleHighlightBarStyle('', { isDark: false, stroke: 'white', strokeWidth: 0.5 });
+        const idle = { datum: { taskName: 'StatusTrackItem', app: 'IDLE', color: '#123456' } };
+
+        expect(style.fill(idle)).toBe('#123456');
+        expect(style.fillOpacity(idle)).toBeLessThan(0.5);
+        expect(style.strokeOpacity(idle)).toBeLessThan(0.5);
+    });
+
     it('leaves bars unchanged without a keyword', () => {
         const style = titleHighlightBarStyle('', { isDark: true, stroke: 'black', strokeWidth: 0.5 });
         const bar = { datum: { title: 'Code', color: '#00ff00' } };

@@ -18,7 +18,7 @@ import { SmallTimelineChart } from './SmallTimelineChart';
 import { TimelineItemEdit } from './TimelineItemEdit';
 import { useHasMixedBlocks } from './groupedKey';
 import { coversWholeRange } from './timeline.utils';
-import { IDLE_PATTERN_ID } from './titleSearch.utils';
+import { IDLE_EDGE_OPACITY, IDLE_FILL_OPACITY } from './titleSearch.utils';
 import { ColorSwatch } from '../ColorSwatch';
 
 // Both charts start after this gutter, so their time axes line up and the row labels have a place.
@@ -39,14 +39,14 @@ const STATUS_KEY = [
     { app: 'OFFLINE', label: 'Offline', color: '#f31b1b' },
 ];
 
-// The key repeats the bars' look: solid for online, stripes for idle, an outline for offline.
+// The key repeats the bars' look: solid for online, dim for idle, an outline for offline.
 const statusSwatch = (app: string, color: string) =>
     app === 'IDLE'
         ? {
-              background: `repeating-linear-gradient(135deg, ${color} 0 2px, transparent 2px 4px)`,
+              background: `color-mix(in srgb, ${color} ${IDLE_FILL_OPACITY * 100}%, transparent)`,
               // Amber on white is too faint to make out a 12px mark: the light theme darkens its edge.
-              outline: `1px solid color-mix(in srgb, ${color} 60%, black)`,
-              _dark: { outline: `1px solid ${color}` },
+              outline: `1px solid color-mix(in srgb, color-mix(in srgb, ${color} 60%, black) ${IDLE_EDGE_OPACITY * 100}%, transparent)`,
+              _dark: { outline: `1px solid color-mix(in srgb, ${color} ${IDLE_EDGE_OPACITY * 100}%, transparent)` },
           }
         : app === 'OFFLINE'
           ? { background: 'transparent', boxShadow: `inset 0 0 0 1.5px ${color}` }
@@ -189,28 +189,11 @@ export const Timeline = memo(() => {
     const isEmptyDay = useIsEmptyDay();
     const neighbours = useNeighbourDays(timerange[0], isEmptyDay);
     const goToDay = (day: DateTime) => loadTimerange([day.startOf('day'), day.endOf('day')]);
-    const statusKey = useStatusKey();
     const createNewTask = useCreateNewTask();
 
     const containerRef = useRef<HTMLDivElement>(null);
-    const idleColor = statusKey.find((entry) => entry.app === 'IDLE')?.color ?? '#f5a623';
     return (
         <Box ref={containerRef} minW={0} scrollMarginTop="7rem">
-            {/* The stripes for idle time, shared by both charts. */}
-            <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden>
-                <defs>
-                    <pattern
-                        id={IDLE_PATTERN_ID}
-                        width="4"
-                        height="4"
-                        patternUnits="userSpaceOnUse"
-                        patternTransform="rotate(45)"
-                    >
-                        <rect width="4" height="4" fill={idleColor} opacity="0.25" />
-                        <rect width="2" height="4" fill={idleColor} />
-                    </pattern>
-                </defs>
-            </svg>
             <ChartWell>
                 {ROWS.map(({ label, centre }) => (
                     <Text
