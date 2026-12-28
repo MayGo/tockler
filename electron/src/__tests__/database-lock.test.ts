@@ -174,6 +174,35 @@ describe('database lock', () => {
         }
     });
 
+    it('leaves the secret store alone when only asked for the status, and when unlocking', async () => {
+        const { getDatabaseLock, setDatabaseLock } = await loadLock();
+        const expectUntouched = () => {
+            expect(safeStorage.isAsyncEncryptionAvailable).not.toHaveBeenCalled();
+            expect(safeStorage.encryptStringAsync).not.toHaveBeenCalled();
+            expect(safeStorage.decryptStringAsync).not.toHaveBeenCalled();
+        };
+        vi.clearAllMocks();
+
+        expect((await getDatabaseLock()).unavailableReason).toBeNull();
+        expectUntouched();
+
+        await setDatabaseLock(true);
+        expect(safeStorage.isAsyncEncryptionAvailable).toHaveBeenCalled();
+        vi.clearAllMocks();
+
+        await setDatabaseLock(false);
+        expectUntouched();
+    });
+
+    it('refuses to lock when access to the secret store is denied', async () => {
+        const { setDatabaseLock } = await loadLock();
+        safeStorage.isAsyncEncryptionAvailable.mockImplementation(async () => false);
+
+        await expect(setDatabaseLock(true)).rejects.toThrow(/no access to a secret store/);
+        expect(database.encrypted).toBe(false);
+        expect(storedLock()).toBeUndefined();
+    });
+
     it('refuses to lock when the secret store hands back something else than it was given', async () => {
         const { setDatabaseLock } = await loadLock();
         safeStorage.decryptStringAsync.mockImplementation(async () => ({

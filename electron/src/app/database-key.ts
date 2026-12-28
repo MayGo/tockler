@@ -37,15 +37,28 @@ export function clearStoredLock() {
     config.persisted.delete(LOCK_CONFIG_KEY);
 }
 
-/** Why the key cannot be kept safely on this computer, or null when it can. */
-export async function keyStoreProblem(): Promise<string | null> {
+/**
+ * Why the key cannot be kept safely on this computer, or null when nothing rules it out.
+ * Never touches the secret store, so it is safe to call just to show the setting: macOS would ask for the
+ * keychain password.
+ */
+export async function knownKeyStoreProblem(): Promise<string | null> {
     await app.whenReady();
     // Without a keyring, Linux falls back to a password that is written in Chromium's source code.
     if (process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text') {
         return 'No system keyring (GNOME Keyring or KWallet) is running to keep the key in.';
     }
+    return null;
+}
+
+/** Opens the secret store to see that it works. The system may prompt, so call it only to store a key. */
+export async function keyStoreProblem(): Promise<string | null> {
+    const problem = await knownKeyStoreProblem();
+    if (problem) {
+        return problem;
+    }
     if (!(await safeStorage.isAsyncEncryptionAvailable())) {
-        return 'The operating system offers no secret store to keep the key in.';
+        return 'The operating system gave no access to a secret store to keep the key in.';
     }
     return null;
 }

@@ -5,6 +5,7 @@ import {
     clearStoredLock,
     createWrappedKey,
     keyStoreProblem,
+    knownKeyStoreProblem,
     loadDatabaseKey,
     readStoredLock,
     saveStoredLock,
@@ -22,7 +23,7 @@ export type KeyProtection = 'keychain' | 'user-account' | 'keyring';
 
 export interface DatabaseLockStatus {
     locked: boolean;
-    /** Set when this computer cannot keep the key safely, with the reason to show. */
+    /** Set when this computer is known to be unable to keep the key safely, with the reason to show. */
     unavailableReason: string | null;
     keyProtection: KeyProtection;
 }
@@ -35,7 +36,7 @@ export async function getDatabaseLock(): Promise<DatabaseLockStatus> {
     return {
         locked,
         // Taking the lock off needs no key store, so a missing one only matters while unlocked.
-        unavailableReason: locked ? null : await keyStoreProblem(),
+        unavailableReason: locked ? null : await knownKeyStoreProblem(),
         keyProtection,
     };
 }
