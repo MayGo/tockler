@@ -212,7 +212,7 @@ describe('findWrapped', () => {
         expect(JSON.stringify(stats)).not.toContain('ecret');
     });
 
-    it('reads window titles for patterns only when asked to', async () => {
+    it('reads window titles for patterns', async () => {
         const days = Array.from({ length: 200 }, (_, day) => new Date(2023, 0, 1 + day, 10).getTime());
         const row = (taskName: TrackItemType, app: string, beginDate: number, title: string | null) => ({
             app,
@@ -228,10 +228,9 @@ describe('findWrapped', () => {
         await db.insert(trackItems).values(rows);
         const { wrappedService } = await import('../drizzle/worker/queries/wrapped-service');
 
-        expect(JSON.stringify(await wrappedService.findWrappedPatterns(2023, false))).not.toContain('secret');
-        expect(await wrappedService.findWrappedPatterns(2023, true)).toMatchObject([
+        expect(await wrappedService.findWrappedPatterns(2023)).toMatchObject([
             { kind: 'searches', searches: [{ days: 67 }, { days: 67 }, { days: 66 }] },
         ]);
-        expect(await wrappedService.findWrappedPatterns(2022, true)).toEqual([]);
+        expect(await wrappedService.findWrappedPatterns(2022)).toEqual([]);
     });
 });

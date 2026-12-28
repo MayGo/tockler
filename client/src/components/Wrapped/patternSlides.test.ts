@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Finding, MonthHours } from '../../services/wrapped.api';
 import type { Frame } from './charts';
-import { buildPatternSlides, isFromTitles } from './patternSlides';
+import { buildPatternSlides } from './patternSlides';
 import { SHAPE_LENGTH } from './shapes';
 
 const monthsFrom = (year: number, length: number): MonthHours =>
@@ -131,9 +131,10 @@ describe('buildPatternSlides', () => {
         expect(at('15')?.text).toContain('add up to 1 day.');
     });
 
-    it('knows what came from window titles', () => {
-        expect(FINDINGS.filter(isFromTitles).map(({ kind }) => kind)).toEqual(['looked-up', 'searches']);
-        expect(isFromTitles({ ...FINDINGS[4], thing: { kind: 'site', name: 'Maps' } } as Finding)).toBe(true);
+    it('lets what came from window titles be hidden', () => {
+        expect(slides.filter((slide) => slide.canHide).map(({ id }) => id)).toEqual(['13', '14']);
+        const site = { ...FINDINGS[4], thing: { kind: 'site', name: 'Maps' } } as Finding;
+        expect(buildPatternSlides([site], 2023)[0].canHide).toBe(true);
     });
 
     it('draws every one at every size without a broken point', () => {

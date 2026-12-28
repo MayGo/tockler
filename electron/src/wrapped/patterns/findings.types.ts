@@ -1,4 +1,4 @@
-/** What a finding can be about. Sites, searches and projects are read from window titles, so only when asked for. */
+/** What a finding can be about. Sites, searches and projects are read from window titles. */
 export type ThingKind = 'app' | 'task' | 'site' | 'search' | 'project';
 
 export interface ThingName {

@@ -25,6 +25,8 @@ export interface Slide {
     chart: Chart;
     /** The figures of the chart in words, for people who cannot see it. */
     description: string;
+    /** For what is read from window titles, which can be more than somebody wants to show around. */
+    canHide?: boolean;
 }
 
 /** Under this many days there is no year to look back on yet. */

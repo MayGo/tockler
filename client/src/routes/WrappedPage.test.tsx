@@ -10,12 +10,20 @@ import { WrappedPage } from './WrappedPage';
 vi.mock('../logger');
 vi.mock('../services/wrapped.api');
 vi.mock('../components/Wrapped/WrappedPlayer', () => ({
-    WrappedPlayer: (props: { slides: Slide[]; withTitles: boolean; onWithTitlesChange: (next: boolean) => void }) => (
+    WrappedPlayer: (props: {
+        slides: Slide[];
+        onHide: (id: string) => void;
+        hiddenCount: number;
+        onShowHidden: () => void;
+    }) => (
         <div>
             {props.slides.map((slide) => (
-                <p key={slide.id}>{slide.title}</p>
+                <p key={slide.id}>
+                    {slide.title}
+                    {slide.canHide && <button onClick={() => props.onHide(slide.id)}>Hide</button>}
+                </p>
             ))}
-            <button onClick={() => props.onWithTitlesChange(!props.withTitles)}>Titles</button>
+            {props.hiddenCount > 0 && <button onClick={props.onShowHidden}>Show {props.hiddenCount}</button>}
         </div>
     ),
 }));
@@ -79,28 +87,36 @@ describe('WrappedPage', () => {
         expect(await screen.findByText('Could not add up 2023.')).toBeInTheDocument();
     });
 
-    it('adds what was found, and reads window titles only once asked to', async () => {
+    it('keeps a slide hidden until it is asked for again', async () => {
         vi.mocked(getWrapped).mockResolvedValue(emptyYear(30));
-        vi.mocked(getWrappedPatterns).mockImplementation(async (_, withTitles) => [
-            {
-                id: 'one',
+        vi.mocked(getWrappedPatterns).mockResolvedValue(
+            (['Blender', 'Maps'] as const).map((name) => ({
+                id: `one-day/${name}`,
                 kind: 'one-day',
-                thing: withTitles ? { kind: 'site', name: 'Maps' } : { kind: 'app', name: 'Blender' },
+                thing: { kind: name === 'Maps' ? 'site' : 'app', name },
                 date: '2023-05-01',
                 hours: 5,
                 share: 0.8,
                 others: [],
-            },
-        ]);
+            })),
+        );
+        const { unmount } = open('/app/wrapped/2023');
+        expect(await screen.findByText('1 May belonged to Maps.')).toBeInTheDocument();
+        expect(getWrappedPatterns).toHaveBeenCalledTimes(1);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Hide' }));
+        expect(screen.queryByText('1 May belonged to Maps.')).not.toBeInTheDocument();
+        const stored = localStorage.getItem('tockler-wrapped-hidden');
+        expect(stored).toMatch(/^\["\w+"\]$/);
+        expect(stored).not.toContain('Maps');
+
+        unmount();
         open('/app/wrapped/2023');
         expect(await screen.findByText('1 May belonged to Blender.')).toBeInTheDocument();
-        expect(getWrappedPatterns).toHaveBeenCalledTimes(1);
-        expect(getWrappedPatterns).toHaveBeenCalledWith(2023, false);
+        expect(screen.queryByText('1 May belonged to Maps.')).not.toBeInTheDocument();
 
-        fireEvent.click(screen.getByRole('button', { name: 'Titles' }));
-        expect(await screen.findByText('1 May belonged to Maps.')).toBeInTheDocument();
-        expect(getWrappedPatterns).toHaveBeenLastCalledWith(2023, true);
-        expect(localStorage.getItem('tockler-wrapped-titles')).toBe('yes');
+        fireEvent.click(screen.getByRole('button', { name: 'Show 1' }));
+        expect(screen.getByText('1 May belonged to Maps.')).toBeInTheDocument();
     });
 
     it('shows the rest when patterns could not be looked for', async () => {

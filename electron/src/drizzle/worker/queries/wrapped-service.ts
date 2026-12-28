@@ -54,9 +54,9 @@ async function findWrapped(year: number) {
 
 /**
  * What stands out in a year against everything recorded before it. Sites, searches and projects come from window
- * titles, which are read only `withTitles`.
+ * titles.
  */
-async function findWrappedPatterns(year: number, withTitles: boolean): Promise<Finding[]> {
+async function findWrappedPatterns(year: number): Promise<Finding[]> {
     const { to } = yearBounds(year);
     const [begin] = await db.select({ first: min(trackItems.beginDate) }).from(trackItems);
     if (!begin?.first || begin.first >= to) {
@@ -70,7 +70,7 @@ async function findWrappedPatterns(year: number, withTitles: boolean): Promise<F
     // keeps SQLite off the index on taskName, with which it goes through all years for each month.
     const itemsBetween = async (taskName: TrackItemType, from: number, until: number): Promise<TitledSpan[]> => {
         const rows = await db.values<[app: string, title: string | null, beginDate: number, endDate: number]>(sql`
-            SELECT ${trackItems.app}, ${withTitles ? trackItems.title : sql`NULL`}, ${trackItems.beginDate}, ${trackItems.endDate}
+            SELECT ${trackItems.app}, ${trackItems.title}, ${trackItems.beginDate}, ${trackItems.endDate}
             FROM ${trackItems}
             WHERE +${trackItems.taskName} = ${taskName}
                 AND ${trackItems.beginDate} >= ${from} AND ${trackItems.beginDate} < ${until}

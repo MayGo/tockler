@@ -243,8 +243,7 @@ const trackItemActions = {
         return exportReport({ from, to, kind, rows: await dbClient.findReportRows(from, to, kind) });
     },
     getWrapped: async (payload: { year: number }) => dbClient.findWrapped(expectYear(payload?.year)),
-    getWrappedPatterns: async (payload: { year: number; withTitles: unknown }) =>
-        dbClient.findWrappedPatterns(expectYear(payload?.year), payload.withTitles === true),
+    getWrappedPatterns: async (payload: { year: number }) => dbClient.findWrappedPatterns(expectYear(payload?.year)),
     findFirstChunkLogItems: async () => {
         const items = await dbClient.findFirstChunkLogItemsDb();
         const ongoingLogItem = await getOngoingItemWithDuration();

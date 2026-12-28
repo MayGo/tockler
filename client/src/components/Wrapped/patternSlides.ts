@@ -299,7 +299,7 @@ function contentOf(finding: Finding, year: number): Content {
 const isNamedOnly = ({ kind }: ThingName) => kind === 'app' || kind === 'task';
 
 /** Whether window titles were read for it. */
-export function isFromTitles(finding: Finding) {
+function isFromTitles(finding: Finding) {
     switch (finding.kind) {
         case 'searches':
         case 'looked-up':
@@ -317,4 +317,9 @@ export function isFromTitles(finding: Finding) {
 
 /** A slide for each thing that stands out, in the order given. */
 export const buildPatternSlides = (findings: Finding[], year: number): Slide[] =>
-    findings.map((finding) => ({ id: finding.id, theme: THEME_OF[finding.kind], ...contentOf(finding, year) }));
+    findings.map((finding) => ({
+        id: finding.id,
+        theme: THEME_OF[finding.kind],
+        canHide: isFromTitles(finding),
+        ...contentOf(finding, year),
+    }));

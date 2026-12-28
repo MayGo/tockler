@@ -36,7 +36,7 @@ export interface WrappedApp {
 
 /** The types from here on are those of `electron/src/wrapped/patterns/findings.types.ts`. */
 
-/** What a finding can be about. Sites, searches and projects are read from window titles, so only when asked for. */
+/** What a finding can be about. Sites, searches and projects are read from window titles. */
 export type ThingKind = 'app' | 'task' | 'site' | 'search' | 'project';
 
 export interface ThingName {
@@ -78,6 +78,6 @@ export type DayHours = { date: string; hours: number };
 
 export const getWrapped = (year: number) => ElectronEventEmitter.emitOrThrow<WrappedStats>('getWrapped', { year });
 
-/** What stands out in a year. Window titles are read for it only `withTitles`. */
-export const getWrappedPatterns = (year: number, withTitles: boolean) =>
-    ElectronEventEmitter.emitOrThrow<Finding[]>('getWrappedPatterns', { year, withTitles });
+/** What stands out in a year. Window titles are read for it as well. */
+export const getWrappedPatterns = (year: number) =>
+    ElectronEventEmitter.emitOrThrow<Finding[]>('getWrappedPatterns', { year });

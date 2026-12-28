@@ -1,8 +1,9 @@
 import { Button, Center, Spinner, Text, VStack } from '@chakra-ui/react';
 import { DateTime } from 'luxon';
-import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { Link as RouterLink, useParams } from 'react-router-dom';
-import { buildPatternSlides, isFromTitles } from '../components/Wrapped/patternSlides';
+import { loadHidden, markOf, saveHidden } from '../components/Wrapped/hiddenSlides';
+import { buildPatternSlides } from '../components/Wrapped/patternSlides';
 import { buildSlides } from '../components/Wrapped/slides';
 import { WrappedPlayer } from '../components/Wrapped/WrappedPlayer';
 import { toaster } from '../components/ui/toaster';
@@ -10,24 +11,6 @@ import { Logger } from '../logger';
 import { Finding, getWrapped, getWrappedPatterns, WrappedStats } from '../services/wrapped.api';
 
 type Loaded = { kind: 'loading' } | { kind: 'failed' } | { kind: 'ready'; stats: WrappedStats };
-
-const TITLES_KEY = 'tockler-wrapped-titles';
-
-function loadWithTitles() {
-    try {
-        return localStorage.getItem(TITLES_KEY) === 'yes';
-    } catch {
-        return false;
-    }
-}
-
-function saveWithTitles(withTitles: boolean) {
-    try {
-        localStorage.setItem(TITLES_KEY, withTitles ? 'yes' : 'no');
-    } catch (error) {
-        Logger.error('Could not keep the choice', error);
-    }
-}
 
 const BackLink = () => (
     <Button variant="outline" asChild>
@@ -50,11 +33,7 @@ const Message = ({ title, children }: { title: string; children: ReactNode }) =>
 const WrappedYear = ({ year }: { year: number }) => {
     const [loaded, setLoaded] = useState<Loaded>({ kind: 'loading' });
     const [findings, setFindings] = useState<Finding[]>([]);
-    const [isSearching, setIsSearching] = useState(true);
-    const [withTitles, setWithTitles] = useState(loadWithTitles);
-    // Set when titles were just turned on, as that is a request to see what is in them.
-    const isAskedForRef = useRef(false);
-    const [opened, setOpened] = useState<{ slideId: string } | null>(null);
+    const [hidden, setHidden] = useState(loadHidden);
 
     useEffect(() => {
         let isCurrent = true;
@@ -79,47 +58,42 @@ const WrappedYear = ({ year }: { year: number }) => {
             return undefined;
         }
         let isCurrent = true;
-        setIsSearching(true);
-        getWrappedPatterns(year, withTitles)
-            .then((found) => {
-                if (!isCurrent) {
-                    return;
-                }
-                const fromTitles = found.filter(isFromTitles);
-                // Together, so that they can be watched one after another.
-                setFindings([...found.filter((finding) => !isFromTitles(finding)), ...fromTitles]);
-                if (!isAskedForRef.current) {
-                    return;
-                }
-                isAskedForRef.current = false;
-                if (fromTitles.length > 0) {
-                    setOpened({ slideId: fromTitles[0].id });
-                } else {
-                    toaster.create({ type: 'info', title: `Nothing stood out in sites and searches in ${year}` });
-                }
-            })
+        getWrappedPatterns(year)
+            .then((found) => isCurrent && setFindings(found))
             .catch((error) => {
                 Logger.error('Could not look for patterns', error);
-                if (isCurrent && isAskedForRef.current) {
-                    isAskedForRef.current = false;
-                    setWithTitles(false);
+                if (isCurrent) {
                     toaster.create({
                         type: 'error',
-                        title: 'Could not look through sites and searches',
-                        description: String(error),
+                        title: 'Some slides are missing',
+                        description:
+                            'Tockler could not look for patterns. The log file, listed under Support, says why.',
                     });
                 }
-            })
-            .finally(() => isCurrent && setIsSearching(false));
+            });
         return () => {
             isCurrent = false;
         };
-    }, [year, withTitles, isReady]);
+    }, [year, isReady]);
 
-    const slides = useMemo(
-        () => (loaded.kind === 'ready' ? buildSlides(loaded.stats, buildPatternSlides(findings, year)) : []),
-        [loaded, findings, year],
-    );
+    const slides = useMemo(() => {
+        const shown = findings.filter(({ id }) => !hidden.has(markOf(id)));
+        return loaded.kind === 'ready' ? buildSlides(loaded.stats, buildPatternSlides(shown, year)) : [];
+    }, [loaded, findings, hidden, year]);
+
+    // From what is stored, as Undo can still be clicked after this page is left.
+    const changeHidden = (change: (marks: Set<string>) => void) => {
+        const marks = new Set(loadHidden());
+        change(marks);
+        saveHidden(marks);
+        setHidden(marks);
+    };
+    const show = (ids: string[]) => changeHidden((marks) => ids.forEach((id) => marks.delete(markOf(id))));
+    const hide = (id: string) => {
+        changeHidden((marks) => marks.add(markOf(id)));
+        toaster.create({ title: 'Slide hidden', action: { label: 'Undo', onClick: () => show([id]) } });
+    };
+    const hiddenIds = findings.map(({ id }) => id).filter((id) => hidden.has(markOf(id)));
 
     if (loaded.kind === 'loading') {
         return (
@@ -150,18 +124,9 @@ const WrappedYear = ({ year }: { year: number }) => {
         <WrappedPlayer
             slides={slides}
             year={year}
-            withTitles={withTitles}
-            onWithTitlesChange={(next) => {
-                saveWithTitles(next);
-                isAskedForRef.current = next;
-                if (!next) {
-                    // What came from titles goes at once, not when the new search is done.
-                    setFindings(findings.filter((finding) => !isFromTitles(finding)));
-                }
-                setWithTitles(next);
-            }}
-            isSearching={isSearching}
-            opened={opened}
+            onHide={hide}
+            hiddenCount={hiddenIds.length}
+            onShowHidden={() => show(hiddenIds)}
         />
     );
 };
