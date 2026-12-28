@@ -6,6 +6,7 @@ import { RootContext } from '../../RootContext';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { SummaryContext } from '../../SummaryContext';
 import { CALENDAR_MODE, DAY_MODE, DAY_MONTH_FORMAT } from '../../SummaryContext.util';
+import { yearToWrap } from '../Wrapped/season';
 import { ComparisonText, formatComparison } from './PeriodComparison.util';
 import { ReportMenu } from './ReportMenu';
 import { getPeriodFigures, PeriodFigures, periodKeyLabel, sumSummary } from './SummaryCalendar.util';
@@ -362,6 +363,7 @@ export const SummaryCalendar = () => {
             previous: pick(previousPeriod.figures),
             label: previousPeriod.label,
         });
+    const wrappedYear = yearToWrap(selectedDate.year, DateTime.now());
     const periodName = selectedDate.toFormat(isMonthMode ? 'MMMM yyyy' : 'yyyy');
     const longestLabel = figures.longestKey ? periodKeyLabel(figures.longestKey, selectedDate.year) : undefined;
 
@@ -401,9 +403,7 @@ export const SummaryCalendar = () => {
                     <Flex gap={2} alignItems="center" flexWrap="wrap">
                         <DayModeSwitch dayMode={dayMode} onChange={setDayMode} />
                         <Button variant="outline" asChild>
-                            <RouterLink to={`/app/wrapped/${selectedDate.year}`}>
-                                Wrapped {selectedDate.year}
-                            </RouterLink>
+                            <RouterLink to={`/app/wrapped/${wrappedYear}`}>Wrapped {wrappedYear}</RouterLink>
                         </Button>
                         <ReportMenu selectedDate={selectedDate} mode={selectedMode} />
                     </Flex>

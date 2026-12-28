@@ -2,7 +2,7 @@ import { Box, chakra, Flex, Spinner, VisuallyHidden } from '@chakra-ui/react';
 import { keyframes } from '@emotion/react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LuArrowLeft, LuChevronLeft, LuChevronRight, LuDownload, LuPause, LuPlay, LuSearch } from 'react-icons/lu';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Logger } from '../../logger';
 import { toaster } from '../ui/toaster';
 import { INK, THEMES } from './palette';
@@ -49,7 +49,7 @@ const SlideButton = chakra('button', {
 });
 
 /** The page fills the window, so this is the way out of it. */
-const BACK_TO = '/app/summary';
+const FALLBACK_PAGE = '/app/summary';
 
 const prefersStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -61,12 +61,35 @@ interface WrappedPlayerProps {
     onWithTitlesChange: (withTitles: boolean) => void;
     /** More slides are on their way. */
     isSearching: boolean;
+    /** A slide to go to. A new object goes there again. */
+    opened: { slideId: string } | null;
 }
 
-export const WrappedPlayer = ({ slides, year, withTitles, onWithTitlesChange, isSearching }: WrappedPlayerProps) => {
+export const WrappedPlayer = ({
+    slides,
+    year,
+    withTitles,
+    onWithTitlesChange,
+    isSearching,
+    opened,
+}: WrappedPlayerProps) => {
     // Slides join while others are shown, so the place is kept by id, and by number for when that slide is gone.
     const [place, setPlace] = useState({ id: slides[0].id, index: 0 });
+    const [lastOpened, setLastOpened] = useState(opened);
+    if (opened !== lastOpened) {
+        setLastOpened(opened);
+        const to = slides.findIndex((item) => item.id === opened?.slideId);
+        if (to !== -1) {
+            setPlace({ id: slides[to].id, index: to });
+        }
+    }
     const navigate = useNavigate();
+    // The page that led here, as both the menu and Summary do. The first page of a window has none before it.
+    const hasPageBefore = useLocation().key !== 'default';
+    const goBack = useCallback(
+        () => void (hasPageBefore ? navigate(-1) : navigate(FALLBACK_PAGE)),
+        [hasPageBefore, navigate],
+    );
     const [isStill] = useState(prefersStill);
     const [isPlaying, setIsPlaying] = useState(!isStill);
     const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null);
@@ -160,7 +183,7 @@ export const WrappedPlayer = ({ slides, year, withTitles, onWithTitlesChange, is
             } else if (event.key === 'ArrowLeft') {
                 goTo(index - 1);
             } else if (event.key === 'Escape') {
-                void navigate(BACK_TO);
+                goBack();
             } else if (event.key === ' ' && !(event.target instanceof Element && event.target.closest('button, a'))) {
                 event.preventDefault();
                 togglePlaying();
@@ -168,7 +191,7 @@ export const WrappedPlayer = ({ slides, year, withTitles, onWithTitlesChange, is
         };
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, [goTo, index, navigate, togglePlaying]);
+    }, [goBack, goTo, index, togglePlaying]);
 
     const save = async () => {
         try {
@@ -305,13 +328,19 @@ export const WrappedPlayer = ({ slides, year, withTitles, onWithTitlesChange, is
                 css={{ '& > *': { pointerEvents: 'auto' } }}
             >
                 <Flex gap={1.5}>
-                    <RoundButton asChild px={{ base: '0', md: '4' }} gap="2" fontWeight="semibold">
-                        <RouterLink to={BACK_TO} aria-label="Back to Summary" title="Back to Summary (Esc)">
-                            <LuArrowLeft aria-hidden />
-                            <Box as="span" display={{ base: 'none', md: 'inline' }}>
-                                Back
-                            </Box>
-                        </RouterLink>
+                    <RoundButton
+                        type="button"
+                        px={{ base: '0', md: '4' }}
+                        gap="2"
+                        fontWeight="semibold"
+                        aria-label="Back"
+                        title="Back (Esc)"
+                        onClick={goBack}
+                    >
+                        <LuArrowLeft aria-hidden />
+                        <Box as="span" display={{ base: 'none', md: 'inline' }}>
+                            Back
+                        </Box>
                     </RoundButton>
                     <RoundButton
                         type="button"

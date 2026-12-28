@@ -1,10 +1,11 @@
 import { Button, Center, Spinner, Text, VStack } from '@chakra-ui/react';
 import { DateTime } from 'luxon';
-import { ReactNode, useEffect, useMemo, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { Link as RouterLink, useParams } from 'react-router-dom';
 import { buildPatternSlides, isFromTitles } from '../components/Wrapped/patternSlides';
 import { buildSlides } from '../components/Wrapped/slides';
 import { WrappedPlayer } from '../components/Wrapped/WrappedPlayer';
+import { toaster } from '../components/ui/toaster';
 import { Logger } from '../logger';
 import { Finding, getWrapped, getWrappedPatterns, WrappedStats } from '../services/wrapped.api';
 
@@ -51,6 +52,9 @@ const WrappedYear = ({ year }: { year: number }) => {
     const [findings, setFindings] = useState<Finding[]>([]);
     const [isSearching, setIsSearching] = useState(true);
     const [withTitles, setWithTitles] = useState(loadWithTitles);
+    // Set when titles were just turned on, as that is a request to see what is in them.
+    const isAskedForRef = useRef(false);
+    const [opened, setOpened] = useState<{ slideId: string } | null>(null);
 
     useEffect(() => {
         let isCurrent = true;
@@ -77,8 +81,35 @@ const WrappedYear = ({ year }: { year: number }) => {
         let isCurrent = true;
         setIsSearching(true);
         getWrappedPatterns(year, withTitles)
-            .then((found) => isCurrent && setFindings(found))
-            .catch((error) => Logger.error('Could not look for patterns', error))
+            .then((found) => {
+                if (!isCurrent) {
+                    return;
+                }
+                const fromTitles = found.filter(isFromTitles);
+                // Together, so that they can be watched one after another.
+                setFindings([...found.filter((finding) => !isFromTitles(finding)), ...fromTitles]);
+                if (!isAskedForRef.current) {
+                    return;
+                }
+                isAskedForRef.current = false;
+                if (fromTitles.length > 0) {
+                    setOpened({ slideId: fromTitles[0].id });
+                } else {
+                    toaster.create({ type: 'info', title: `Nothing stood out in sites and searches in ${year}` });
+                }
+            })
+            .catch((error) => {
+                Logger.error('Could not look for patterns', error);
+                if (isCurrent && isAskedForRef.current) {
+                    isAskedForRef.current = false;
+                    setWithTitles(false);
+                    toaster.create({
+                        type: 'error',
+                        title: 'Could not look through sites and searches',
+                        description: String(error),
+                    });
+                }
+            })
             .finally(() => isCurrent && setIsSearching(false));
         return () => {
             isCurrent = false;
@@ -122,6 +153,7 @@ const WrappedYear = ({ year }: { year: number }) => {
             withTitles={withTitles}
             onWithTitlesChange={(next) => {
                 saveWithTitles(next);
+                isAskedForRef.current = next;
                 if (!next) {
                     // What came from titles goes at once, not when the new search is done.
                     setFindings(findings.filter((finding) => !isFromTitles(finding)));
@@ -129,6 +161,7 @@ const WrappedYear = ({ year }: { year: number }) => {
                 setWithTitles(next);
             }}
             isSearching={isSearching}
+            opened={opened}
         />
     );
 };
