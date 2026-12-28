@@ -3,7 +3,7 @@ import { DateTime } from 'luxon';
 import { useContext, useEffect } from 'react';
 import { LuArrowDown, LuArrowUp } from 'react-icons/lu';
 import { RootContext } from '../../RootContext';
-import { useNavigate } from 'react-router-dom';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { SummaryContext } from '../../SummaryContext';
 import { CALENDAR_MODE, DAY_MODE, DAY_MONTH_FORMAT } from '../../SummaryContext.util';
 import { ComparisonText, formatComparison } from './PeriodComparison.util';
@@ -400,6 +400,11 @@ export const SummaryCalendar = () => {
                 toolbarExtra={
                     <Flex gap={2} alignItems="center" flexWrap="wrap">
                         <DayModeSwitch dayMode={dayMode} onChange={setDayMode} />
+                        <Button variant="outline" asChild>
+                            <RouterLink to={`/app/wrapped/${selectedDate.year}`}>
+                                Wrapped {selectedDate.year}
+                            </RouterLink>
+                        </Button>
                         <ReportMenu selectedDate={selectedDate} mode={selectedMode} />
                     </Flex>
                 }

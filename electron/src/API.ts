@@ -173,6 +173,13 @@ const categoryActions = {
     },
 };
 
+const expectYear = (year: number) => {
+    if (!Number.isInteger(year) || year < 1970 || year > 9999) {
+        throw new Error('Expected a year');
+    }
+    return year;
+};
+
 const trackItemActions = {
     findAllDayItems: async ({ from, to, taskName }: { from: string; to: string; taskName: string }) => {
         const data = await dbClient.findAllDayItemsDb(from, to, taskName);
@@ -235,6 +242,9 @@ const trackItemActions = {
         }
         return exportReport({ from, to, kind, rows: await dbClient.findReportRows(from, to, kind) });
     },
+    getWrapped: async (payload: { year: number }) => dbClient.findWrapped(expectYear(payload?.year)),
+    getWrappedPatterns: async (payload: { year: number; withTitles: unknown }) =>
+        dbClient.findWrappedPatterns(expectYear(payload?.year), payload.withTitles === true),
     findFirstChunkLogItems: async () => {
         const items = await dbClient.findFirstChunkLogItemsDb();
         const ongoingLogItem = await getOngoingItemWithDuration();

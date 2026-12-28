@@ -7,6 +7,7 @@ import { encryptionService } from './queries/encryption-service';
 import { settingsService } from './queries/settings-service';
 import { trackItemService } from './queries/track-item-service';
 import { trackItemDb } from './queries/trackItem.db';
+import { wrappedService } from './queries/wrapped-service';
 
 const actions: {
     [K in keyof WorkerServices]: (...args: WorkerActionArgs[K]) => Promise<WorkerActionReturns[K]>;
@@ -19,6 +20,7 @@ const actions: {
     dbService,
     categoryService,
     encryptionService,
+    wrappedService,
 );
 
 // Messages and results are not logged: they are the user's window titles and URLs.

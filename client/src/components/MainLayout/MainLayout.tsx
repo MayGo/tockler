@@ -1,4 +1,4 @@
-import { Box, chakra, VisuallyHidden } from '@chakra-ui/react';
+import { Box, chakra, Flex, VisuallyHidden } from '@chakra-ui/react';
 import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useRecordingPaused } from '../../hooks/useRecordingPaused';
@@ -36,13 +36,19 @@ const focusMain = (event: React.MouseEvent) => {
     document.getElementById('main-content')?.focus();
 };
 
+// Pages opened from another page rather than from the navigation.
+const INNER_PAGES = [{ to: '/app/wrapped', title: 'Wrapped' }];
+
 const usePageTitle = () => {
     const { pathname } = useLocation();
-    return NAV_ITEMS.find((item) => pathname.startsWith(item.to))?.title ?? DEFAULT_TITLE;
+    return [...NAV_ITEMS, ...INNER_PAGES].find((item) => pathname.startsWith(item.to))?.title ?? DEFAULT_TITLE;
 };
 
 // These pages show their own title; the others are named by the navigation and get a hidden one.
 const PAGES_WITH_OWN_TITLE: string[] = ['/app/settings'];
+
+// These fill the window, without the navigation. They have to offer their own way back.
+const WHOLE_WINDOW_PAGES = ['/app/wrapped'];
 
 export function MainLayout() {
     const title = usePageTitle();
@@ -50,18 +56,33 @@ export function MainLayout() {
     const { isPaused, setPaused } = useRecordingPaused();
     const hasOwnTitle = PAGES_WITH_OWN_TITLE.some((path) => pathname.startsWith(path));
 
+    const isWholeWindow = WHOLE_WINDOW_PAGES.some((path) => pathname.startsWith(path));
+
     useEffect(() => {
         document.title = `${title} · Tockler`;
     }, [title]);
 
     return (
-        <Box w="100%" minH="100vh">
-            <SkipLink href="#main-content" onClick={focusMain}>
-                Skip to content
-            </SkipLink>
-            <HeaderMenu />
+        <Flex direction="column" w="100%" minH="100vh">
+            {!isWholeWindow && (
+                <>
+                    <SkipLink href="#main-content" onClick={focusMain}>
+                        Skip to content
+                    </SkipLink>
+                    <HeaderMenu />
+                </>
+            )}
             {isPaused && <RecordingPausedNotice onResume={() => void setPaused(false)} />}
-            <Box as="main" id="main-content" tabIndex={-1} outline="0" maxW="1760px" mx="auto">
+            <Box
+                as="main"
+                id="main-content"
+                tabIndex={-1}
+                outline="0"
+                w="100%"
+                maxW={isWholeWindow ? undefined : '1760px'}
+                mx="auto"
+                {...(isWholeWindow && { display: 'flex', flexDirection: 'column', flex: '1' })}
+            >
                 {/* The navigation shows where you are; this names the page for screen readers. */}
                 {!hasOwnTitle && (
                     <VisuallyHidden asChild>
@@ -70,6 +91,6 @@ export function MainLayout() {
                 )}
                 <Outlet />
             </Box>
-        </Box>
+        </Flex>
     );
 }

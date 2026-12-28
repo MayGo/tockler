@@ -35,6 +35,7 @@ Tockler is a free application that automatically tracks your computer usage and 
 -   **Application Monitoring**: Track which apps were used and their window titles
 -   **Usage Analytics**: View total online time, application usage patterns, and trends
 -   **Interactive Timeline**: Visualize your computer usage with an interactive chart
+-   **Wrapped**: Look back on a year as a set of animated slides, with the habits, phases and changes that stand out in it, worked out on your own computer
 -   **Cross-Platform**: Available for Windows, macOS, and Linux
 
 ## Support Tockler

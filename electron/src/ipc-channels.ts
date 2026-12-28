@@ -51,6 +51,8 @@ export const INVOKE_CHANNELS = [
     'exportFromItems',
     'exportReport',
     'findFirstChunkLogItems',
+    'getWrapped',
+    'getWrappedPatterns',
 ] as const;
 
 export type InvokeChannel = (typeof INVOKE_CHANNELS)[number];

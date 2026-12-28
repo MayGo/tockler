@@ -9,6 +9,7 @@ import { SummaryPage } from './SummaryPage';
 import { SupportPage } from './SupportPage';
 import { TimelinePage } from './TimelinePage';
 import { TrayAppPage } from './TrayAppPage';
+import { WrappedPage } from './WrappedPage';
 
 export function MainAppPage() {
     return (
@@ -44,6 +45,14 @@ export function MainAppPage() {
                         element={
                             <ErrorBoundary key="summary">
                                 <SummaryPage />
+                            </ErrorBoundary>
+                        }
+                    />
+                    <Route
+                        path="wrapped/:year"
+                        element={
+                            <ErrorBoundary key="wrapped">
+                                <WrappedPage />
                             </ErrorBoundary>
                         }
                     />
