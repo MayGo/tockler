@@ -33,6 +33,17 @@ export const DatabaseLockRow = () => {
         void load();
     }, []);
 
+    const onSaveRecoveryKey = async () => {
+        try {
+            if (await saveRecoveryKey()) {
+                reportSaved(RECOVERY_SAVED_KEY);
+            }
+        } catch (error) {
+            Logger.error('Failed to save the recovery key', error);
+            setChange({ kind: 'failed', message: `The recovery key could not be saved: ${lockErrorText(error)}` });
+        }
+    };
+
     const onChange = async (event: ChangeEvent<HTMLInputElement>) => {
         const locking = event.target.checked;
         setChange({ kind: 'busy', locking });
@@ -47,17 +58,11 @@ export const DatabaseLockRow = () => {
                 message: `The database could not be ${locking ? 'locked' : 'unlocked'}: ${lockErrorText(error)}`,
             });
             setResets((count) => count + 1);
+            return;
         }
-    };
-
-    const onSaveRecoveryKey = async () => {
-        try {
-            if (await saveRecoveryKey()) {
-                reportSaved(RECOVERY_SAVED_KEY);
-            }
-        } catch (error) {
-            Logger.error('Failed to save the recovery key', error);
-            setChange({ kind: 'failed', message: `The recovery key could not be saved: ${lockErrorText(error)}` });
+        // Losing the key before a recovery key is saved loses the records, so offer one straight away.
+        if (locking) {
+            await onSaveRecoveryKey();
         }
     };
 
@@ -76,7 +81,9 @@ export const DatabaseLockRow = () => {
                 <>
                     Encrypts the file that holds your activity, so a database tool or a script cannot read it and a copy
                     of it is useless. {status ? KEY_PROTECTION_NOTES[status.keyProtection] : ''} If that key is lost,
-                    only a recovery key opens the records again.{isRequired ? ` ${MANAGED_NOTE}` : ''}
+                    only a recovery key opens the records again.
+                    {status?.locked ? '' : ' Tockler offers to save one when you lock the database.'}
+                    {isRequired ? ` ${MANAGED_NOTE}` : ''}
                     {unavailable && <span style={{ display: 'block' }}>Not available here: {unavailable}</span>}
                     {progress && (
                         <span role="status" style={{ display: 'block' }}>

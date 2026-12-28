@@ -32,6 +32,8 @@ export async function saveRecoveryKey(): Promise<boolean> {
     }
     const { canceled, filePath } = await dialog.showSaveDialog({
         title: 'Save the recovery key',
+        // macOS shows no title on this dialog, only the message.
+        message: 'Save the recovery key and keep it away from this computer.',
         defaultPath: 'Tockler recovery key.txt',
         filters: FILTERS,
     });
